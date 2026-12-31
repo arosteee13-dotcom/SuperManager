@@ -2423,6 +2423,26 @@ button:focus-visible, .cards:focus-visible {
 .player-trait-pill.is-tone-purple { background: #f2e8fb; color: #684686; }
 .player-trait-pill.is-tone-coral { background: #fde9e7; color: #b33d32; }
 .player-trait-pill.is-negative { font-weight: 800; box-shadow: inset 0 0 0 1px rgba(179, 61, 50, 0.12); }
+.player-role-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eef4f1;
+  color: #4d6258;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.player-role-pill.is-key { background: #fbf1d2; color: #8a5e00; }
+.player-role-pill.is-starter { background: #e6f5ed; color: #087a55; }
+.player-role-pill.is-rotation { background: #e9f1fb; color: #2c66b0; }
+.player-role-pill.is-prospect { background: #f2e8fb; color: #684686; }
+.player-role-pill.is-backup { background: #f0f3f1; color: #66746d; }
+.player-role-pill.is-reserve { background: #f2f4f3; color: #7d8782; }
+.player-role-pill.is-unneeded { background: #fdebea; color: #b33d32; }
 .player-contract-chip {
   display: inline-flex;
   align-items: center;
@@ -2631,6 +2651,8 @@ button:focus-visible, .cards:focus-visible {
   font-weight: 700;
   line-height: 1;
 }
+.player-rank-trend.is-down { color: #b33d32; }
+.player-rank-trend.is-flat { color: #8a948f; }
 .player-rank-visual {
   display: flex;
   flex-direction: column;

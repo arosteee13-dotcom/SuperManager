@@ -1663,6 +1663,29 @@
     return Math.max(1, Math.min(999999, rank));
   }
 
+  // El ranking mundial combina la media con el rendimiento de la temporada.
+  // Se expresa como una nota equivalente para poder compararla con la media base.
+  function playerWorldRankingScore(profile, season) {
+    const base = Math.max(35, Math.min(99, Number(profile.rating) || 50));
+    const matches = Math.max(0, Number(season && season.matches) || 0);
+    if (!matches) return base;
+    const group = profile.positionGroup || positionGroupFromCode(profile.position);
+    const expectedInvolvement = group === "goalkeeper"
+      ? 0.02
+      : group === "defender"
+        ? 0.14
+        : group === "midfielder"
+          ? 0.38
+          : 0.65;
+    const involvement = (Number(season.goals) || 0) + (Number(season.assists) || 0) * 0.75;
+    const involvementBonus = Math.max(-2, Math.min(5.5, (involvement / matches - expectedInvolvement) * 2.4));
+    const averageRating = Number(season.rating) || 6.5;
+    const ratingBonus = Math.max(-2.5, Math.min(4, (averageRating - 6.8) * 1.6));
+    const mvpRate = (Number(season.mvp) || 0) / matches;
+    const mvpBonus = Math.max(-0.5, Math.min(2, (mvpRate - 0.08) * 4));
+    return Math.max(35, Math.min(115, base + involvementBonus + ratingBonus + mvpBonus));
+  }
+
   function isSeasonStart(gameData) {
     if (!gameData) return false;
     return gameData.seasonStart === true
@@ -2286,9 +2309,15 @@
     const joinMonth = String(1 + (seed % 12)).padStart(2, "0");
     const joinYear = 2026 - (3 + (seed % 4));
     const clubHistory = buildPlayerClubHistory(profile, gameData, seed);
+    const visibleSeason = seasonStart ? emptySeason : season;
+    const worldRank = buildPlayerWorldRank(playerWorldRankingScore(profile, visibleSeason), seed);
+    const worldRankBaseline = buildPlayerWorldRank(profile.rating, seed);
     return {
       ...profile,
-      season: seasonStart ? emptySeason : season,
+      worldRank,
+      worldRankBaseline,
+      worldRankGain: worldRankBaseline - worldRank,
+      season: visibleSeason,
       career: seasonStart
         ? { matches: 0, goals: 0, assists: 0, mvp: 0, titles: 0 }
         : career,
@@ -2448,6 +2477,7 @@
     const flag = playerFlagHtml(detail.country, 16);
     const crest = gameData.crestHtml || "";
     const ratingClass = lineupRatingClass(detail.rating);
+    const role = currentPlayerRole(detail);
     const traitTags = getPlayerTraits(detail.traits)
       .map((trait) => `<button class="player-tag player-trait-pill is-tone-${trait.tone || "blue"}${trait.negative ? " is-negative" : ""}" type="button" data-trait="${trait.id}" aria-label="${trait.name}. ${trait.description}">${trait.name}</button>`)
       .join("");
@@ -2491,6 +2521,7 @@
         </div>
         ${secondaryMarkup}
         <div class="player-hero-tags">
+          <span class="player-role-pill is-${playerRoleTone(role)}" title="Rol actual en la plantilla">${role}</span>
           ${traitTags}
           <span class="player-listing-chips" data-player-listing-chips${listingChips ? "" : " hidden"}>${listingChips}</span>
           <button class="player-contract-chip" type="button" data-player-contract>
@@ -2511,6 +2542,14 @@
   function renderPlayerResumen(detail) {
     const season = detail.season;
     const rank = detail.worldRank.toLocaleString("es-ES");
+    const rankGain = Number(detail.worldRankGain) || 0;
+    const rankMovement = Math.abs(rankGain);
+    const rankPlaces = `${rankMovement.toLocaleString("es-ES")} ${rankMovement === 1 ? "puesto" : "puestos"}`;
+    const rankTrend = rankGain > 0
+      ? `<span class="player-rank-trend is-up" title="Puesto calculado por media y rendimiento">↗ ${rankPlaces}</span>`
+      : rankGain < 0
+        ? `<span class="player-rank-trend is-down" title="Puesto calculado por media y rendimiento">↘ ${rankPlaces}</span>`
+        : `<span class="player-rank-trend is-flat" title="Puesto calculado por media y rendimiento">Según media y rendimiento</span>`;
     const donut = buildPlayerDonut(season.starts, season.substitute, season.unused);
     return `
       <section class="player-panel" data-player-panel="resumen" id="player-panel-resumen" role="tabpanel" aria-labelledby="player-tab-resumen">
@@ -2518,7 +2557,7 @@
           <div class="player-rank-copy">
             <span class="player-card-title">Ranking mundial</span>
             <strong class="player-rank-number">#${rank}</strong>
-            <span class="player-rank-trend">↗ #${rank}</span>
+            ${rankTrend}
           </div>
           <div class="player-rank-visual">
             <div class="player-donut">${donut}</div>
@@ -2950,6 +2989,15 @@
     Crucial: "Jugador clave",
     Importante: "Titular"
   };
+  const PLAYER_ROLE_TONES = {
+    "Jugador clave": "key",
+    "Titular": "starter",
+    "Rotación": "rotation",
+    "Suplente": "backup",
+    "Joven promesa": "prospect",
+    "Reserva": "reserve",
+    "No necesario": "unneeded"
+  };
   const CONTRACT_DURATION_FACTORS = {
     1: 0.97,
     2: 0.985,
@@ -3009,11 +3057,9 @@
     return PLAYER_ROLES.includes(mapped) ? mapped : "";
   }
 
-  function contractDefaultRole(detail) {
-    const currentRole = normalizePlayerRole(detail.role);
-    if (currentRole) return currentRole;
-    const rating = Number(detail.rating) || 0;
-    const age = Number(detail.age) || 30;
+  function inferPlayerRole(detail) {
+    const rating = Number(detail && detail.rating) || 0;
+    const age = Number(detail && detail.age) || 30;
     if (rating >= 78) return "Jugador clave";
     if (rating >= 68) return "Titular";
     if (age <= 23) return "Joven promesa";
@@ -3021,6 +3067,18 @@
     if (rating >= 50) return "Suplente";
     if (rating >= 40) return "Reserva";
     return "No necesario";
+  }
+
+  function currentPlayerRole(detail) {
+    return normalizePlayerRole(detail && detail.role) || inferPlayerRole(detail);
+  }
+
+  function playerRoleTone(role) {
+    return PLAYER_ROLE_TONES[role] || "backup";
+  }
+
+  function contractDefaultRole(detail) {
+    return currentPlayerRole(detail);
   }
 
   function roundContractSalary(value) {
@@ -3119,6 +3177,7 @@
       .map((role) => `<button class="contract-pill" type="button" data-contract-role="${role}" aria-pressed="${draft.role === role}">${role}</button>`)
       .join("");
     const remaining = detail.contractRemaining ? ` (${detail.contractRemaining})` : "";
+    const currentRole = currentPlayerRole(detail);
     contractContent.innerHTML = `
       <article class="player-card contract-hero">
         <div class="contract-hero-top">
@@ -3130,6 +3189,7 @@
             </div>
             <p><span class="player-flag">${flag}</span><span>· ${playerPositionLabel(detail.position)} ${detail.number === "S/D" ? "S/D" : `#${detail.number}`} · Media ${detail.rating}</span></p>
             <p class="contract-current">Actual: ${formatEuroCompact(detail.salary)}/sem${remaining}</p>
+            <p class="contract-current">Rol actual: ${currentRole}</p>
           </div>
         </div>
       </article>
@@ -3149,7 +3209,7 @@
         </div>
         <h4 class="contract-subtitle">Duración del contrato</h4>
         <div class="contract-pills">${durationPills}</div>
-        <h4 class="contract-subtitle">Rol en la plantilla</h4>
+        <h4 class="contract-subtitle">Rol ofrecido</h4>
         <div class="contract-pills is-roles">${rolePills}</div>
       </article>
       <article class="player-card">
