@@ -2262,37 +2262,49 @@ button.calendar-day:hover { background: #f5faf7; }
   font-weight: 800;
   line-height: 1;
 }
-.calendar-day-events { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.calendar-event-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  height: 40px;
-  padding: 3px 2px 2px;
-  border-radius: 9px;
-  font-size: 9.8px;
+.calendar-day.is-market { align-items: center; justify-content: center; gap: 4px; background: #e2f4ea; }
+.calendar-day-market { color: #0c855c; font-size: 14px; font-weight: 800; line-height: 1; }
+button.calendar-day.is-win { background: #d9f1e4; }
+button.calendar-day.is-draw { background: #fff0c9; }
+button.calendar-day.is-loss { background: #fbdedb; }
+button.calendar-day.is-upcoming { background: #eef4f1; }
+button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
+.calendar-day-venue {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  color: #26312c;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
-  white-space: nowrap;
 }
-.calendar-event-chip.is-win { background: #e2f4ea; color: #087a55; }
-.calendar-event-chip.is-draw { background: #fff3d6; color: #8a5e00; }
-.calendar-event-chip.is-loss { background: #fde9e7; color: #b33d32; }
-.calendar-event-chip.is-upcoming { background: #eef4f1; color: #6b7a72; }
+.calendar-day-count { right: auto; left: 3px; }
 .calendar-event-crest {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  width: 36px;
+  height: 36px;
 }
 .calendar-event-crest img,
 .calendar-event-crest svg { display: block; width: 100%; height: 100%; object-fit: contain; }
-.calendar-event-chip strong { font-size: 10.2px; font-weight: 800; }
+.calendar-day:has(.calendar-day-score) .calendar-event-crest { top: 6px; left: 4px; transform: none; width: 28px; height: 28px; }
+.calendar-day-score {
+  position: absolute;
+  left: 4px;
+  bottom: 5px;
+  color: #26312c;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.calendar-day-competition { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; }
+.calendar-day-competition img,
+.calendar-day-competition svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.calendar-day.is-selected .calendar-day-venue,
+.calendar-day.is-selected .calendar-day-score { color: #ffffff; }
 .calendar-detail {
   display: flex;
   flex-direction: column;

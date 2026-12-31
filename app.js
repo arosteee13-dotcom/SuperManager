@@ -2202,6 +2202,7 @@
     if (team) return `<img src="${team.logo}" alt="">`;
     const club = clubDatabase[clubName];
     if (club && club.crest) return `<img src="${club.crest}" alt="">`;
+    if (SPANISH_LOWER_CRESTS[clubName]) return `<img src="${SPANISH_LOWER_CRESTS[clubName]}" alt="">`;
     const palette = [
       ["#0c855c", "#ffffff"], ["#1f4e8c", "#ffffff"], ["#b5122a", "#ffffff"],
       ["#c99a1d", "#1c2320"], ["#2f6b3e", "#ffffff"], ["#5c3b8e", "#ffffff"],
@@ -4957,8 +4958,18 @@
   }
 
   const LEAGUE_CUP_WEEKS = {
-    "Copa del Rey": [7, 10, 17, 19, 22, 25, 28, 35],
     "Supercopa de España": [24, 25]
+  };
+  // Calendario oficial 2026/27. week = semanas completas desde el 15 de agosto.
+  const COPA_CALENDAR_2026_27 = {
+    "Primera eliminatoria": { week: 10, date: "28 Oct 2026", dateLabel: "27-29 Oct 2026" },
+    "Segunda eliminatoria": { week: 15, date: "2 Dic 2026", dateLabel: "1-3 Dic 2026" },
+    "Dieciseisavos de final": { week: 17, date: "16 Dic 2026", dateLabel: "15-17 Dic 2026" },
+    "Octavos de final": { week: 20, date: "6 Ene 2027", dateLabel: "5-7 Ene 2027" },
+    "Cuartos de final": { week: 21, date: "13 Ene 2027", dateLabel: "12-14 Ene 2027" },
+    // La ida va en la semana 26 para no chocar con la final de la Supercopa.
+    "Semifinales": { week: 26, date: "10 Feb 2027", secondLegWeek: 28, secondLegDate: "3 Mar 2027", dateLabel: "9-10 Feb · 2-3 Mar 2027" },
+    "Final": { week: 36, date: "24 Abr 2027", dateLabel: "24 Abr 2027" }
   };
   const FIRST_SEASON_SUPERCOPA_SEEDS = [
     "FC Barcelona",
@@ -4998,6 +5009,239 @@
     copaFederacion: [
       "CDA Navalcarnero", "RC Recreativo de Huelva", "Salamanca CF UDS", "Sestao River Club"
     ]
+  };
+  // Escudos de categorías inferiores, tomados de Mister (cdn.resfu.com y futbolme.com).
+  const SPANISH_LOWER_CRESTS = {
+    "Burgos": "https://cdn.resfu.com/img_data/equipos/565.png?size=120x&lossy=1",
+    "Castellón": "https://cdn.resfu.com/img_data/equipos/673.png?size=120x&lossy=1",
+    "AD Ceuta": "https://cdn.resfu.com/img_data/equipos/665.png?size=120x&lossy=1",
+    "Córdoba": "https://cdn.resfu.com/img_data/equipos/831.png?size=120x&lossy=1",
+    "Girona": "https://cdn.resfu.com/img_data/equipos/1236.png?size=120x&lossy=1",
+    "Las Palmas": "https://cdn.resfu.com/img_data/equipos/2563.png?size=120x&lossy=1",
+    "Sporting de Gijón": "https://cdn.resfu.com/img_data/equipos/2125.png?size=120x&lossy=1",
+    "SD Huesca": "https://cdn.resfu.com/img_data/equipos/1339.png?size=120x&lossy=1",
+    "CD Mirandés": "https://cdn.resfu.com/img_data/equipos/1699.png?size=120x&lossy=1",
+    "SD Ponferradina": "https://cdn.resfu.com/img_data/equipos/3287.png?size=120x&lossy=1",
+    "Unionistas de Salamanca": "https://cdn.resfu.com/img_data/equipos/54657.png?size=120x&lossy=1",
+    "Arenas Club": "https://cdn.resfu.com/img_data/equipos/4657.png?size=120x&lossy=1",
+    "Racing de Ferrol": "https://cdn.resfu.com/img_data/equipos/2055.png?size=120x&lossy=1",
+    "Hércules CF": "https://cdn.resfu.com/img_data/equipos/1311.png?size=120x&lossy=1",
+    "Real Unión": "https://cdn.resfu.com/img_data/equipos/2130.png?size=120x&lossy=1",
+    "Juventud de Torremolinos": "https://cdn.resfu.com/img_data/equipos/4770.png?size=120x&lossy=1",
+    "Numancia": "https://cdn.resfu.com/img_data/equipos/1832.png?size=120x&lossy=1",
+    "Coruxo": "https://cdn.resfu.com/img_data/equipos/842.png?size=120x&lossy=1",
+    "Amorebieta": "https://cdn.resfu.com/img_data/equipos/213.png?size=120x&lossy=1",
+    "Alcoyano": "https://cdn.resfu.com/img_data/equipos/157.png?size=120x&lossy=1",
+    "Atlético Paso": "https://cdn.resfu.com/img_data/equipos/9629.png?size=120x&lossy=1",
+    "RC Recreativo de Huelva": "https://cdn.resfu.com/img_data/equipos/2141.png?size=120x&lossy=1",
+    "Salamanca CF UDS": "https://cdn.resfu.com/img_data/equipos/2212.png?size=120x&lossy=1",
+    "Sestao River Club": "https://cdn.resfu.com/img_data/equipos/2309.png?size=120x&lossy=1",
+    "CF Trival Valderas Alcorcón": "https://futbolme.com/static/img/club/escudo4165.png",
+    "Albacete": "https://cdn.resfu.com/img_data/equipos/140.png?size=120x&lossy=1",
+    "Granada": "https://cdn.resfu.com/img_data/equipos/4235.png?size=120x&lossy=1",
+    "CE Sabadell": "https://cdn.resfu.com/img_data/equipos/2198.png?size=120x&lossy=1",
+    "Tenerife": "https://cdn.resfu.com/img_data/equipos/2477.png?size=120x&lossy=1",
+    "Real Zaragoza": "https://cdn.resfu.com/img_data/equipos/2136.png?size=120x&lossy=1",
+    "Cultural Leonesa": "https://cdn.resfu.com/img_data/equipos/877.png?size=120x&lossy=1",
+    "Zamora CF": "https://cdn.resfu.com/img_data/equipos/2785.png?size=120x&lossy=1",
+    "Pontevedra CF": "https://cdn.resfu.com/img_data/equipos/1997.png?size=120x&lossy=1",
+    "Barakaldo CF": "https://cdn.resfu.com/img_data/equipos/425.png?size=120x&lossy=1",
+    "CD Lugo": "https://cdn.resfu.com/img_data/equipos/1598.png?size=120x&lossy=1",
+    "AD Mérida": "https://cdn.resfu.com/img_data/equipos/11989.png?size=120x&lossy=1",
+    "Real Avilés Industrial": "https://cdn.resfu.com/img_data/equipos/2096.png?size=120x&lossy=1",
+    "CP Cacereño": "https://cdn.resfu.com/img_data/equipos/602.png?size=120x&lossy=1",
+    "CE Europa": "https://cdn.resfu.com/img_data/equipos/8760.png?size=120x&lossy=1",
+    "FC Cartagena": "https://cdn.resfu.com/img_data/equipos/643.png?size=120x&lossy=1",
+    "Antequera CF": "https://cdn.resfu.com/img_data/equipos/227.png?size=120x&lossy=1",
+    "Algeciras CF": "https://cdn.resfu.com/img_data/equipos/166.png?size=120x&lossy=1",
+    "Real Murcia": "https://cdn.resfu.com/img_data/equipos/2113.png?size=120x&lossy=1",
+    "UD Logroñés": "https://cdn.resfu.com/img_data/equipos/1578.png?size=120x&lossy=1",
+    "UD Ourense": "https://cdn.resfu.com/img_data/equipos/27634.png?size=120x&lossy=1",
+    "CD Extremadura": "https://cdn.resfu.com/img_data/equipos/152505.png?size=120x&lossy=1",
+    "Rayo Majadahonda": "https://cdn.resfu.com/img_data/equipos/2078.png?size=120x&lossy=1",
+    "UE Sant Andreu": "https://cdn.resfu.com/img_data/equipos/2247.png?size=120x&lossy=1",
+    "Real Jaén": "https://cdn.resfu.com/img_data/equipos/2104.png?size=120x&lossy=1",
+    "Águilas FC": "https://cdn.resfu.com/img_data/equipos/90.png?size=120x&lossy=1",
+    "CD Teruel": "https://cdn.resfu.com/img_data/equipos/2485.png?size=120x&lossy=1",
+    "Gimnástica Segoviana": "https://cdn.resfu.com/img_data/equipos/5715.png?size=120x&lossy=1",
+    "Real Ávila": "https://cdn.resfu.com/img_data/equipos/2094.png?size=120x&lossy=1",
+    "Utebo": "https://cdn.resfu.com/img_data/equipos/2637.png?size=120x&lossy=1",
+    "Tudelano": "https://cdn.resfu.com/img_data/equipos/2545.png?size=120x&lossy=1",
+    "Atlético Baleares": "https://cdn.resfu.com/img_data/equipos/5465.png?size=120x&lossy=1",
+    "Poblense": "https://cdn.resfu.com/img_data/equipos/1981.png?size=120x&lossy=1",
+    "Reus FC Reddis": "https://cdn.resfu.com/img_data/equipos/6215.png?size=120x&lossy=1",
+    "Deportiva Minera": "https://cdn.resfu.com/img_data/equipos/5184.png?size=120x&lossy=1",
+    "Xerez CD": "https://cdn.resfu.com/img_data/equipos/2767.png?size=120x&lossy=1",
+    "RSD Alcalá": "https://cdn.resfu.com/img_data/equipos/150.png?size=120x&lossy=1",
+    "UB Conquense": "https://cdn.resfu.com/img_data/equipos/2554.png?size=120x&lossy=1",
+    "UD Castellonense": "https://cdn.resfu.com/img_data/equipos/10195.png?size=120x&lossy=1",
+    "UD Llanera": "https://cdn.resfu.com/img_data/equipos/4689.png?size=120x&lossy=1",
+    "CD Badajoz": "https://cdn.resfu.com/img_data/equipos/12219.png?size=120x&lossy=1",
+    "CD Don Benito": "https://cdn.resfu.com/img_data/equipos/10095.png?size=120x&lossy=1",
+    "CD Covadonga": "https://futbolme.com/static/img/club/escudo4301.png",
+    "CD Cuarte": "https://futbolme.com/static/img/club/escudo4639.png",
+    "CD Guijuelo": "https://futbolme.com/static/img/club/escudo4391.png",
+    "CD Laredo": "https://futbolme.com/static/img/club/escudo4381.png",
+    "CD Manacor": "https://futbolme.com/static/img/club/escudo4739.png",
+    "CD Pamplona": "https://futbolme.com/static/img/club/escudo4155.png",
+    "CD Tarancón": "https://futbolme.com/static/img/club/escudo6419.png",
+    "CD Varea": "https://futbolme.com/static/img/club/escudo4835.png",
+    "CDA Navalcarnero": "https://cdn.resfu.com/img_data/equipos/268.png?size=120x&lossy=1"
+  };
+  // Estadios tomados de Mister.
+  const CLUB_STADIUMS = {
+    "Burgos": "El Plantío",
+    "Castellón": "Castalia",
+    "AD Ceuta": "Alfonso Murube",
+    "Córdoba": "Stadionul Municipal Michael Klein",
+    "Girona": "Montilivi",
+    "Las Palmas": "Estadio de Gran Canaria",
+    "Sporting de Gijón": "El Molinón",
+    "SD Huesca": "Estadio El Alcoraz",
+    "CD Mirandés": "Estadio Municipal de Anduva",
+    "SD Ponferradina": "Municipal El Toralín",
+    "Unionistas de Salamanca": "Estadio Municipal Reina Sofía",
+    "Arenas Club": "Municipal de Fadura",
+    "Racing de Ferrol": "Estadio de A Malata",
+    "Hércules CF": "José Rico Pérez",
+    "Real Unión": "Stadium Gal",
+    "Juventud de Torremolinos": "Municipal El Pozuelo",
+    "Numancia": "Nuevo Estadio Los Pajaritos",
+    "Coruxo": "Campo de O Vao",
+    "Amorebieta": "Campo Municipal de Urritxe",
+    "Alcoyano": "Estadio El Collao",
+    "Atlético Paso": "Estadio Municipal El Paso",
+    "RC Recreativo de Huelva": "Estadio Nuevo Colombino",
+    "Salamanca CF UDS": "Estadio Helmántico",
+    "Sestao River Club": "Estadio Las Llanas",
+    "CF Trival Valderas Alcorcón": "La Estación",
+    "Albacete": "Carlos Belmonte",
+    "Granada": "Nuevo Los Cármenes",
+    "CE Sabadell": "Nova Creu Alta",
+    "Tenerife": "Heliodoro Rodríguez López",
+    "Real Zaragoza": "Ibercaja Estadio",
+    "Cultural Leonesa": "Estadio Reino de León",
+    "Zamora CF": "Estadio Ruta de la Plata",
+    "Pontevedra CF": "Estadio Municipal de Pasarón",
+    "Barakaldo CF": "Nuevo Lasesarre",
+    "CD Lugo": "Estadio Anxo Carro",
+    "AD Mérida": "Estadio Romano José Fouto",
+    "Real Avilés Industrial": "Román Suárez Puerta",
+    "CP Cacereño": "Estadio Príncipe Felipe",
+    "CE Europa": "Can Dragó",
+    "FC Cartagena": "Estadio Cartagonova",
+    "Antequera CF": "Estadio El Maulí",
+    "Algeciras CF": "Nuevo Mirador",
+    "Real Murcia": "Estadio Heredia 21 La Condomina",
+    "UD Logroñés": "Estadio Las Gaunas",
+    "UD Ourense": "Estadio Municipal de O Couto",
+    "CD Extremadura": "Francisco de la Hera",
+    "Rayo Majadahonda": "Cerro del Espino",
+    "UE Sant Andreu": "Can Dragó",
+    "Real Jaén": "Estadio Municipal La Victoria",
+    "Águilas FC": "Estadio El Rubial",
+    "CD Teruel": "Estadio de Pinilla",
+    "Gimnástica Segoviana": "Estadio Municipal de La Albuera",
+    "Real Ávila": "Estadio Adolfo Suárez",
+    "Utebo": "Estadio Santa Ana",
+    "Tudelano": "Estadio Ciudad de Tudela",
+    "Atlético Baleares": "Estadi Balear",
+    "Poblense": "Nou Camp de Sa Pobla",
+    "Reus FC Reddis": "Estadi Municipal de Reus",
+    "Deportiva Minera": "Estadio Ángel Celdrán",
+    "Xerez CD": "Estadio Municipal de Chapín",
+    "RSD Alcalá": "Estadio Municipal El Val",
+    "UB Conquense": "Estadio Municipal La Fuensanta",
+    "UD Castellonense": "Camp de Futbol L'Almena",
+    "UD Llanera": "Estadio Pepe Quimarán",
+    "CD Badajoz": "Estadio Cívitas Nuevo Vivero",
+    "CD Don Benito": "Estadio Vicente Sanz",
+    "CD Covadonga": "Rabearte",
+    "CD Cuarte": "Municipal de Cuarte",
+    "CD Guijuelo": "Municipal de Guijuelo",
+    "CD Laredo": "San Lorenzo",
+    "CD Manacor": "Na Capellera",
+    "CD Pamplona": "Lizarraga",
+    "CD Tarancón": "Municipal de Tarancón",
+    "CD Varea": "Municipal de Varea",
+    "CDA Navalcarnero": "Estadio Mariano González",
+    "FC Barcelona": "Spotify Camp Nou",
+    "Real Madrid": "Santiago Bernabéu",
+    "Atlético de Madrid": "Riyadh Air Metropolitano",
+    "Athletic Club": "San Mamés",
+    "Villarreal": "Estadio de la Cerámica",
+    "Real Betis": "Estadio de La Cartuja",
+    "Real Sociedad": "Anoeta",
+    "Sevilla": "Ramón Sánchez-Pizjuán",
+    "Valencia": "Mestalla",
+    "Osasuna": "El Sadar",
+    "Celta de Vigo": "Abanca Balaídos",
+    "Rayo Vallecano": "Estadio de Vallecas",
+    "Elche": "Martínez Valero",
+    "RC Deportivo": "Riazor",
+    "Racing de Santander": "El Sardinero",
+    "Getafe": "Estadio Coliseum",
+    "Levante": "Ciutat de València",
+    "Deportivo Alavés": "Mendizorroza",
+    "Espanyol": "RCDE Stadium",
+    "Málaga": "La Rosaleda",
+    "AC Milan": "Giuseppe Meazza",
+    "AD Ceuta FC": "Alfonso Murube",
+    "AS Roma": "Stadio Olimpico di Roma",
+    "Ajax": "Johan Cruyff Arena",
+    "Almería": "Power Horse Stadium",
+    "Arosa SC": "Estadio Municipal A Lomba",
+    "Aston Villa": "Villa Park",
+    "Bayer Leverkusen": "BayArena",
+    "Bayern München": "Allianz Arena",
+    "Benfica": "Estádio da Luz",
+    "Brighton & Hove Albion": "The American Express Community Stadium",
+    "Burgos CF": "El Plantío",
+    "Burnley": "Turf Moor",
+    "CD Coria": "Estadio La Isla",
+    "CD Estepona": "Estadio Muñoz Pérez",
+    "Cagliari": "Unipol Domus",
+    "Chelsea": "Stamford Bridge",
+    "Como": "Stadio Giuseppe Sinigaglia",
+    "Cádiz": "Nuevo Mirandilla",
+    "Córdoba CF": "Stadionul Municipal Michael Klein",
+    "Defensa y Justicia": "Estadio Norberto Tomaghello",
+    "Eibar": "Ipurúa",
+    "Eldense": "Nuevo Pepico Amat",
+    "Everton": "Hill Dickinson Stadium",
+    "Excelsior": "Van Donge & De Roo Stadion",
+    "Eyüpspor": "Eyüp Stadyumu",
+    "FC Andorra": "Estadi Nacional",
+    "Feyenoord": "Stadion Feijenoord",
+    "Fiorentina": "Stadio Artemio Franchi",
+    "Hajduk Split": "Stadion Poljud",
+    "Huesca": "Estadio El Alcoraz",
+    "Ipswich Town": "Portman Road",
+    "Juventus": "Allianz Stadium",
+    "KRC Genk": "Cegeka Arena",
+    "Lazio": "Stadio Olimpico",
+    "Leganés": "Butarque",
+    "Lille": "Decathlon Arena – Stade Pierre-Mauroy",
+    "Liverpool": "Anfield",
+    "Mallorca": "Son Moix",
+    "Manchester United": "Old Trafford",
+    "Napoli": "Stadio Diego Armando Maradona",
+    "Olympiacos": "Stadio Georgios Karaiskakis",
+    "Olympique Lyonnais": "Groupama Stadium",
+    "Paris Saint-Germain": "Parc des Princes",
+    "Penafiel": "Estádio Municipal 25 de Abril",
+    "Racing Ferrol": "Estadio de A Malata",
+    "Real Oviedo": "Carlos Tartiere",
+    "Real Valladolid": "José Zorrilla",
+    "Rosario Central": "Gigante de Arroyito",
+    "SD Amorebieta": "Campo Municipal de Urritxe",
+    "Saint-Étienne": "Stade Geoffroy-Guichard",
+    "Stade Rennais": "Roazhon Park",
+    "Venezia": "Stadio Pier Luigi Penzo",
+    "VfL Bochum": "Vonovia Ruhrstadion",
+    "Volos NFC": "Estadio Anghel Iordănescu",
+    "West Ham United": "London Stadium",
+    "Zenit": "Gazprom Arena"
   };
   const SPANISH_LOWER_CLUB_NAMES = [
     ...SPANISH_CUP_DIVISIONS.segunda,
@@ -5322,6 +5566,30 @@
     };
   }
 
+  function dateCupTie(tie, round) {
+    if (!round.date) return;
+    if (!Array.isArray(tie.legs)) {
+      tie.date = round.date;
+      return;
+    }
+    tie.legs[0].date = round.date;
+    tie.legs[1].date = round.secondLegDate;
+  }
+
+  // Idempotente: también actualiza partidas guardadas sin rehacer sorteos ni resultados.
+  function applyCopaCalendar(season) {
+    const cup = season.cups && season.cups["Copa del Rey"];
+    if (!cup || season.season !== "2026/27") return;
+    cup.rounds.forEach((round) => {
+      const official = COPA_CALENDAR_2026_27[round.name];
+      // Una ronda empezada o que caería en el pasado conserva su calendario.
+      const started = round.done || (round.ties || []).some((tie) => tie.done || (tie.legs && tie.legs[0].done));
+      if (!official || started || official.week < season.week) return;
+      Object.assign(round, official);
+      (round.ties || []).forEach((tie) => dateCupTie(tie, round));
+    });
+  }
+
   function ensureCupRoundTies(cup, roundIndex, season) {
     const round = cup.rounds[roundIndex];
     if (!round) return false;
@@ -5340,7 +5608,7 @@
     const random = makeLeagueRandom(hashText(`${cup.id}|${season.club}|${season.league}|r${roundIndex}|${teams.length}`));
     round.ties = leaguePairUp(leagueShuffle(teams, random)).map((pair) => {
       const tie = createCupTie(pair.home, pair.away, Boolean(round.twoLegged));
-      if (round.date) tie.date = round.date;
+      dateCupTie(tie, round);
       return tie;
     });
     return true;
@@ -5635,6 +5903,7 @@
       }
       season.supercopaVersion = 2;
     }
+    applyCopaCalendar(season);
     return season;
   }
 
@@ -6916,6 +7185,12 @@
     ));
   }
 
+  // Verano: 1 jul - 1 sep. Invierno: enero.
+  function isTransferWindowDay(date) {
+    const month = date.getUTCMonth();
+    return month === 0 || month === 6 || month === 7 || (month === 8 && date.getUTCDate() === 1);
+  }
+
   function renderCalendarMonth() {
     if (!calendarState) return;
     const { monthDate, eventsByDate, selectedDateKey, currentDate } = calendarState;
@@ -6949,17 +7224,20 @@
         isPast ? "is-past" : ""
       ].filter(Boolean).join(" ");
       if (!dayEvents.length) {
-        markup += `<span class="${classes}" aria-hidden="true"><span class="calendar-day-number">${dayNumber}</span></span>`;
+        const market = isTransferWindowDay(date);
+        markup += `<span class="${classes}${market ? " is-market" : ""}" ${market ? `role="img" aria-label="${dayNumber}, mercado abierto"` : `aria-hidden="true"`}><span class="calendar-day-number">${dayNumber}</span>${market ? `<span class="calendar-day-market" aria-hidden="true">⇄</span>` : ""}</span>`;
         continue;
       }
-      const firstEvent = dayEvents[0];
+      const match = dayEvents[0];
+      const isHome = match.venue === "Local";
       const countBadge = dayEvents.length > 1 ? `<span class="calendar-day-count">${dayEvents.length}</span>` : "";
-      const matchChip = `<span class="calendar-day-events"><span class="calendar-event-chip ${firstEvent.resultClass}"><span class="calendar-event-crest">${firstEvent.opponentCrestHtml}</span><strong>${firstEvent.resultLabel}</strong></span></span>`;
       markup += `
-        <button class="${classes}" type="button" data-calendar-date="${dateKey}" aria-label="${calendarLongDate(date)}. ${dayEvents.length} partido${dayEvents.length === 1 ? "" : "s"}." aria-pressed="${isSelected ? "true" : "false"}">
-          <span class="calendar-day-number">${dayNumber}</span>
+        <button class="${classes} ${match.resultClass}" type="button" data-calendar-date="${dateKey}" aria-label="${calendarLongDate(date)}. ${match.competition}, ${match.venue.toLowerCase()} contra ${match.opponentName}${match.played ? `, ${match.resultLabel}` : ""}.${dayEvents.length > 1 ? ` ${dayEvents.length} partidos.` : ""}" aria-pressed="${isSelected ? "true" : "false"}">
           ${countBadge}
-          ${matchChip}
+          <span class="calendar-day-venue">${isHome ? "L" : "V"}</span>
+          <span class="calendar-event-crest">${match.opponentCrestHtml}</span>
+          ${match.played ? `<strong class="calendar-day-score">${match.resultLabel}</strong>` : ""}
+          <span class="calendar-day-competition">${seasonCompetitionLogo(match.competition)}</span>
         </button>`;
     }
     if (calendarGrid) calendarGrid.innerHTML = markup;
@@ -6967,7 +7245,6 @@
 
   function renderCalendarMatchDetail(event) {
     const score = event.played ? `${event.homeGoals} - ${event.awayGoals}` : "VS";
-    const scoreLabel = event.played ? "Final" : "Próximo";
     return `<article class="calendar-match-detail">
       <div class="calendar-match-detail-top">
         <span class="calendar-detail-date">${formatCalendarDetailDate(event.date)}</span>
@@ -6978,13 +7255,13 @@
           <span class="calendar-detail-crest">${event.homeCrestHtml}</span>
           <strong>${event.homeShort}</strong>
         </span>
-        <span class="calendar-detail-score">${score}<small>${scoreLabel}</small></span>
+        <span class="calendar-detail-score">${score}${event.played ? "<small>Final</small>" : ""}</span>
         <span class="calendar-detail-team is-away">
           <span class="calendar-detail-crest">${event.awayCrestHtml}</span>
           <strong>${event.awayShort}</strong>
         </span>
       </div>
-      <div class="calendar-detail-foot">${event.venue}</div>
+      ${CLUB_STADIUMS[event.home] ? `<div class="calendar-detail-foot">${CLUB_STADIUMS[event.home]}</div>` : ""}
     </article>`;
   }
 
