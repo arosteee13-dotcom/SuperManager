@@ -7207,13 +7207,25 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .lineup-screen.is-match :is(.lineup-player, .lineup-bench-player):has(.lineup-status.is-suspension) .lineup-avatar { filter: grayscale(1); opacity: 0.4; }
 
 /* Bandeja de entrada */
-.inbox-notice { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.inbox { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; text-align: left; }
+button.game-notices-head { width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.game-notices-head .inbox-go { margin-left: auto; color: #a7b0aa; }
+.inbox-unread { min-width: 20px; padding: 2px 6px; border-radius: 10px; background: var(--green); color: #fff; font-size: 11px; font-weight: 800; text-align: center; }
+.inbox-unread[hidden] { display: none; }
+.inbox-preview { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.inbox-preview .game-notice-copy { min-width: 0; }
+.inbox-preview .game-notice-copy strong { font-weight: 600; }
+.inbox-preview.is-unread .game-notice-copy strong { font-weight: 850; }
+.modal.is-inbox .player-sheet.calendar-sheet { height: 82%; max-height: 82%; }
+.modal.is-inbox .team-page-scroll { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.inbox { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; text-align: left; }
+.inbox-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.26s ease, visibility 0s 0.26s; }
+.inbox-fold > * { min-height: 0; overflow: hidden; }
+.inbox-item.is-open > .inbox-fold, .inbox-fold.is-open, .inbox-select.is-open .inbox-fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.26s ease; }
+@media (prefers-reduced-motion: reduce) { .inbox-fold { transition: none !important; } }
 .inbox-icon { flex: none; width: 20px; height: 20px; }
 .inbox-clear { align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid #f1cfcf; border-radius: 10px; background: #fff; color: #c43f3f; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .inbox-item { flex: none; border: 1px solid #e2e7e4; border-radius: 12px; background: var(--card); }
-.inbox-item summary { display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; list-style: none; color: var(--green-dark); }
-.inbox-item summary::-webkit-details-marker { display: none; }
+.inbox-head { display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; list-style: none; color: var(--green-dark); }
 .inbox-title { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--ink); }
 .inbox-title strong { font-size: 13px; font-weight: 600; }
 .inbox-item.is-unread .inbox-title strong { font-weight: 850; }
@@ -7237,8 +7249,16 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .inbox .is-accept { background: #0c855c; }
 .inbox .is-counter { background: #5bb0e8; }
 .inbox button:disabled { opacity: 0.45; cursor: default; }
-.inbox-counter { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.inbox-counter[hidden] { display: none; }
-.inbox-counter label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
-.inbox-counter input, .inbox-counter select { padding: 9px; border: 1px solid #cfdad4; border-radius: 10px; background: #fff; font: inherit; }
-.inbox-counter button { flex: none; }
+.inbox-counter { display: flex; flex-direction: column; gap: 8px; }
+.inbox-counter > :first-child { margin-top: 10px; }
+.inbox-counter label, .inbox-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
+.inbox-counter input { padding: 9px; border: 1px solid #cfdad4; border-radius: 10px; background: #fff; font: inherit; }
+.inbox-counter > button { flex: none; }
+.inbox-counter .inbox-select button { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; width: 100%; background: #fff; color: var(--ink); font-weight: 600; text-align: left; }
+.inbox-counter .inbox-select-toggle { padding: 9px 10px; border: 1px solid #cfdad4; }
+.inbox-select-toggle svg { flex: none; width: 16px; height: 16px; color: var(--green); transition: transform 0.26s ease; }
+.inbox-select.is-open .inbox-select-toggle { border-color: var(--green); }
+.inbox-select.is-open .inbox-select-toggle svg { transform: rotate(180deg); }
+.inbox-options { display: flex; flex-direction: column; gap: 2px; }
+.inbox-options button:first-child { margin-top: 4px; }
+.inbox-counter .inbox-options button[aria-pressed="true"] { background: var(--pill-bg); color: var(--pill-ink); font-weight: 800; }

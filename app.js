@@ -7759,8 +7759,6 @@
         ? { ...notice, title: `Parte médico: ${injuredCount} lesionado${injuredCount === 1 ? "" : "s"} · ${suspendedCount} sancionado${suspendedCount === 1 ? "" : "s"}`, subtitle: "Ver informe médico y sanciones" }
         : notice
     ));
-    setText("gameNoticeCount", String(data.notices.length + (data.seasonEngine ? 1 : 0)));
-
     const trustBar = document.getElementById("gameTrustBar");
     if (trustBar) trustBar.style.width = `${data.trust}%`;
     const trustTrack = document.getElementById("gameTrustTrack");
@@ -7778,7 +7776,7 @@
     }
 
     const notices = document.getElementById("gameNoticeList");
-    if (notices) notices.innerHTML = inboxNotice(data) + data.notices.map(renderGameNotice).join("");
+    if (notices) notices.innerHTML = inboxPreview(data) + data.notices.filter((notice) => notice.kind === "injury").map(renderGameNotice).join("");
     if (gamePlayButton) {
       if (data.seasonFinished) {
         gamePlayButton.innerHTML = `
@@ -9341,6 +9339,7 @@
   const infoBody = document.getElementById("infoBody");
 
   function openInfoModal(title, html) {
+    if (title !== "Bandeja de entrada") infoModal.classList.remove("is-inbox");
     infoTitle.textContent = title;
     infoBody.innerHTML = html;
     infoModal.classList.add("is-visible");
@@ -9566,13 +9565,21 @@
     </div>` : "";
     const done = item.status !== "pending";
     const field = (label, control) => `<label>${label}${control}</label>`;
-    const select = (name, options, current) => `<select name="${name}">${options.map(([value, label]) => `<option value="${value}"${String(value) === String(current) ? " selected" : ""}>${label}</option>`).join("")}</select>`;
-    const form = `<form class="inbox-counter" hidden>
+    const select = (label, name, options, current) => {
+      const chosen = options.find(([value]) => String(value) === String(current)) || options[0];
+      return `<div class="inbox-field"><span>${label}</span><div class="inbox-select">
+        <input type="hidden" name="${name}" value="${chosen[0]}">
+        <button type="button" class="inbox-select-toggle" data-inbox-act="dropdown" aria-expanded="false"><span>${chosen[1]}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+        <div class="inbox-fold"><div class="inbox-options">${options.map(([value, text]) => `<button type="button" data-inbox-act="option" data-value="${value}" aria-pressed="${String(value) === String(chosen[0])}">${text}</button>`).join("")}</div></div>
+      </div></div>`;
+    };
+    const form = `<div class="inbox-fold inbox-counter-fold"><form class="inbox-counter">
       ${field(item.kind === "loan" ? "Precio de la cesión (€)" : "Precio de venta (€)", `<input name="fee" type="number" min="0" step="1000" inputmode="numeric" value="${item.fee}">`)}
-      ${item.kind === "loan" ? field("Duración", select("duration", Object.entries(LOAN_DURATIONS).map(([key, value]) => [key, value[0]]), item.duration))
-        + field("Sueldo que pagas tú", select("share", [0, 25, 50, 75, 100].map((n) => [n, `${n}% (el club paga ${100 - n}%)`]), item.share)) : ""}
+      ${item.kind === "loan" ? select("Duración", "duration", Object.entries(LOAN_DURATIONS).map(([key, value]) => [key, value[0]]), item.duration)
+        + select("Sueldo que pagas tú", "share", [0, 25, 50, 75, 100].map((n) => [n, `${n}% (el club paga ${100 - n}%)`]), item.share) : ""}
       <button type="button" class="is-counter" data-inbox-act="send">Enviar propuesta</button>
-    </form>`;
+    </form></div>`;
     return `${card}
       ${item.reply ? `<p class="inbox-reply">${item.reply}</p>` : ""}
       ${done ? `<p class="inbox-result is-${item.status}">${item.status === "accepted" ? "Propuesta aceptada" : "Propuesta rechazada"}</p>` : `
@@ -9585,42 +9592,55 @@
 
   function inboxMarkup(season) {
     const rows = season.inbox.map((item) => `
-      <details class="inbox-item${item.read ? "" : " is-unread"}" data-inbox-id="${item.id}"${inboxOpen.has(item.id) ? " open" : ""}>
-        <summary>
+      <div class="inbox-item${item.read ? "" : " is-unread"}${inboxOpen.has(item.id) ? " is-open" : ""}" data-inbox-id="${item.id}">
+        <div class="inbox-head" role="button" tabindex="0" data-inbox-act="open" aria-expanded="${inboxOpen.has(item.id)}">
           ${INBOX_ICONS[item.kind]}
           <span class="inbox-title"><strong>${item.title}</strong><small>${item.date}</small></span>
           ${item.player ? `<span class="inbox-from"><i>${buildClubCrestMarkup(item.from, currentGameData, hashText(item.from), 0)}</i>${item.from}</span>` : ""}
           <button type="button" class="inbox-delete" data-inbox-act="delete" aria-label="Borrar mensaje">${INBOX_ICONS.trash}</button>
-        </summary>
-        <div class="inbox-body">
+        </div>
+        <div class="inbox-fold"><div><div class="inbox-body">
           <p class="inbox-sender">${item.player ? `Gerencia ${item.from}` : item.from}</p>
           <p>${item.player ? offerText(item) : item.text}</p>
           ${item.player ? offerMarkup(item) : ""}
-        </div>
-      </details>`).join("");
+        </div></div></div>
+      </div>`).join("");
     return `<div class="inbox">
       ${season.inbox.length ? `<button type="button" class="inbox-clear" data-inbox-act="clear">${INBOX_ICONS.trash} Borrar todo</button>` : ""}
       ${rows || '<p class="inbox-empty">No tienes mensajes.</p>'}
     </div>`;
   }
 
-  function openInbox() {
+  function openInbox(id) {
     const season = currentGameData && inboxFor(currentGameData);
     if (!season) return;
+    inboxOpen.clear();
+    const item = season.inbox.find((entry) => entry.id === id);
+    if (item) {
+      inboxOpen.add(id);
+      item.read = true;
+    }
+    infoModal.classList.add("is-inbox");
     openInfoModal("Bandeja de entrada", inboxMarkup(season));
+    if (item) renderGameScreen(currentGameData);
     saveAutosave();
   }
 
-  function inboxNotice(data) {
+  function inboxPreview(data) {
     const season = inboxFor(data);
+    const unread = season ? season.inbox.filter((item) => !item.read).length : 0;
+    const badge = document.getElementById("gameNoticeCount");
+    if (badge) {
+      badge.textContent = String(unread);
+      badge.hidden = !unread;
+    }
     if (!season) return "";
-    const offers = pendingOffers(season).length;
-    const unread = season.inbox.filter((item) => !item.read).length;
-    return `<button type="button" class="game-notice inbox-notice" data-inbox-open>
-      <span class="game-notice-icon is-squad">${INBOX_ICONS.welcome}</span>
-      <span class="game-notice-copy"><strong>Bandeja de entrada${unread ? ` · ${unread} sin leer` : ""}</strong>
-      <small>${offers ? `${offers} oferta${offers === 1 ? "" : "s"} pendiente${offers === 1 ? "" : "s"}` : `${season.inbox.length} mensaje${season.inbox.length === 1 ? "" : "s"}`}</small></span>
-    </button>`;
+    if (!season.inbox.length) return '<p class="inbox-empty">No tienes mensajes.</p>';
+    return season.inbox.slice(0, 3).map((item) => `
+      <button type="button" class="game-notice inbox-preview${item.read ? "" : " is-unread"}" data-inbox-open="${item.id}">
+        <span class="game-notice-icon is-squad">${INBOX_ICONS[item.kind]}</span>
+        <span class="game-notice-copy"><strong>${item.title}</strong><span>${item.player ? `${item.player} · ${item.from}` : item.from} · ${item.date}</span></span>
+      </button>`).join("");
   }
 
   function acceptOffer(season, item) {
@@ -9702,10 +9722,38 @@
       const row = button.closest("[data-inbox-id]");
       const item = season.inbox.find((entry) => entry.id === Number(row.dataset.inboxId));
       if (!item) return;
+      if (action === "open") {
+        const open = !row.classList.contains("is-open");
+        row.classList.toggle("is-open", open);
+        button.setAttribute("aria-expanded", String(open));
+        if (open) inboxOpen.add(item.id);
+        else inboxOpen.delete(item.id);
+        if (open && !item.read) {
+          item.read = true;
+          row.classList.remove("is-unread");
+          saveAutosave();
+          renderGameScreen(currentGameData);
+        }
+        return;
+      }
+      if (action === "dropdown" || action === "option") {
+        const box = button.closest(".inbox-select");
+        const open = action === "dropdown" && !box.classList.contains("is-open");
+        row.querySelectorAll(".inbox-select").forEach((other) => other.classList.remove("is-open"));
+        box.classList.toggle("is-open", open);
+        box.querySelector(".inbox-select-toggle").setAttribute("aria-expanded", String(open));
+        if (action === "option") {
+          box.querySelector("input").value = button.dataset.value;
+          box.querySelector(".inbox-select-toggle span").textContent = button.textContent;
+          box.querySelectorAll("[data-value]").forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+        }
+        return;
+      }
       if (action === "delete") season.inbox = season.inbox.filter((entry) => entry !== item);
       else if (action === "counter") {
-        const form = row.querySelector(".inbox-counter");
-        form.hidden = !form.hidden;
+        const fold = row.querySelector(".inbox-counter-fold");
+        const open = fold.classList.toggle("is-open");
+        if (open) setTimeout(() => fold.scrollIntoView({ block: "nearest", behavior: "smooth" }), 260);
         return;
       } else if (action === "reject") {
         item.status = "rejected";
@@ -9713,7 +9761,9 @@
       } else if (action === "accept") acceptOffer(season, item);
       else if (action === "send") sendCounter(season, item, row.querySelector(".inbox-counter"));
     }
+    const scroll = infoBody.querySelector(".inbox").scrollTop;
     infoBody.innerHTML = inboxMarkup(season);
+    infoBody.querySelector(".inbox").scrollTop = scroll;
     saveAutosave();
     renderGameScreen(currentGameData);
     renderSquadScreen(currentGameData);
@@ -9726,7 +9776,8 @@
 
   document.addEventListener("click", (event) => {
     if (event.target.closest("[data-medical]")) openAbsences();
-    if (event.target.closest("[data-inbox-open]")) openInbox();
+    const opener = event.target.closest("[data-inbox-open]");
+    if (opener) openInbox(Number(opener.dataset.inboxOpen));
     const action = event.target.closest("[data-inbox-act]");
     if (action) {
       event.preventDefault();
@@ -9739,22 +9790,12 @@
       openAbsences();
     }
   });
-  // "toggle" no burbujea: se escucha en captura para marcar como leído.
-  infoBody.addEventListener("toggle", (event) => {
-    const row = event.target.closest("[data-inbox-id]");
-    const season = row && inboxFor(currentGameData);
-    if (!season) return;
-    const id = Number(row.dataset.inboxId);
-    const item = season.inbox.find((entry) => entry.id === id);
-    if (row.open) inboxOpen.add(id);
-    else inboxOpen.delete(id);
-    if (row.open && item && !item.read) {
-      item.read = true;
-      row.classList.remove("is-unread");
-      saveAutosave();
-      renderGameScreen(currentGameData);
+  infoBody.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches(".inbox-head")) {
+      event.preventDefault();
+      handleInbox(event.target);
     }
-  }, true);
+  });
   document.getElementById("infoClose").addEventListener("click", closeInfoModal);
   document.getElementById("infoBackdrop").addEventListener("click", closeInfoModal);
 
