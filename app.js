@@ -2570,7 +2570,11 @@
           </div>
           <div class="player-rank-visual">
             <div class="player-donut">${donut}</div>
-            <span class="player-rank-caption">${season.starts} Titular · ${season.substitute} Suplente · ${season.unused} No conv.</span>
+            <span class="player-rank-caption">
+              <span class="player-rank-key is-starter"><i class="is-starter" aria-hidden="true"></i>${season.starts} Titular</span>
+              <span class="player-rank-key is-substitute"><i class="is-substitute" aria-hidden="true"></i>${season.substitute} Suplente</span>
+              <span class="player-rank-key is-unused"><i class="is-unused" aria-hidden="true"></i>${season.unused} No conv.</span>
+            </span>
           </div>
         </article>
         <article class="player-card">
