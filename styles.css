@@ -4000,6 +4000,7 @@ button:focus-visible, .cards:focus-visible {
 .league-top-btn:hover { background: #eef4f0; color: var(--green); }
 .league-top-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .league-top-btn svg { width: 18px; height: 18px; }
+.league-top-btn[hidden] { display: none; }
 .league-top-title {
   display: flex;
   align-items: center;
@@ -4678,6 +4679,106 @@ button:focus-visible, .cards:focus-visible {
 .league-stat-total svg { width: 10px; height: 10px; }
 .league-stat-total .league-card-icon { width: 7px; height: 10px; }
 .league-tab[aria-selected="true"] { color: #087a55; }
+
+.league-cup-rounds {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 9px 1px 6px;
+  scrollbar-width: none;
+}
+.league-cup-rounds::-webkit-scrollbar { display: none; }
+.league-cup-round-btn {
+  position: relative;
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid #e0e8e4;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #748078;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.league-cup-round-btn:hover { border-color: #c8ded4; color: #405049; }
+.league-cup-round-btn.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #ffffff;
+}
+.league-cup-round-btn.is-current:not(.is-active)::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5a52c;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+.league-cup-round-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.league-cup-card,
+.league-cup-progress {
+  overflow: hidden;
+  margin-bottom: 10px;
+  border: 1px solid #e0e8e4;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow:
+    0 14px 24px -22px rgba(20, 38, 29, 0.45),
+    0 2px 5px rgba(20, 38, 29, 0.025);
+}
+.league-cup-tie-box { position: relative; }
+.league-cup-tie .league-fixture-name { transition: color 0.16s ease; }
+.league-cup-tie .league-fixture-team.is-winner .league-fixture-name { color: #087a55; font-weight: 800; }
+.league-cup-pen {
+  padding: 0 11px 7px;
+  color: #987323;
+  font-size: 7.4px;
+  font-weight: 750;
+  text-align: center;
+}
+.league-cup-note {
+  margin: 0;
+  padding: 14px 12px;
+  color: #7c8782;
+  font-size: 9px;
+  line-height: 1.25;
+  text-align: center;
+}
+.league-cup-champ {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 9px 1px 0;
+  padding: 10px 12px;
+  border: 1px solid #b9e1d2;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f2fbf7, #ffffff);
+}
+.league-cup-champ small {
+  color: #6d8177;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  text-transform: uppercase;
+}
+.league-cup-champ strong {
+  color: #087a55;
+  font-size: 12px;
+  font-weight: 800;
+}
+.league-cup-progress-list { padding-top: 1px; }
+.league-cup-progress-body { padding: 4px 11px 10px; }
+.league-cup-progress-body .league-fixture {
+  min-height: 42px;
+  padding: 8px 0;
+  border-top: 0;
+}
+.league-cup-progress-body .league-cup-pen { padding: 0 0 4px; }
 
 .league-picker-modal.modal { z-index: 48; }
 .league-rank-modal.modal { z-index: 49; }

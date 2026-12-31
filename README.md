@@ -14,7 +14,7 @@ python3 -m http.server 5173
 - Menú principal, nueva partida y exportar/importar. Al abrir por primera vez no hay partidas guardadas.
 - LaLiga 2026/27: 20 equipos y **529 jugadores activos** con dorsales, rasgos y cesiones reales.
 - Plantilla ordenable y ficha de jugador con estadísticas, contrato y palmarés.
-- Liga con clasificación de 20 equipos, jornadas, competiciones del país y ranking ampliado de goleadores, asistentes, tarjetas y MVP.
+- LaLiga con clasificación, jornadas, Copa del Rey y Supercopa de España funcionando con resultados y eliminatorias, además de rankings de goleadores, asistentes, tarjetas y MVP.
 - Renovación de contrato con salario exacto, duración, roles y bonus.
 - **18 rasgos** (5 de portero y 13 de campo), con efectos en la simulación y menciones cuando influyen.
 - Alineación 4-3-3, auto-elección, selector de capitán y simulación minuto a minuto.
@@ -30,8 +30,8 @@ python3 -m http.server 5173
 
 ## Limitaciones
 
-- Mercado, Club, tienda, editor y nube son todavía de prototipo. La liga es simulada y el partido no actualiza calendario, resultados ni clasificación.
-- El resto de ligas usan datos de ejemplo. En el selector de país solo España y Polonia tienen competiciones cargadas. Las lesiones de partido no se guardan y no hay entrenamientos.
+- Mercado, Club, tienda, editor y nube son todavía de prototipo. La temporada arranca con las 10 primeras jornadas ya simuladas y avanza con los partidos; la Copa del Rey y la Supercopa se juegan en sus semanas correspondientes. Las estadísticas individuales de jugadores siguen siendo simuladas.
+- El resto de ligas usan datos de ejemplo. En el selector de país solo España y Polonia tienen competiciones cargadas; las eliminatorias completas están implementadas para España. Las lesiones de partido no se guardan y no hay entrenamientos.
 - Avatares, escudos y logos se cargan directamente desde URLs externas; la app necesita conexión y depende de esos servidores.
 
 ## Créditos
