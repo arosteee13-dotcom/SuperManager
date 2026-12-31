@@ -354,6 +354,7 @@
   let leagueCountryCode = "";
   let leagueCompetitionId = "";
   let leagueCupRound = null;
+  let leagueRoundView = null;
   let leagueRankingMode = "scorers";
   let currentLeagueContext = null;
   let leagueCountryReturnFocus = null;
@@ -4674,11 +4675,15 @@
     };
   }
 
-  function buildLeagueContext(gameData) {
+  function buildLeagueContext(gameData, roundOverride) {
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
     const totalRounds = meta.totalTeams * 2 - 2;
     const round = leagueRoundForGame(gameData, meta);
+    const viewRound = Math.min(
+      totalRounds,
+      Math.max(1, Number.isInteger(roundOverride) ? roundOverride : round)
+    );
     const schedule = buildLeagueSchedule(teamEntries.map((team) => team.name));
     const table = simulateLeagueTable(gameData, meta, teamEntries, schedule, round);
     const leaders = buildLeagueLeaders(gameData, meta, teamEntries, round);
@@ -4688,8 +4693,9 @@
       teamByName: new Map(teamEntries.map((team) => [team.name, team])),
       totalRounds,
       round,
+      viewRound,
       schedule,
-      fixtures: schedule[round - 1] || [],
+      fixtures: schedule[viewRound - 1] || [],
       table,
       leaders,
       competitionId: meta.id,
@@ -5252,12 +5258,16 @@
     return rows.sort(compareLeagueRows);
   }
 
-  function buildSeasonLeagueContext(gameData, season) {
+  function buildSeasonLeagueContext(gameData, season, roundOverride) {
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
     const totalRounds = meta.totalTeams * 2 - 2;
     const playedRound = Math.min(totalRounds, Math.max(0, season.week));
     const round = Math.max(1, playedRound);
+    const viewRound = Math.min(
+      totalRounds,
+      Math.max(1, Number.isInteger(roundOverride) ? roundOverride : round)
+    );
     const table = seasonTableRows(season, teamEntries);
     const leaders = buildLeagueLeaders(gameData, meta, teamEntries, playedRound);
     return {
@@ -5266,8 +5276,9 @@
       teamByName: new Map(teamEntries.map((team) => [team.name, team])),
       totalRounds,
       round,
+      viewRound,
       schedule: season.fixtures,
-      fixtures: season.fixtures[Math.max(0, playedRound - 1)] || [],
+      fixtures: season.fixtures[viewRound - 1] || [],
       table,
       leaders,
       season,
@@ -5585,13 +5596,24 @@
     const legend = meta.zones
       .map((zone) => `<span class="league-legend-item"><i style="background: ${zone.color}" aria-hidden="true"></i>${zone.label}</span>`)
       .join("");
+    const viewRound = tab === "fixtures" && Number.isInteger(context.viewRound)
+      ? context.viewRound
+      : context.round;
+    const nav = `<div class="league-round-nav" role="group" aria-label="Cambiar de jornada">
+      <button class="league-round-arrow" type="button" data-league-round-step="-1" aria-label="Jornada anterior"${viewRound <= 1 ? " disabled" : ""}>
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 2.6 4 6l3.4 3.4" /></svg>
+      </button>
+      <button class="league-round-arrow" type="button" data-league-round-step="1" aria-label="Jornada siguiente"${viewRound >= context.totalRounds ? " disabled" : ""}>
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.6 8 6l-3.4 3.4" /></svg>
+      </button>
+    </div>`;
     const aside = tab === "standings"
       ? `<div class="league-legend">${legend}</div>`
       : tab === "fixtures"
-        ? `<span class="league-round-note">${context.fixtures.length} partidos</span>`
+        ? nav
         : `<span class="league-round-note">Temporada ${context.season ? context.season.season : "2026/27"}</span>`;
     return `<div class="league-round-row">
-      <strong>Jornada ${context.round} <span>de ${context.totalRounds}</span></strong>
+      <strong>Jornada ${viewRound} <span>de ${context.totalRounds}</span></strong>
       ${aside}
     </div>`;
   }
@@ -5753,8 +5775,7 @@
     }).join("");
     return `<section class="league-fixtures-card">
       <header class="league-section-head">
-        <strong>Jornada ${context.round}</strong>
-        <span>${context.fixtures.length} partidos</span>
+        <strong>Jornada ${context.viewRound || context.round}</strong>
       </header>
       ${rows}
     </section>`;
@@ -5926,6 +5947,7 @@
 
   function selectLeagueTab(tab) {
     leagueTab = ["standings", "fixtures", "stats"].includes(tab) ? tab : "standings";
+    leagueRoundView = null;
     if (currentGameData) renderLeagueScreen(currentGameData);
     const scroll = gameScreen.querySelector(".game-scroll");
     if (scroll) scroll.scrollTop = 0;
@@ -5935,6 +5957,9 @@
     if (!gameData) return;
     if (!leagueCountryCode) leagueCountryCode = leagueCountryForGame(gameData);
     const activeSeason = leagueCountryCode === "ES" && gameData.league === "LaLiga EA Sports";
+    const roundOverride = leagueTab === "fixtures" && Number.isInteger(leagueRoundView)
+      ? leagueRoundView
+      : null;
     let viewData = null;
     let context;
     if (activeSeason) {
@@ -5944,13 +5969,13 @@
         leagueCompetitionId = "LaLiga EA Sports";
       }
       if (leagueCompetitionId === "LaLiga EA Sports") {
-        context = buildSeasonLeagueContext(gameData, season);
+        context = buildSeasonLeagueContext(gameData, season, roundOverride);
       } else {
         context = buildSeasonCupContext(gameData, season, leagueCompetitionId);
       }
     } else {
       viewData = leagueViewDataForCountry(gameData, leagueCountryCode);
-      context = buildLeagueContext(viewData);
+      context = buildLeagueContext(viewData, roundOverride);
       leagueCompetitionId = context.meta.id;
       leagueCupRound = null;
     }
@@ -6053,6 +6078,7 @@
     leagueCountryCode = country.code;
     leagueCompetitionId = "";
     leagueCupRound = null;
+    leagueRoundView = null;
     leagueTab = "standings";
     leagueTeamFilter = "";
     const search = document.getElementById("leagueSearch");
@@ -6263,6 +6289,7 @@
     leagueCountryCode = "";
     leagueCompetitionId = "";
     leagueCupRound = null;
+    leagueRoundView = null;
     leagueRankingMode = "scorers";
     currentLeagueContext = null;
     if (data.league === "LaLiga EA Sports") {
@@ -7064,6 +7091,7 @@
     leagueTab = "standings";
     leagueCompetitionId = "LaLiga EA Sports";
     leagueCupRound = null;
+    leagueRoundView = null;
     syncSeasonGameData(currentGameData, nextSeason);
     updateSaveSummaryFromSeason(nextSeason, currentGameData);
     const save = saves.find((item) => item.club === currentGameData.club && item.source === "new");
@@ -7568,6 +7596,21 @@
         if (currentGameData) renderLeagueScreen(currentGameData);
         return;
       }
+      const roundStep = event.target.closest ? event.target.closest("[data-league-round-step]") : null;
+      if (roundStep) {
+        if (roundStep.disabled) return;
+        const step = Number(roundStep.dataset.leagueRoundStep);
+        const context = currentLeagueContext;
+        if (!context || context.competitionKind !== "league") return;
+        const current = Number.isInteger(context.viewRound) ? context.viewRound : context.round;
+        const next = Math.min(context.totalRounds, Math.max(1, current + step));
+        if (next === current) return;
+        leagueRoundView = next;
+        if (currentGameData) renderLeagueScreen(currentGameData);
+        const nextButton = document.querySelector(`[data-league-round-step="${step}"]`);
+        if (nextButton && !nextButton.disabled) nextButton.focus({ preventScroll: true });
+        return;
+      }
       const option = event.target.closest ? event.target.closest("[data-league-leader]") : null;
       if (!option) return;
       openLeagueRankingModal(option.dataset.leagueLeader);
@@ -7591,6 +7634,7 @@
       leagueCompetitionId = competitionName;
       leagueTab = "standings";
       leagueCupRound = null;
+      leagueRoundView = null;
       if (currentGameData) renderLeagueScreen(currentGameData);
       const scroll = gameScreen.querySelector(".game-scroll");
       if (scroll) scroll.scrollTop = 0;

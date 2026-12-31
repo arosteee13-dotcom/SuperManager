@@ -4265,6 +4265,32 @@ button:focus-visible, .cards:focus-visible {
   font-weight: 650;
   white-space: nowrap;
 }
+.league-round-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.league-round-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #dce6e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #087a55;
+  box-shadow: 0 1px 2px rgba(20, 38, 29, 0.04);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.league-round-arrow svg { width: 10px; height: 10px; display: block; }
+.league-round-arrow:hover:not(:disabled) { border-color: #b9d6c9; background: #f2faf6; }
+.league-round-arrow:active:not(:disabled) { transform: translateY(0.5px); }
+.league-round-arrow:disabled { color: #b6c2bc; background: #f8fbf9; border-color: #e9efec; cursor: default; box-shadow: none; }
+.league-round-arrow:focus-visible { outline: 2px solid #0c855c; outline-offset: 1px; }
 
 .league-table-card {
   overflow: hidden;
