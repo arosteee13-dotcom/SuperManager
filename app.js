@@ -398,7 +398,6 @@
   let lineupReturnFocus = null;
   let h2hReturnFocus = null;
   let currentLineupData = null;
-  let lineupSelection = null;
   let lineupDrag = null;
   let lineupCloseTimer = null;
   let captainReturnFocus = null;
@@ -463,6 +462,7 @@
 
 
   const trophyIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 3h9.6v5.8a4.8 4.8 0 0 1-3.8 4.7v2h2.8c.7 0 1.2.5 1.2 1.1v1.6c0 .6-.5 1.1-1.2 1.1H8.2c-.7 0-1.2-.5-1.2-1.1v-1.6c0-.6.5-1.1 1.2-1.1H11v-2a4.8 4.8 0 0 1-3.8-4.7V3Zm-2.9 1.4h1.8v4.1A3.3 3.3 0 0 1 4.3 5.7V4.4Zm15.4 0H21v1.3a3.3 3.3 0 0 1-2.8 2.8V4.4Z" /><path d="M9 20h6v1.6H9z" /></svg>`;
+  const stadiumIcon = `<svg class="stadium-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 2h1.4v9H3zM19.6 2H21v9h-1.4zM4.4 2l4.6 1.8-4.6 1.8zM19.6 2 15 3.8l4.6 1.8z"/><path fill-rule="evenodd" d="M12 7.5c6.1 0 11 1.9 11 4.3v6.4c0 2.4-4.9 4.3-11 4.3S1 20.6 1 18.2v-6.4c0-2.4 4.9-4.3 11-4.3Zm0 1.8c-4.8 0-8.6 1.2-8.6 2.6s3.8 2.6 8.6 2.6 8.6-1.2 8.6-2.6-3.8-2.6-8.6-2.6ZM3.5 15v3.2l2 .8V16zm4 1.5v3.1l2.2.4v-3.1zm6.8.4V20l2.2-.4v-3.1zm4.2-.9v3l2-.8V15z"/></svg>`;
   const medalIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7.2 2 3.3 5.2h3L10.2 2H7.2Zm7 0h3l-2.5 4.1h-3L14.2 2Z" opacity=".7" /><circle cx="12" cy="15" r="5.6" /><path d="m12 11.5 1.05 2.15 2.35.34-1.7 1.66.4 2.35L12 16.9l-2.1 1.1.4-2.35-1.7-1.66 2.35-.34L12 11.5Z" fill="#ffffff" /></svg>`;
   const newGameCardHtml = `
     <article class="save-card new-game-card" aria-label="Nueva partida">
@@ -520,7 +520,9 @@
     const trust = Math.min(94, Math.max(58, Math.round(58 + team.media * 0.3)));
     const budget = Math.round(team.cost * 300000) + Object.entries(playerStates)
       .filter(([key]) => key.startsWith(`${team.name}|`))
-      .reduce((sum, [, state]) => sum + (Number(state && state.loanIncome) || 0), 0);
+      .reduce((sum, [, state]) => sum + (Number(state && state.loanIncome) || 0), 0)
+      + (seasonStates[team.name]?.stadium?.net || 0)
+      - (seasonStates[team.name]?.finance?.shift || 0);
     const free = Math.round(team.cost * 0.55);
     return {
       club: team.name,
@@ -4538,7 +4540,7 @@
         <span class="club-card-title">
           <strong>${clubName}</strong>
           <small>${position ? `${position}º · ` : ""}${meta.id}</small>
-          ${stadium ? `<small>🏟 ${stadium}</small>` : ""}
+          ${stadium ? `<small>${stadiumIcon} ${stadium}</small>` : ""}
         </span>
       </div>
       <dl class="club-card-stats">${clubStatsMarkup(players)}</dl>`;
@@ -5248,7 +5250,7 @@
     "Burgos": "El Plantío",
     "Castellón": "Castalia",
     "AD Ceuta": "Alfonso Murube",
-    "Córdoba": "Stadionul Municipal Michael Klein",
+    "Córdoba": "El Arcángel",
     "Girona": "Montilivi",
     "Las Palmas": "Estadio de Gran Canaria",
     "Sporting de Gijón": "El Molinón",
@@ -5321,21 +5323,21 @@
     "CD Varea": "Municipal de Varea",
     "CDA Navalcarnero": "Estadio Mariano González",
     "FC Barcelona": "Spotify Camp Nou",
-    "Real Madrid": "Santiago Bernabéu",
+    "Real Madrid": "Bernabéu",
     "Atlético de Madrid": "Riyadh Air Metropolitano",
     "Athletic Club": "San Mamés",
     "Villarreal": "Estadio de la Cerámica",
-    "Real Betis": "Estadio de La Cartuja",
-    "Real Sociedad": "Anoeta",
+    "Real Betis": "La Cartuja",
+    "Real Sociedad": "Reale Arena",
     "Sevilla": "Ramón Sánchez-Pizjuán",
     "Valencia": "Mestalla",
     "Osasuna": "El Sadar",
     "Celta de Vigo": "Abanca Balaídos",
-    "Rayo Vallecano": "Estadio de Vallecas",
-    "Elche": "Martínez Valero",
-    "RC Deportivo": "Riazor",
+    "Rayo Vallecano": "Vallecas",
+    "Elche": "Manuel Martínez Valero",
+    "RC Deportivo": "Abanca-Riazor",
     "Racing de Santander": "El Sardinero",
-    "Getafe": "Estadio Coliseum",
+    "Getafe": "Coliseum",
     "Levante": "Ciutat de València",
     "Deportivo Alavés": "Mendizorroza",
     "Espanyol": "RCDE Stadium",
@@ -6370,6 +6372,14 @@
   function recordSeasonMatchResult(homeScore, awayScore) {
     if (!currentGameData || !currentGameData.seasonEngine) return;
     const season = ensureLeagueSeason(currentGameData);
+    const cup = currentGameData.matchKind === "cup" && season.cups && season.cups[currentGameData.cupId];
+    const neutral = cup && (currentGameData.cupId === "Supercopa de España" || Number(currentGameData.cupRoundIndex) === cup.rounds.length - 1);
+    if (currentGameData.homeName === currentGameData.club && !neutral && ["cup", "league"].includes(currentGameData.matchKind)) {
+      const stadium = stadiumFor(season, currentGameData.club);
+      stadium.last = matchTakings(stadium, Number(currentGameData.trust) || 0);
+      addToBudget(stadium.last.income);
+      addLedger(season, currentGameData, "stadium", stadium.last.income, `vs ${currentGameData.awayName}`, { fans: stadium.last.fans });
+    }
     if (currentGameData.matchKind === "cup") {
       recordUserCupMatch(season, currentGameData, homeScore, awayScore);
       leagueCupRound = null;
@@ -6999,8 +7009,129 @@
     }
   }
 
-  // Solo datos que el juego tiene de verdad: nada de ingresos, aforo o mejoras inventadas.
-  // Competiciones europeas 2026/27: el juego aún no las simula, solo se muestra el objetivo.
+  // Aforos aproximados; el resto de clubes usa el valor por defecto.
+  const CLUB_CAPACITY = { "Burgos": 12000, "Castellón": 15500, "AD Ceuta": 6500, "Córdoba": 21000, "Girona": 14500, "Las Palmas": 32500, "Sporting de Gijón": 29500, "SD Huesca": 9000, "CD Mirandés": 5800, "SD Ponferradina": 8800, "Unionistas de Salamanca": 5000, "Arenas Club": 2000, "Racing de Ferrol": 12000, "Hércules CF": 29000, "Real Unión": 5000, "Juventud de Torremolinos": 3000, "Numancia": 8200, "Coruxo": 2000, "Amorebieta": 3000, "Alcoyano": 4800, "Atlético Paso": 3000, "RC Recreativo de Huelva": 21000, "Salamanca CF UDS": 17000, "Sestao River Club": 4500, "CF Trival Valderas Alcorcón": 3000, "Albacete": 17500, "Granada": 19000, "CE Sabadell": 12000, "Tenerife": 22800, "Real Zaragoza": 20000, "Cultural Leonesa": 13500, "Zamora CF": 7800, "Pontevedra CF": 12000, "Barakaldo CF": 7900, "CD Lugo": 7800, "AD Mérida": 14600, "Real Avilés Industrial": 5400, "CP Cacereño": 7000, "CE Europa": 4000, "FC Cartagena": 15000, "Antequera CF": 6000, "Algeciras CF": 7000, "Real Murcia": 31000, "UD Logroñés": 16000, "UD Ourense": 5600, "CD Extremadura": 11600, "Rayo Majadahonda": 3800, "UE Sant Andreu": 4000, "Real Jaén": 12500, "Águilas FC": 4000, "CD Teruel": 5000, "Gimnástica Segoviana": 6000, "Real Ávila": 6000, "Utebo": 3000, "Tudelano": 11000, "Atlético Baleares": 6000, "Poblense": 4000, "Reus FC Reddis": 4700, "Deportiva Minera": 2500, "Xerez CD": 20000, "RSD Alcalá": 3000, "UB Conquense": 6000, "FC Barcelona": 62657, "Real Madrid": 83186, "Atlético de Madrid": 70813, "Athletic Club": 53289, "Villarreal": 23500, "Real Betis": 71374, "Real Sociedad": 40000, "Sevilla": 43883, "Valencia": 49430, "Osasuna": 23576, "Celta de Vigo": 23432, "Rayo Vallecano": 14708, "Elche": 31388, "RC Deportivo": 32912, "Racing de Santander": 22514, "Getafe": 16800, "Levante": 26354, "Deportivo Alavés": 19840, "Espanyol": 37776, "Málaga": 30044 };
+
+  // [zona, parte del aforo, precio base, coste por asiento nuevo, asientos por ampliación]
+  const STADIUM_ZONES = [
+    ["Palcos", 0.05, 70, 6000, 50],
+    ["Tribuna", 0.15, 30, 2500, 250],
+    ["Preferencia", 0.25, 18, 1500, 500],
+    ["General", 0.55, 12, 900, 1000]
+  ];
+
+  function stadiumFor(season, club) {
+    const capacity = CLUB_CAPACITY[club] || 6000;
+    if (!season.stadium) season.stadium = { net: 0, last: null };
+    const stadium = season.stadium;
+    if (!stadium.basePrices) {
+      const media = (teams.find((team) => team.name === club) || {}).media || 70;
+      const tier = Math.max(0.35, Math.min(1.5, (media - 60) / 18));
+      stadium.basePrices = STADIUM_ZONES.map((zone) => Math.max(1, Math.round(zone[2] * tier)));
+      stadium.prices = [...stadium.basePrices];
+    }
+    // Si cambia el aforo real del club, se rehacen los asientos conservando lo ampliado.
+    if (stadium.base !== capacity) {
+      stadium.seats = STADIUM_ZONES.map((zone, i) =>
+        Math.round(capacity * zone[1]) + (stadium.base ? stadium.seats[i] - Math.round(stadium.base * zone[1]) : 0));
+      stadium.base = capacity;
+    }
+    return stadium;
+  }
+
+  // Al doble del precio base no va nadie: la recaudación toca techo cerca del precio base.
+  function zoneAttendance(seats, price, basePrice, trust) {
+    const demand = (1.6 - 0.8 * (price / basePrice)) * (0.8 + trust / 250);
+    return Math.round(seats * Math.max(0, Math.min(1, demand)));
+  }
+
+  function matchTakings(stadium, trust) {
+    return STADIUM_ZONES.reduce((total, zone, i) => {
+      const fans = zoneAttendance(stadium.seats[i], stadium.prices[i], stadium.basePrices[i], trust);
+      return { fans: total.fans + fans, income: total.income + fans * stadium.prices[i] };
+    }, { fans: 0, income: 0 });
+  }
+
+  function addToBudget(amount) {
+    const season = ensureLeagueSeason(currentGameData);
+    stadiumFor(season, currentGameData.club).net += amount;
+    const budget = Number(String(currentGameData.budget).replace(/[^\d]/g, "")) + amount;
+    currentGameData.budget = `€${budget.toLocaleString("en-US")}`;
+  }
+
+  function stadiumPanelHtml(data) {
+    const stadium = stadiumFor(ensureLeagueSeason(data), data.club);
+    const number = (value) => value.toLocaleString("es-ES");
+    const max = stadium.seats.reduce((sum, seats, i) => sum + seats * stadium.prices[i], 0);
+    const expected = matchTakings(stadium, Number(data.trust) || 0);
+    const zones = STADIUM_ZONES.map((zone, i) => `
+      <li class="stadium-zone">
+        <span><b>${zone[0]}</b><small>${number(stadium.seats[i])} asientos</small></span>
+        <button type="button" class="stadium-expand" data-expand="${i}" aria-label="Ampliar ${zone[0]}">Ampliar</button>
+        <span class="stadium-price">
+          <button type="button" data-price="${i}" data-step="-1" aria-label="Bajar precio de ${zone[0]}">−</button>
+          <strong>€${stadium.prices[i]}</strong>
+          <button type="button" data-price="${i}" data-step="1" aria-label="Subir precio de ${zone[0]}">+</button>
+        </span>
+      </li>`).join("");
+    return `
+      <div class="stadium-pitch" aria-hidden="true"><i></i></div>
+      <div class="club-figures">
+        <div><small>Aforo</small><strong>${number(stadium.seats.reduce((a, b) => a + b, 0))}</strong><small>Máximo €${number(max)}</small></div>
+        <div><small>Taquilla prevista</small><strong>€${number(expected.income)}</strong><small>${number(expected.fans)} espectadores</small></div>
+      </div>
+      ${stadium.last ? `<p class="stadium-last">Último partido en casa: ${number(stadium.last.fans)} espectadores, +€${number(stadium.last.income)}</p>` : ""}
+      <ul>${zones}</ul>`;
+  }
+
+  function openExpansion(index, blocks = 1) {
+    const stadium = stadiumFor(ensureLeagueSeason(currentGameData), currentGameData.club);
+    const [name, , , seatCost, step] = STADIUM_ZONES[index];
+    const budget = Number(String(currentGameData.budget).replace(/[^\d]/g, ""));
+    const seats = step * blocks;
+    const cost = seats * seatCost;
+    openInfoModal(`Ampliar ${name}`, `
+      <div class="club-figures">
+        <div><small>Asientos actuales</small><strong>${stadium.seats[index].toLocaleString("es-ES")}</strong></div>
+        <div><small>Presupuesto</small><strong>€${budget.toLocaleString("es-ES")}</strong></div>
+        <div><small>Coste</small><strong class="is-cost">€${cost.toLocaleString("es-ES")}</strong></div>
+        <div><small>Nuevos asientos</small><strong>${seats.toLocaleString("es-ES")}</strong></div>
+      </div>
+      <div class="expand-steps">
+        <button type="button" data-expand="${index}" data-blocks="${Math.max(1, blocks - 1)}" aria-label="Menos asientos">−</button>
+        <button type="button" data-expand="${index}" data-blocks="${blocks + 1}" aria-label="Más asientos">+</button>
+      </div>
+      <button type="button" class="expand-confirm" data-confirm-expand="${index}" data-blocks="${blocks}" ${cost > budget ? "disabled" : ""}>${cost > budget ? "Presupuesto insuficiente" : "Confirmar ampliación"}</button>`);
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-price], [data-expand], [data-confirm-expand]");
+    if (!button || !currentGameData) return;
+    const stadium = stadiumFor(ensureLeagueSeason(currentGameData), currentGameData.club);
+    const blocks = Number(button.dataset.blocks) || 1;
+    if (button.dataset.price !== undefined) {
+      const i = Number(button.dataset.price);
+      stadium.prices[i] = Math.max(1, Math.min(300, stadium.prices[i] + Number(button.dataset.step)));
+    } else if (button.dataset.expand !== undefined) {
+      openExpansion(Number(button.dataset.expand), blocks);
+      return;
+    } else {
+      const i = Number(button.dataset.confirmExpand);
+      const seats = STADIUM_ZONES[i][4] * blocks;
+      const cost = seats * STADIUM_ZONES[i][3];
+      if (cost > Number(String(currentGameData.budget).replace(/[^\d]/g, ""))) return;
+      stadium.seats[i] += seats;
+      addToBudget(-cost);
+      addLedger(ensureLeagueSeason(currentGameData), currentGameData, "otherOut", cost, `Ampliación de ${STADIUM_ZONES[i][0]}`);
+      document.getElementById("gameBudget").textContent = currentGameData.budget;
+      closeInfoModal();
+      showToast(`${seats.toLocaleString("es-ES")} asientos nuevos en ${STADIUM_ZONES[i][0]}`);
+    }
+    saveAutosave();
+    renderClubScreen(currentGameData);
+  });
+
+    // Competiciones europeas 2026/27: el juego aún no las simula, solo se muestra el objetivo.
   const EUROPE_2026 = {
     "Champions League": ["FC Barcelona", "Real Madrid", "Villarreal", "Atlético de Madrid", "Real Betis"],
     "Europa League": ["Real Sociedad", "Celta de Vigo"],
@@ -7045,20 +7176,124 @@
     return goals;
   }
 
-  function renderClubScreen(data) {
-    const euros = (value) => `€${formatCompactValue(value)}`;
+  // El dinero es uno solo: "shift" es lo que se ha pasado de fichajes a sueldos (al año).
+  function financeFor(season, data) {
+    if (!season.finance) {
+      const wages = buildSquadEntries(data).reduce((sum, player) => sum + player.salary, 0);
+      season.finance = { base: wages * 52, shift: 0, ledger: [] };
+    }
+    return season.finance;
+  }
+
+  function addLedger(season, data, category, amount, label, extra = {}) {
+    financeFor(season, data).ledger.push({ category, amount, label, date: data.date || "", ...extra });
+  }
+
+  function budgetValue(data) {
+    return Number(String(data.budget || "").replace(/[^\d]/g, "")) || 0;
+  }
+
+  const fullEuros = (value) => `${value < 0 ? "−" : ""}€${Math.abs(Math.round(value)).toLocaleString("es-ES")}`;
+
+  function wageSplitHtml(wageYear, total, wages) {
+    const margin = Math.round(wageYear / 52 - wages);
+    const share = total ? Math.round((wageYear / total) * 100) : 0;
+    return `
+      <div><small>Fichajes · ${100 - share}%</small><strong>${fullEuros(total - wageYear)}</strong></div>
+      <div><small>Sueldos por semana · ${share}%</small><strong>${fullEuros(wageYear / 52)}</strong></div>
+      <p class="${margin < 0 ? "is-cost" : ""}">${margin < 0
+        ? `No llegas a pagar los sueldos: te faltan ${fullEuros(-margin)} a la semana.`
+        : `Pagas ${fullEuros(wages)} a la semana. Te sobran ${fullEuros(margin)}.`}</p>`;
+  }
+
+  function financeTotals(data) {
+    const season = ensureLeagueSeason(data);
+    const finance = financeFor(season, data);
     const squad = buildSquadEntries(data);
     const wages = squad.reduce((sum, player) => sum + player.salary, 0);
-    const budget = Number(String(data.budget || "").replace(/[^\d]/g, "")) || 0;
-    const loanIncome = Object.entries(playerStates)
-      .filter(([key]) => key.startsWith(`${data.club}|`))
-      .reduce((sum, [, state]) => sum + (Number(state && state.loanIncome) || 0), 0);
+    const of = (category) => finance.ledger.filter((item) => item.category === category);
+    const sum = (list) => list.reduce((total, item) => total + item.amount, 0);
+    return {
+      season, finance, squad, wages,
+      income: [["stadium", "Estadio", sum(of("stadium"))], ["sales", "Ventas y cesiones", sum(of("sales"))], ["otherIn", "Otros", sum(of("otherIn"))]],
+      expense: [["wages", "Salarios", wages * (season.week || 0)], ["purchases", "Compras", sum(of("purchases"))], ["otherOut", "Otros", sum(of("otherOut"))]]
+    };
+  }
+
+  function donutHtml(title, rows) {
+    const colors = ["var(--green)", "#7cc9a6", "#cfd9d4"];
+    const total = rows.reduce((sum, row) => sum + row[2], 0);
+    let from = 0;
+    const slices = rows.map((row, i) => {
+      const to = from + (total ? (row[2] / total) * 100 : 0);
+      const slice = `${colors[i]} ${from}% ${to}%`;
+      from = to;
+      return slice;
+    }).join(", ");
+    return `
+      <h4>${title}</h4>
+      <div class="finance-block">
+        <div class="finance-donut" style="background:${total ? `conic-gradient(${slices})` : "#e3e9e6"}" aria-hidden="true"><span>€${formatCompactValue(total)}</span></div>
+        <ul>${rows.map((row, i) => `<li><button type="button" data-finance="${row[0]}"><i style="background:${colors[i]}"></i><span>${row[1]}</span><strong>${fullEuros(row[2])}</strong></button></li>`).join("")}</ul>
+      </div>`;
+  }
+
+  function financePanelHtml(data) {
+    const { season, finance, wages, income, expense } = financeTotals(data);
+    const wageYear = finance.base + finance.shift;
+    const total = budgetValue(data) + wageYear;
+    return `
+      <header><h3>Finanzas</h3><em>Temporada ${season.season || "2026/27"}</em></header>
+      <div class="finance-split" id="financeSplit">${wageSplitHtml(wageYear, total, wages)}</div>
+      <input type="range" class="finance-slider" id="financeSlider" min="0" max="${total}" step="any" value="${wageYear}" data-wages="${wages}" aria-label="Reparto del presupuesto: a la izquierda, más para fichajes; a la derecha, más para sueldos">
+      <div class="finance-ends"><span>← Fichajes</span><span>Sueldos →</span></div>
+      ${donutHtml("Ingresos", income)}
+      ${donutHtml("Gastos", expense)}`;
+  }
+
+  function openFinanceDetail(key) {
+    const { finance, squad, season, wages, income, expense } = financeTotals(currentGameData);
+    const row = [...income, ...expense].find((item) => item[0] === key);
+    if (!row) return;
+    const line = (title, note, amount) => `<li><span><b>${title}</b><small>${note}</small></span><strong>${fullEuros(amount)}</strong></li>`;
+    const lines = key === "wages"
+      ? [...squad].sort((a, b) => b.salary - a.salary).map((player) => line(player.name, "A la semana", player.salary))
+      : finance.ledger.filter((item) => item.category === key).reverse()
+        .map((item) => line(item.label, [item.date, item.fans ? `${item.fans.toLocaleString("es-ES")} espectadores` : ""].filter(Boolean).join(" · "), item.amount));
+    openInfoModal(row[1], `
+      <p class="finance-total"><strong>${fullEuros(row[2])}</strong><small>${key === "wages" ? `${season.week || 0} semanas a ${fullEuros(wages)}` : "Total de la temporada"}</small></p>
+      <ul class="finance-lines">${lines.join("") || "<li><small>Sin movimientos todavía.</small></li>"}</ul>`);
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-finance]");
+    if (button && currentGameData) openFinanceDetail(button.dataset.finance);
+  });
+
+  document.addEventListener("input", (event) => {
+    const slider = event.target.closest("#financeSlider");
+    if (!slider) return;
+    document.getElementById("financeSplit").innerHTML = wageSplitHtml(Math.round(Number(slider.value)), Number(slider.max), Number(slider.dataset.wages));
+  });
+
+  document.addEventListener("change", (event) => {
+    const slider = event.target.closest("#financeSlider");
+    if (!slider || !currentGameData) return;
+    const finance = financeFor(ensureLeagueSeason(currentGameData), currentGameData);
+    const shift = Math.round(Number(slider.value)) - finance.base;
+    const budget = Math.max(0, budgetValue(currentGameData) - (shift - finance.shift));
+    finance.shift = shift;
+    currentGameData.budget = `€${budget.toLocaleString("en-US")}`;
+    document.getElementById("gameBudget").textContent = currentGameData.budget;
+    saveAutosave();
+    renderClubScreen(currentGameData);
+  });
+
+  function renderClubScreen(data) {
     const events = buildCalendarEvents(data);
-    const nextHome = events.find((event) => !event.played && event.home === data.club);
     const trust = Math.max(0, Math.min(100, Number(data.trust) || 0));
     const trustLabel = trust >= 80 ? "Muy alta" : trust >= 65 ? "Alta" : trust >= 45 ? "Media" : "Baja";
     const goal = (title, status) => `<li><span>${title}</span><em>${status}</em></li>`;
-    const figure = (label, value, note) => `<div><small>${label}</small><strong>${value}</strong><small>${note}</small></div>`;
     document.getElementById("clubContent").innerHTML = `
       <article class="club-panel">
         <header><h3>Directiva y objetivos</h3><em class="is-good">Confianza ${trust}% · ${trustLabel}</em></header>
@@ -7067,19 +7302,14 @@
           ${clubGoals(data, events).map((item) => goal(`<i class="club-goal-logo">${competitionDatabase[item.competition] ? seasonCompetitionLogo(item.competition) : trophyIcon}</i>${item.competition}: ${item.target}`, item.status)).join("")}
         </ul>
       </article>
-      <article class="club-panel">
-        <header><h3>Economía</h3>${loanIncome ? `<em class="is-good">+${euros(loanIncome)} por cesiones</em>` : ""}</header>
-        <div class="club-figures">
-          ${figure("Presupuesto de fichajes", euros(budget), "Disponible")}
-          ${figure("Masa salarial", euros(wages), "A la semana")}
-        </div>
+      <article class="club-panel">${financePanelHtml(data)}
       </article>
       <article class="club-panel">
         <header><h3>Estadio</h3></header>
         <ul>
-          ${goal("🏟 Campo", CLUB_STADIUMS[data.club] || "Sin nombre")}
-          ${nextHome ? goal(`Próximo en casa: ${nextHome.awayShort}`, nextHome.dateLabel) : ""}
+          ${goal(`<i class="club-goal-logo">${stadiumIcon}</i>Campo`, CLUB_STADIUMS[data.club] || "Sin nombre")}
         </ul>
+        ${stadiumPanelHtml(data)}
       </article>`;
   }
 
@@ -7145,7 +7375,7 @@
     setText("gameClubName", data.club);
     setText("gameClubMeta", `${data.standing} · ${data.league} · ${data.matchday}`);
     setText("gameDate", data.date);
-    setText("gameClubStadium", CLUB_STADIUMS[data.club] ? `🏟 ${CLUB_STADIUMS[data.club]}` : "");
+    setHtml("gameClubStadium", CLUB_STADIUMS[data.club] ? `${stadiumIcon} ${CLUB_STADIUMS[data.club]}` : "");
     setHtml("gameHomeCrest", data.homeCrestHtml);
     setText("gameHomeName", data.homeName);
     setHtml("gameAwayCrest", data.awayCrestHtml);
@@ -7671,9 +7901,18 @@
     return null;
   }
 
+  // En el campo manda la posición del hueco (x, y); en banquillo y reservas, la principal.
+  function lineupPositionInfo(player) {
+    const slot = lineupSlots.find((item) => item.x === player.x && item.y === player.y);
+    const position = slot ? slot.position : player.position || "MC";
+    const known = [player.position, ...(player.positions || [])];
+    return { position, outOfPosition: Boolean(slot && player.position && !known.includes(position)) };
+  }
+
   function lineupPlayerAriaLabel(player) {
     const status = lineupPlayerStatus(player);
-    return `${player.name}, media ${player.rating}${status ? `, ${status.label.toLowerCase()}` : ""}`;
+    const { position, outOfPosition } = lineupPositionInfo(player);
+    return `${player.name}, ${position}${outOfPosition ? " (fuera de su posición)" : ""}, media ${player.rating}${status ? `, ${status.label.toLowerCase()}` : ""}`;
   }
 
   function lineupStatusIcon(kind) {
@@ -7683,8 +7922,13 @@
     return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>';
   }
 
+  function lineupPositionGroup(position) {
+    return positionGroupFromCode(position);
+  }
+
   function lineupPlayerInner(player, index) {
     const status = lineupPlayerStatus(player);
+    const { position, outOfPosition } = lineupPositionInfo(player);
     return `
       <span class="lineup-avatar-wrap${status ? " has-status" : ""}">
         <span class="lineup-avatar">${playerAvatarMarkup(player, index)}</span>
@@ -7692,8 +7936,9 @@
         <span class="lineup-rating ${lineupRatingClass(player.rating)}">${player.rating}</span>
         ${status ? `<span class="lineup-status is-${status.kind}" title="${status.title}" aria-label="${status.title}">${lineupStatusIcon(status.kind)}</span>` : ""}
         ${player.captain ? '<span class="lineup-captain">C</span>' : ""}
+        <span class="lineup-position is-${lineupPositionGroup(position)}">${position}</span>
       </span>
-      <span class="lineup-player-name">${formatSquadDisplayName(player.name, LINEUP_NAME_MAX_TOTAL, LINEUP_NAME_MAX_NON_SPACE)}</span>`;
+      <span class="lineup-player-name">${outOfPosition ? `<i class="lineup-warning" title="No sabe jugar de ${position}">⚠</i>` : ""}${formatSquadDisplayName(player.name, LINEUP_NAME_MAX_TOTAL, LINEUP_NAME_MAX_NON_SPACE)}</span>`;
   }
 
   function renderLineupScreen(data) {
@@ -7734,12 +7979,11 @@
       "lineupPitchPlayers",
       data.starters
         .map((player, index) => {
-          const isSelected = lineupSelection && lineupSelection.kind === "starter" && lineupSelection.index === index;
           // Portero, pivote y delantero centro van 2 px por encima de la
           // referencia central del campo.
           const isRaisedCenter = player.y === 50
             && [10.5, 43.5, 84].some((x) => Math.abs(player.x - x) < 0.05);
-          return `<button class="lineup-player${isSelected ? " is-selected" : ""}${isRaisedCenter ? " is-raised-center" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="starter" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${lineupPlayerAriaLabel(player)}" style="left: ${player.x}%; top: ${player.y}%">${lineupPlayerInner(player, index)}</button>`;
+          return `<button class="lineup-player${isRaisedCenter ? " is-raised-center" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="starter" data-lineup-index="${index}" aria-label="${lineupPlayerAriaLabel(player)}" style="left: ${player.x}%; top: ${player.y}%">${lineupPlayerInner(player, index)}</button>`;
         })
         .join("")
     );
@@ -7747,8 +7991,7 @@
       "lineupBenchRow",
       data.bench
         .map((player, index) => {
-          const isSelected = lineupSelection && lineupSelection.kind === "bench" && lineupSelection.index === index;
-          return `<button class="lineup-bench-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="bench" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${lineupPlayerAriaLabel(player)}">${lineupPlayerInner(player, index + 4)}</button>`;
+          return `<button class="lineup-bench-player" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="bench" data-lineup-index="${index}" aria-label="${lineupPlayerAriaLabel(player)}">${lineupPlayerInner(player, index + 4)}</button>`;
         })
         .join("")
     );
@@ -7756,8 +7999,7 @@
       "lineupReservesList",
       (data.reservePlayers || [])
         .map((player, index) => {
-          const isSelected = lineupSelection && lineupSelection.kind === "reserve" && lineupSelection.index === index;
-          return `<button class="lineup-bench-player lineup-reserve-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="reserve" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${lineupPlayerAriaLabel(player)}">${lineupPlayerInner(player, index + 18)}</button>`;
+          return `<button class="lineup-bench-player lineup-reserve-player" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="reserve" data-lineup-index="${index}" aria-label="${lineupPlayerAriaLabel(player)}">${lineupPlayerInner(player, index + 18)}</button>`;
         })
         .join("")
     );
@@ -7815,7 +8057,6 @@
       candidate.captain = candidateIndex === index;
     });
     currentLineupData.captainName = player.name;
-    lineupSelection = null;
     saveCurrentLineup();
     renderLineupScreen(currentLineupData);
     closeCaptainPicker();
@@ -7876,19 +8117,8 @@
     data.reserves = selection.reservePlayers.length;
     data.captainName = captain ? captain.name : "";
     ensureSquadNumbers(data);
-    lineupSelection = null;
     saveCurrentLineup();
     renderLineupScreen(data);
-  }
-
-  function updateLineupSelectionUi() {
-    document.querySelectorAll(".lineup-player, .lineup-bench-player[data-lineup-kind]").forEach((button) => {
-      const isSelected = Boolean(lineupSelection)
-        && button.dataset.lineupKind === lineupSelection.kind
-        && Number(button.dataset.lineupIndex) === lineupSelection.index;
-      button.classList.toggle("is-selected", isSelected);
-      button.setAttribute("aria-pressed", String(isSelected));
-    });
   }
 
   function lineupPlayersByKind(kind) {
@@ -7947,32 +8177,8 @@
       otherList[otherIndex] = starter;
     }
 
-    lineupSelection = null;
     saveCurrentLineup();
     renderLineupScreen(data);
-  }
-
-  function handleLineupPlayerClick(kind, index) {
-    if (!currentLineupData) return;
-    const list = lineupPlayersByKind(kind);
-    if (!list) return;
-    const player = list[index];
-    if (!player) return;
-
-    if (!lineupSelection) {
-      lineupSelection = { kind, index };
-      updateLineupSelectionUi();
-      return;
-    }
-
-    if (lineupSelection.kind === kind && lineupSelection.index === index) {
-      lineupSelection = null;
-      updateLineupSelectionUi();
-      return;
-    }
-
-    const selected = lineupSelection;
-    swapLineupPlayers(selected, { kind, index });
   }
 
   function lineupPlayerFromEvent(event) {
@@ -8020,10 +8226,6 @@
   function startLineupDragVisual() {
     if (!lineupDrag || lineupDrag.started) return;
     lineupDrag.started = true;
-    if (lineupSelection) {
-      lineupSelection = null;
-      updateLineupSelectionUi();
-    }
     const source = lineupDrag.source;
     const rect = source.getBoundingClientRect();
     source.classList.add("is-dragging");
@@ -8104,7 +8306,6 @@
     lineupScreen.classList.remove("is-closing");
     lineupReturnFocus = document.activeElement;
     currentLineupData = buildLineupData(currentGameData);
-    lineupSelection = null;
     renderLineupScreen(currentLineupData);
     gameScreen.inert = true;
     lineupScreen.classList.add("is-open");
@@ -8127,7 +8328,6 @@
     const target = lineupReturnFocus;
     lineupReturnFocus = null;
     currentLineupData = null;
-    lineupSelection = null;
     const finish = () => {
       lineupScreen.classList.remove("is-open", "is-closing");
       lineupScreen.setAttribute("aria-hidden", "true");
@@ -8339,6 +8539,9 @@
       const startYear = Number(seasonYear[1]) + 1;
       nextSeason.season = `${startYear}/${String((startYear + 1) % 100).padStart(2, "0")}`;
     }
+    nextSeason.stadium = stadiumFor(ensureLeagueSeason(currentGameData), currentGameData.club);
+    const finance = financeFor(ensureLeagueSeason(currentGameData), currentGameData);
+    nextSeason.finance = { base: finance.base, shift: finance.shift, ledger: [] };
     seasonStates[seasonStateKey(currentGameData)] = nextSeason;
     Object.keys(playerStates).forEach((key) => {
       if (!key.startsWith(`${currentGameData.club}|`) || !playerStates[key]) return;
@@ -8907,6 +9110,7 @@
       state.loanIncome = (Number(state.loanIncome) || 0) + offer.fee;
       const budget = Number(String(currentGameData.budget).replace(/[^\d]/g, "")) + offer.fee;
       currentGameData.budget = `€${budget.toLocaleString("en-US")}`;
+      addLedger(ensureLeagueSeason(currentGameData), currentGameData, "sales", offer.fee, `${player.name}, cedido al ${offer.from}`);
       renderGameScreen(currentGameData);
       renderSquadScreen(currentGameData);
     }
@@ -8982,10 +9186,6 @@
   h2hClose.addEventListener("click", () => closeHeadToHead());
   document.getElementById("lineupBack").addEventListener("click", closeLineupScreen);
   document.getElementById("lineupPlay").addEventListener("click", startMatch);
-  document.getElementById("lineupSave").addEventListener("click", () => {
-    saveCurrentLineup();
-    showToast("Alineación guardada");
-  });
   document.getElementById("lineupAuto").addEventListener("click", autoSelectLineup);
   document.querySelectorAll("[data-lineup-chip]").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -9006,12 +9206,15 @@
     });
   }
   lineupScreen.addEventListener("pointerdown", beginLineupDrag);
+  // Sin esto el navegador arrastra la foto (arrastre nativo) y cancela el del jugador.
+  lineupScreen.addEventListener("dragstart", (event) => event.preventDefault());
   ["lineupPitchPlayers", "lineupBenchRow", "lineupReservesList"].forEach((id) => {
     document.getElementById(id).addEventListener("click", (event) => {
       if (performance.now() < suppressLineupClickUntil) return;
       const player = event.target.closest("[data-lineup-player]");
       if (!player) return;
-      handleLineupPlayerClick(player.dataset.lineupKind, Number(player.dataset.lineupIndex));
+      const index = getCurrentSquadEntries(currentGameData).findIndex((entry) => entry.name === player.dataset.lineupPlayer);
+      if (index >= 0) openPlayerModal(index, player);
     });
   });
   if (gameCalendarButton) gameCalendarButton.addEventListener("click", openCalendarModal);

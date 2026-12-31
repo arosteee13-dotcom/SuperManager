@@ -6596,7 +6596,7 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .lineup-player-name {
   display: inline-block;
   max-width: 62px;
-  margin-top: 4px;
+  margin-top: 7px;
   padding: 2px 5px;
   border-radius: 6px;
   background: #ffffff;
@@ -7075,3 +7075,61 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .club-panel li > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .club-goal-logo { display: grid; place-items: center; width: 22px; height: 22px; flex: none; color: #b8860b; }
 .club-goal-logo img, .club-goal-logo svg { width: 100%; height: 100%; object-fit: contain; }
+
+.stadium-icon { width: 1.3em; height: 1.3em; vertical-align: -0.3em; color: #111; }
+
+.stadium-pitch { height: 92px; margin: 8px 0; border-radius: 10px; border-top: 14px solid var(--green-dark); background: repeating-linear-gradient(90deg, var(--green) 0 10%, var(--green-bright) 10% 20%); display: grid; place-items: center; }
+.stadium-pitch i { width: 46px; height: 46px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 0 #fff; }
+.stadium-last { margin: 8px 0 0; font-size: 12px; }
+.stadium-zone { display: flex; align-items: center; gap: 8px; }
+.stadium-zone > span:first-child { flex: 1; display: grid; text-align: left; }
+.stadium-price { display: flex; align-items: center; gap: 4px; }
+.stadium-price strong { min-width: 44px; text-align: center; }
+.stadium-zone button, .expand-steps button { min-width: 32px; height: 32px; border: 0; border-radius: 8px; background: linear-gradient(180deg, #0d8f64 0%, #0b7d57 100%); color: #fff; font-weight: 700; cursor: pointer; }
+.stadium-zone .stadium-expand { padding: 0 8px; font-size: 12px; }
+.expand-steps { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 0; }
+.expand-steps button { width: 48px; height: 44px; font-size: 20px; }
+.expand-confirm { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #0d8f64 0%, #0b7d57 100%); color: #fff; font-weight: 700; cursor: pointer; }
+.expand-confirm:disabled { background: #b9c4c1; cursor: default; }
+.is-cost { color: #d93a3a; }
+.lineup-position { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); z-index: 1; padding: 1px 5px; border: 1.5px solid #ffffff; border-radius: 999px; font-size: 7px; font-weight: 800; line-height: 1.3; white-space: nowrap; box-shadow: 0 2px 4px rgba(20, 40, 30, 0.25); }
+.lineup-position.is-goalkeeper { background: #ffe1bd; color: #9b4f00; }
+.lineup-position.is-defender { background: #fff0b8; color: #7a5b00; }
+.lineup-position.is-midfielder { background: #d8f0df; color: #0b7a55; }
+.lineup-position.is-forward { background: #eadcff; color: #6b3fa0; }
+.lineup-warning { margin-right: 2px; color: #d97706; font-style: normal; }
+/* La etiqueta de posición va arriba: la media baja un poco para no pisarla. */
+.lineup-position { top: -12px; }
+.lineup-player .lineup-rating, .lineup-bench-player .lineup-rating, .lineup-drag-ghost .lineup-rating { top: 1px; right: -10px; }
+.lineup-reserves-grid { padding-top: 13px; max-height: 134px; }
+/* Barra inferior a partes iguales y puesto centrado sobre el escudo (la media no cuenta para centrar). */
+.lineup-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.lineup-match-team-row { position: relative; }
+.lineup-match-power { position: absolute; left: calc(100% + 3px); }
+.lineup-match-center ~ .lineup-match-side .lineup-match-power { left: auto; right: calc(100% + 3px); }
+.lineup-bench-grid, .lineup-reserves-grid { row-gap: 17px; }
+.lineup-bench-grid { padding-top: 8px; }
+.lineup-player img, .lineup-bench-player img, .lineup-drag-ghost img { pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+/* Capitán lesionado o sancionado: los dos iconos juntos, abajo a la derecha. */
+.lineup-avatar-wrap.has-status .lineup-captain { top: auto; left: auto; right: 8px; bottom: -4px; z-index: 3; }
+.finance-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.finance-split div { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: #f5f8f6; }
+.finance-split small, .finance-total small, .finance-lines small { color: #6d7873; font-size: 10.5px; }
+.finance-split strong { font-size: 16px; }
+.finance-split p { grid-column: 1 / -1; margin: 0; font-size: 11.5px; }
+.finance-slider { width: 100%; margin: 10px 0 0; accent-color: var(--green); }
+.finance-ends { display: flex; justify-content: space-between; color: #6d7873; font-size: 10.5px; }
+.club-panel h4 { margin: 14px 0 6px; font-size: 12.5px; }
+.finance-block { display: flex; align-items: center; gap: 12px; }
+.finance-donut { flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; }
+.finance-donut span { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #fff; font-size: 12px; font-weight: 800; }
+.finance-block ul { flex: 1; margin: 0; }
+.finance-block li { padding-top: 4px; }
+.finance-block button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 11.5px; cursor: pointer; }
+.finance-block button i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.finance-block button span { flex: 1; text-align: left; }
+.finance-total { display: grid; justify-items: center; margin: 0 0 10px; }
+.finance-total strong { font-size: 22px; color: var(--green); }
+.finance-lines { margin: 0; padding: 0; list-style: none; }
+.finance-lines li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e3e9e6; font-size: 12px; }
+.finance-lines li span { display: grid; text-align: left; }
