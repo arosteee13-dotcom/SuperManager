@@ -691,6 +691,7 @@
               <div class="squad-view-toggle" id="squadViewToggle" role="group" aria-label="Vista de plantilla">
                 <button class="squad-view-btn is-active" type="button" data-squad-view="squad" aria-pressed="true">Plantilla</button>
                 <button class="squad-view-btn" type="button" data-squad-view="loans" aria-pressed="false">Cedidos <span id="squadLoanCount">0</span></button>
+                <button class="squad-view-btn" type="button" data-medical="" aria-haspopup="dialog">✚ Bajas</button>
               </div>
             </div>
             <div class="squad-columns" id="squadColumns">
@@ -1010,8 +1011,33 @@
           </header>
           <div class="team-page-scroll">
             <div class="club-card" id="teamPageCard"></div>
+            <div class="squad-title-row">
+              <h2 id="teamPageCount"></h2>
+              <div class="squad-view-toggle" id="teamPageToggle" role="group" aria-label="Vista de plantilla del club">
+                <button class="squad-view-btn is-active" type="button" data-team-view="squad" aria-pressed="true">Plantilla</button>
+                <button class="squad-view-btn" type="button" data-team-view="loans" aria-pressed="false">Cedidos <span id="teamPageLoanCount">0</span></button>
+                <button class="squad-view-btn" type="button" data-medical="">✚ Bajas</button>
+              </div>
+            </div>
+            <div class="squad-columns" id="teamPageColumns"></div>
             <div class="squad-list" id="teamPageList"></div>
           </div>
+        </div>
+      </div>
+
+      <div class="modal player-modal calendar-modal" id="infoModal" aria-hidden="true">
+        <div class="modal-backdrop" id="infoBackdrop"></div>
+        <div class="player-sheet calendar-sheet" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+          <span class="calendar-handle" aria-hidden="true"></span>
+          <header class="calendar-head">
+            <div class="calendar-head-top">
+              <span class="calendar-kicker" id="infoTitle"></span>
+              <button class="calendar-close" id="infoClose" type="button" aria-label="Cerrar" title="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+          </header>
+          <div class="team-page-scroll" id="infoBody"></div>
         </div>
       </div>
 

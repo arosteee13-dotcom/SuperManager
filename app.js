@@ -518,7 +518,9 @@
     const index = Number.isInteger(teamIndex) && teamIndex >= 0 ? teamIndex : Math.max(0, teams.indexOf(team));
     const opponent = teams[(index + 1) % teams.length] || teams[0];
     const trust = Math.min(94, Math.max(58, Math.round(58 + team.media * 0.3)));
-    const budget = Math.round(team.cost * 300000);
+    const budget = Math.round(team.cost * 300000) + Object.entries(playerStates)
+      .filter(([key]) => key.startsWith(`${team.name}|`))
+      .reduce((sum, [, state]) => sum + (Number(state && state.loanIncome) || 0), 0);
     const free = Math.round(team.cost * 0.55);
     return {
       club: team.name,
@@ -1139,6 +1141,16 @@
         if (current.loanedInFrom) player.loanedInFrom = current.loanedInFrom;
       });
     }
+    const isAway = (player) => Boolean(player && (playerStates[`${gameData.club}|${player.name}`] || {}).loanedByUser);
+    lineup.bench = lineup.bench.filter((player) => !isAway(player));
+    lineup.reservePlayers = lineup.reservePlayers.filter((player) => !isAway(player));
+    lineup.starters = lineup.starters.map((player) => {
+      if (!isAway(player)) return player;
+      const pool = lineup.bench.length ? lineup.bench : lineup.reservePlayers;
+      const found = pool.findIndex((item) => item.position === player.position);
+      const [replacement] = pool.splice(Math.max(0, found), 1);
+      return replacement ? { ...replacement, x: player.x, y: player.y, position: player.position } : player;
+    });
     [...(lineup.starters || []), ...lineup.bench, ...lineup.reservePlayers].forEach((player) => {
       if (!player) return;
       const availability = playerStates[`${gameData.club}|${player.name}`] || {};
@@ -1258,6 +1270,10 @@
       if (!key.startsWith(`${team.name}|`) || !playerStates[key]) return;
       delete playerStates[key].injuryMatches;
       delete playerStates[key].suspensionMatches;
+      delete playerStates[key].loanOffer;
+      delete playerStates[key].loanIncome;
+      if (playerStates[key].loanedByUser) delete playerStates[key].loanedOutTo;
+      delete playerStates[key].loanedByUser;
     });
     let index = saves.findIndex((item) => item.club === team.name && item.source === "new");
     if (index >= 0) {
@@ -1459,7 +1475,7 @@
   function renderGameNotice(notice) {
     const isInjury = notice.kind === "injury";
     return `
-      <div class="game-notice">
+      <div class="game-notice"${isInjury ? ' data-medical="" role="button" tabindex="0"' : ""}>
         <span class="game-notice-icon ${isInjury ? "is-injury" : "is-squad"}" aria-hidden="true">${isInjury ? injuryNoticeIcon : squadNoticeIcon}</span>
         <span class="game-notice-copy">
           <strong>${notice.title}</strong>
@@ -1958,7 +1974,11 @@
 
   function buildLoanedOutEntries(gameData) {
     if (!gameData) return [];
-    const records = getLaLigaLoanRecords(gameData.dbKey);
+    const squad = getLaLigaSquadByKey(gameData.dbKey) || [];
+    const ownLoans = squad
+      .filter((player) => (playerStates[`${gameData.club}|${player.name}`] || {}).loanedByUser)
+      .map((player) => ({ player, toName: playerStates[`${gameData.club}|${player.name}`].loanedOutTo }));
+    const records = [...getLaLigaLoanRecords(gameData.dbKey), ...ownLoans];
     return records
       .map((record, index) => {
         if (!record || !record.player) return null;
@@ -4321,7 +4341,12 @@
         const matches = entry && typeof entry === "object" ? Number(entry.matches) || 1 : 1;
         const key = `${club}|${name}`;
         const state = playerStates[key] || {};
-        state[field] = Math.max(Number(state[field]) || 0, matches);
+        if (matches > (Number(state[field]) || 0)) {
+          const kind = field.replace("Matches", "");
+          state[field] = matches;
+          state[`${kind}Total`] = matches;
+          state[`${kind}Competition`] = simulation.competition;
+        }
         playerStates[key] = state;
       });
     };
@@ -4340,6 +4365,7 @@
     updateMatchBoard();
     applyMatchAvailability(matchState.simulation);
     recordSeasonMatchResult(matchState.homeScore, matchState.awayScore);
+    maybeCreateLoanOffer(currentGameData);
     if (matchPause) matchPause.hidden = true;
     if (matchSkip) matchSkip.textContent = "Cerrar";
     if (matchTitle) matchTitle.textContent = "Final del partido";
@@ -4403,6 +4429,7 @@
     if (gameScreen.classList.contains("is-open")) gameScreen.inert = false;
     const target = matchReturnFocus;
     matchReturnFocus = null;
+    if (gameScreen.classList.contains("is-open")) openPendingLoanOffer();
     if (restoreFocus && target && target.isConnected && target.getClientRects().length) {
       target.focus({ preventScroll: true });
     }
@@ -4503,6 +4530,28 @@
       <dl class="club-card-stats">${clubStatsMarkup(players)}</dl>`;
   }
 
+  let teamPage = null;
+
+  function renderTeamPageList() {
+    if (!teamPage) return;
+    const { data, view } = teamPage;
+    const loansView = view === "loans";
+    const loans = buildLoanedOutEntries(data);
+    const entries = [...(loansView ? loans : teamPage.players)].sort(compareSquadEntries);
+    const today = parseShortSpanishDate(data.date) || new Date(Date.UTC(2026, 7, 15));
+    document.getElementById("teamPageCount").textContent = `${entries.length} ${loansView ? "cedidos" : "jugadores"}`;
+    document.getElementById("teamPageLoanCount").textContent = loans.length;
+    document.querySelectorAll("[data-team-view]").forEach((button) => {
+      const active = button.dataset.teamView === view;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    renderSquadSortHeaders();
+    document.getElementById("teamPageList").innerHTML = entries.length
+      ? entries.map((player, index) => buildSquadRowMarkup(player, index, today, loansView, false)).join("")
+      : `<div class="squad-empty">${loansView ? "Este club no tiene jugadores cedidos." : "Plantilla no disponible para este club."}</div>`;
+  }
+
   function openTeamPage(teamName) {
     const modal = document.getElementById("teamPageModal");
     if (!modal || !currentGameData) return;
@@ -4518,13 +4567,10 @@
         .map((player) => buildSquadProfile(normalizeRealPlayer(player), { ...gameData, club: teamName }))
         .sort(compareSquadEntries);
     }
-    const today = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 7, 15));
     document.getElementById("teamPageCard").innerHTML = buildClubHeaderMarkup(teamName, players, gameData);
-    document.getElementById("teamPageList").innerHTML = players.length
-      ? players.map((player, index) => buildSquadRowMarkup(player, index, today, false, false)).join("")
-      : '<div class="squad-empty">Plantilla no disponible para este club.</div>';
-    teamReturnFocus = document.activeElement;
-    gameScreen.inert = true;
+    teamPage = { data: { ...gameData, club: teamName, dbKey: team.dbKey }, players, view: "squad" };
+    document.getElementById("teamPageColumns").innerHTML = document.getElementById("squadColumns").innerHTML;
+    renderTeamPageList();
     modal.classList.add("is-visible");
     modal.setAttribute("aria-hidden", "false");
     setTimeout(() => document.getElementById("teamPageClose").focus({ preventScroll: true }), 30);
@@ -7002,6 +7048,13 @@
         ? { ...notice, title: `Plantilla: ${squadCount} jugadores · Mercado abierto` }
         : notice
     ));
+    const injuredCount = medicalEntries(data, "injury").length;
+    const suspendedCount = medicalEntries(data, "suspension").length;
+    data.notices = data.notices.map((notice) => (
+      notice && notice.kind === "injury"
+        ? { ...notice, title: `Parte médico: ${injuredCount} lesionado${injuredCount === 1 ? "" : "s"} · ${suspendedCount} sancionado${suspendedCount === 1 ? "" : "s"}`, subtitle: "Ver informe médico y sanciones" }
+        : notice
+    ));
     setText("gameNoticeCount", String(data.notices.length));
 
     const trustBar = document.getElementById("gameTrustBar");
@@ -7079,6 +7132,7 @@
     const scroll = gameScreen.querySelector(".game-scroll");
     if (scroll) scroll.scrollTop = 0;
     setTimeout(() => gameScreen.focus({ preventScroll: true }), 30);
+    openPendingLoanOffer();
   }
 
   function closeGameScreen() {
@@ -8172,6 +8226,9 @@
       if (!key.startsWith(`${currentGameData.club}|`) || !playerStates[key]) return;
       delete playerStates[key].injuryMatches;
       delete playerStates[key].suspensionMatches;
+      delete playerStates[key].loanOffer;
+      if (playerStates[key].loanedByUser) delete playerStates[key].loanedOutTo;
+      delete playerStates[key].loanedByUser;
     });
     leagueTab = "standings";
     leagueCompetitionId = "LaLiga EA Sports";
@@ -8419,6 +8476,11 @@
   document.getElementById("deleteBackdrop").addEventListener("click", closeDeleteModal);
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    if (infoModal.classList.contains("is-visible")) {
+      closeInfoModal();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (traitTooltip && traitTooltip.classList.contains("is-visible")) {
       hideTraitTooltip();
       event.stopImmediatePropagation();
@@ -8475,7 +8537,7 @@
       return;
     }
     if (action === "import") {
-      showToast("Importando partida desde un archivo…");
+      pickImportFile();
       return;
     }
     if (action === "delete") {
@@ -8487,17 +8549,258 @@
     if (action === "continue") {
       openGameScreen(buildGameDataForSave(save), button);
     } else if (action === "export") {
-      showToast(`Exportando guardado: ${save.club}…`);
+      exportSave(save);
     }
   });
+
+  /* ---------- Importar y exportar partidas ---------- */
+  function exportSave(save) {
+    const prefix = `${save.club}|`;
+    const data = {
+      app: "supermanager",
+      version: 1,
+      save,
+      lineup: lineupStates[save.club] || null,
+      season: seasonStates[save.club] || null,
+      players: Object.fromEntries(Object.entries(playerStates).filter(([key]) => key.startsWith(prefix)))
+    };
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+    link.download = `supermanager-${save.club.replace(/\s+/g, "-").toLowerCase()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    showToast(`Partida exportada: ${save.club}`);
+  }
+
+  function importSaveText(text) {
+    let data = null;
+    try {
+      // El archivo acaba pintado con innerHTML: ningún texto puede traer marcado.
+      data = JSON.parse(text, (key, value) => {
+        if (/[<>"]/.test(key) || (typeof value === "string" && /[<>"]/.test(value))) throw new Error("marcado");
+        return value;
+      });
+    } catch (error) {
+      data = null;
+    }
+    const club = data && data.app === "supermanager" && data.version === 1 && data.save && data.save.club;
+    const teamIndex = teams.findIndex((team) => team.name === club);
+    if (teamIndex < 0) {
+      showToast("El archivo no es una partida válida de SuperManager");
+      return;
+    }
+    const existing = saves.findIndex((item) => item.club === club);
+    if (existing >= 0 && !window.confirm(`Ya tienes una partida con el ${club}. ¿Sustituirla por la del archivo?`)) return;
+    const team = teams[teamIndex];
+    const save = {
+      ...data.save,
+      club,
+      teamIndex,
+      source: "new",
+      crest: { logo: team.logo, primary: "#0f7c58", secondary: "#ffffff", initials: club.slice(0, 2).toUpperCase() }
+    };
+    const index = existing >= 0 ? existing : saves.length;
+    saves[index] = save;
+    delete lineupStates[club];
+    delete seasonStates[club];
+    Object.keys(playerStates).forEach((key) => {
+      if (key.startsWith(`${club}|`)) delete playerStates[key];
+    });
+    if (data.lineup) lineupStates[club] = data.lineup;
+    if (data.season) seasonStates[club] = data.season;
+    Object.entries(data.players || {}).forEach(([key, state]) => {
+      if (key.startsWith(`${club}|`)) playerStates[key] = state;
+    });
+    saveAutosave();
+    renderCarousel();
+    setActive(index);
+    requestAnimationFrame(() => goTo(index, "auto"));
+    showToast(`Partida importada: ${club}`);
+  }
+
+  function pickImportFile() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (file) file.text().then(importSaveText, () => showToast("No se pudo leer el archivo"));
+    });
+    input.click();
+  }
+
+  /* ---------- Hojas emergentes: cesiones e informe médico ---------- */
+  const infoModal = document.getElementById("infoModal");
+  const infoTitle = document.getElementById("infoTitle");
+  const infoBody = document.getElementById("infoBody");
+
+  function openInfoModal(title, html) {
+    infoTitle.textContent = title;
+    infoBody.innerHTML = html;
+    infoModal.classList.add("is-visible");
+    infoModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeInfoModal() {
+    infoModal.classList.remove("is-visible");
+    infoModal.setAttribute("aria-hidden", "true");
+  }
+
+  const INJURY_REASONS = [
+    ["Sobrecarga muscular", "Molestias por fatiga que aconsejan descanso."],
+    ["Esguince de tobillo", "Torcedura con daño leve en los ligamentos."],
+    ["Rotura fibrilar", "Lesión muscular que requiere recuperación progresiva."]
+  ];
+  const SUSPENSION_REASONS = [
+    ["Juego brusco grave", "Entrada o disputa del balón con fuerza excesiva que pone en peligro al rival."],
+    ["Doble amonestación", "Segunda tarjeta amarilla en el mismo partido."],
+    ["Ocasión manifiesta de gol", "Falta que impide una ocasión clara del rival."]
+  ];
+  let medicalTab = "injury";
+
+  const CROSS_ICON = '<svg class="medical-icon is-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
+  const RED_CARD_ICON = '<svg class="medical-icon is-red" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>';
+  const YELLOW_CARDS_ICON = '<svg class="medical-icon is-yellow" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="11" height="16" rx="2" opacity=".6"/><rect x="9" y="6" width="11" height="16" rx="2"/></svg>';
+
+  function medicalEntries(gameData, kind) {
+    return buildSquadEntries(gameData)
+      .map((player) => ({ player, state: playerStates[`${gameData.club}|${player.name}`] || {} }))
+      .filter((entry) => Number(entry.state[`${kind}Matches`]) > 0);
+  }
+
+  let medicalData = null;
+
+  function openMedicalReport(kind, gameData = currentGameData) {
+    if (!gameData) return;
+    medicalData = gameData;
+    const injured = medicalEntries(gameData, "injury");
+    const suspended = medicalEntries(gameData, "suspension");
+    medicalTab = kind || (!injured.length && suspended.length ? "suspension" : "injury");
+    const isInjury = medicalTab === "injury";
+    const reasons = isInjury ? INJURY_REASONS : SUSPENSION_REASONS;
+    const cards = (isInjury ? injured : suspended).map(({ player, state }, index) => {
+      const left = Number(state[`${medicalTab}Matches`]);
+      const total = Math.max(left, Number(state[`${medicalTab}Total`]) || left);
+      const [reason, text] = reasons[hashText(player.name) % reasons.length];
+      const severity = total >= 3 ? "Grave" : total === 2 ? "Moderada" : "Leve";
+      return `
+        <article class="medical-card">
+          <header>
+            <span class="medical-avatar">${playerAvatarMarkup(player, index)}</span>
+            <span class="medical-name">
+              <strong>${player.name}</strong>
+              <span><em class="is-severity">${severity}</em><em>${state[`${medicalTab}Competition`] || gameData.matchLeague}</em></span>
+            </span>
+          </header>
+          <h4>${isInjury ? CROSS_ICON : reason === "Doble amonestación" ? YELLOW_CARDS_ICON : RED_CARD_ICON}${reason}</h4>
+          <p>${text}</p>
+          <div class="medical-progress-copy"><strong>${left} partido${left === 1 ? " restante" : "s restantes"}</strong><span>${total - left} de ${total} partidos</span></div>
+          <progress value="${total - left}" max="${total}" aria-label="Recuperación"></progress>
+        </article>`;
+    }).join("");
+    const tab = (id, label, count) => `<button type="button" data-medical="${id}" class="${medicalTab === id ? "is-active" : ""}" aria-pressed="${medicalTab === id}">${id === "injury" ? CROSS_ICON : RED_CARD_ICON}${label} <span>${count}</span></button>`;
+    openInfoModal("Informe médico y sanciones", `
+      <div class="medical-tabs">${tab("injury", "Lesionados", injured.length)}${tab("suspension", "Sancionados", suspended.length)}</div>
+      ${cards || `<div class="medical-empty">${isInjury ? CROSS_ICON : RED_CARD_ICON}<p>Sin jugadores ${isInjury ? "lesionados" : "sancionados"}</p></div>`}`);
+  }
+
+  const LOAN_MIN_SQUAD = 16;
+
+  function findLoanOffer(gameData) {
+    const prefix = `${gameData.club}|`;
+    const key = Object.keys(playerStates).find((item) => item.startsWith(prefix) && playerStates[item] && playerStates[item].loanOffer);
+    if (!key) return null;
+    const player = buildSquadEntries(gameData).find((entry) => `${prefix}${entry.name}` === key);
+    return player ? { player, state: playerStates[key], offer: playerStates[key].loanOffer } : null;
+  }
+
+  function maybeCreateLoanOffer(gameData) {
+    if (!gameData || !gameData.usesRealSquad) return;
+    const date = parseShortSpanishDate(gameData.date);
+    if (!date || !isTransferWindowDay(date) || findLoanOffer(gameData)) return;
+    const squad = buildSquadEntries(gameData);
+    if (squad.length <= LOAN_MIN_SQUAD) return;
+    const listed = squad.filter((player) => player.cedible && !player.loanedInFrom);
+    const youngsters = squad.filter((player) => player.age <= 21 && !player.loanedInFrom);
+    const pool = listed.length ? listed : youngsters;
+    if (!pool.length || Math.random() >= (listed.length ? 0.6 : 0.2)) return;
+    const player = pool[Math.floor(Math.random() * pool.length)];
+    const clubs = Object.keys(SPANISH_LOWER_CRESTS);
+    const key = `${gameData.club}|${player.name}`;
+    const state = playerStates[key] || (playerStates[key] = {});
+    state.loanOffer = {
+      from: clubs[Math.floor(Math.random() * clubs.length)],
+      fee: Math.max(10000, Math.round((Number(player.value) || 0) * (0.02 + Math.random() * 0.03) / 1000) * 1000)
+    };
+    saveAutosave();
+  }
+
+  function openPendingLoanOffer() {
+    if (!currentGameData) return;
+    const found = findLoanOffer(currentGameData);
+    if (!found) return;
+    const { player, offer } = found;
+    const fee = `€${offer.fee.toLocaleString("en-US")}`;
+    openInfoModal("Oferta de cesión", `
+      <div class="loan-offer">
+        <div class="loan-offer-move">
+          <figure><span class="medical-avatar">${playerAvatarMarkup(player, 0)}</span><figcaption>${player.name}</figcaption></figure>
+          <span aria-hidden="true">→</span>
+          <figure><span class="loan-offer-crest">${buildClubCrestMarkup(offer.from, currentGameData, hashText(offer.from), 0)}</span><figcaption>${offer.from}</figcaption></figure>
+        </div>
+        <dl><div><dt>Tiempo</dt><dd>Hasta final de temporada</dd></div><div><dt>Coste</dt><dd>${fee}</dd></div></dl>
+        <p>Nos complace comunicar nuestra propuesta formal para incorporar a ${player.name} en calidad de cedido hasta final de temporada por ${fee}.</p>
+        <div class="loan-offer-actions">
+          <button type="button" class="is-reject" data-loan="reject">Rechazar</button>
+          <button type="button" class="is-accept" data-loan="accept">Aceptar</button>
+        </div>
+      </div>`);
+  }
+
+  function resolveLoanOffer(accept) {
+    const found = currentGameData && findLoanOffer(currentGameData);
+    closeInfoModal();
+    if (!found) return;
+    const { player, state, offer } = found;
+    delete state.loanOffer;
+    if (accept) {
+      state.loanedOutTo = offer.from;
+      state.loanedByUser = true;
+      state.cedible = false;
+      state.listed = false;
+      state.loanIncome = (Number(state.loanIncome) || 0) + offer.fee;
+      const budget = Number(String(currentGameData.budget).replace(/[^\d]/g, "")) + offer.fee;
+      currentGameData.budget = `€${budget.toLocaleString("en-US")}`;
+      renderGameScreen(currentGameData);
+      renderSquadScreen(currentGameData);
+    }
+    saveAutosave();
+    showToast(accept ? `${player.name} se marcha cedido al ${offer.from}` : "Oferta rechazada");
+  }
+
+  document.addEventListener("click", (event) => {
+    const medical = event.target.closest("[data-medical]");
+    if (medical) {
+      const data = medical.closest("#infoBody") ? medicalData : medical.closest("#teamPageModal") ? teamPage.data : currentGameData;
+      openMedicalReport(medical.dataset.medical, data);
+    }
+    const loan = event.target.closest("[data-loan]");
+    if (loan) resolveLoanOffer(loan.dataset.loan === "accept");
+  });
+  document.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches("div[data-medical]")) {
+      event.preventDefault();
+      openMedicalReport("");
+    }
+  });
+  document.getElementById("infoClose").addEventListener("click", closeInfoModal);
+  document.getElementById("infoBackdrop").addEventListener("click", closeInfoModal);
 
   // Acciones rápidas
   document.getElementById("newGameQuick").addEventListener("click", (event) => {
     openNewGameScreen(event.currentTarget);
   });
-  document.getElementById("importQuick").addEventListener("click", () => {
-    showToast("Importando partida desde un archivo…");
-  });
+  document.getElementById("importQuick").addEventListener("click", pickImportFile);
 
   // Pantalla de nueva partida
   document.getElementById("newGameBackTop").addEventListener("click", closeNewGameScreen);
@@ -8578,6 +8881,18 @@
   if (calendarClose) calendarClose.addEventListener("click", () => closeCalendarModal());
   if (calendarBackdrop) calendarBackdrop.addEventListener("click", () => closeCalendarModal());
   document.getElementById("teamPageClose").addEventListener("click", closeTeamPage);
+  document.getElementById("teamPageToggle").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-team-view]");
+    if (!button) return;
+    teamPage.view = button.dataset.teamView;
+    renderTeamPageList();
+  });
+  document.getElementById("teamPageColumns").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-squad-sort]");
+    if (!button) return;
+    setSquadSort(button.dataset.squadSort);
+    renderTeamPageList();
+  });
   document.getElementById("teamPageBackdrop").addEventListener("click", closeTeamPage);
   document.addEventListener("click", (event) => {
     const target = event.target.closest ? event.target.closest("[data-team-page]") : null;
