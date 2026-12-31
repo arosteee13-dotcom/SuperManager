@@ -9,6 +9,27 @@
   /* ---------- Autoguardado local ---------- */
   const AUTOSAVE_KEY = "supermanager.autosave.v1";
 
+  // Nombres anteriores que pueden seguir presentes en partidas guardadas.
+  const LEGACY_TEAM_NAMES = {
+    "Celta": "Celta de Vigo",
+    "Racing": "Racing de Santander",
+    "Alavés": "Deportivo Alavés",
+    "Atl. Madrid": "Atlético de Madrid"
+  };
+
+  function migrateTeamNamesDeep(value) {
+    if (typeof value === "string") return LEGACY_TEAM_NAMES[value] || value;
+    if (Array.isArray(value)) return value.map(migrateTeamNamesDeep);
+    if (value && typeof value === "object") {
+      const migrated = {};
+      Object.entries(value).forEach(([key, child]) => {
+        migrated[LEGACY_TEAM_NAMES[key] || key] = migrateTeamNamesDeep(child);
+      });
+      return migrated;
+    }
+    return value;
+  }
+
   function readAutosave() {
     try {
       const raw = window.localStorage.getItem(AUTOSAVE_KEY);
@@ -109,6 +130,44 @@
     });
     return players;
   }
+
+  function migrateSavedTeamNames() {
+    if (!savedState) return;
+    if (Array.isArray(savedState.saves)) {
+      savedState.saves.forEach((save) => {
+        if (save && LEGACY_TEAM_NAMES[save.club]) {
+          save.club = LEGACY_TEAM_NAMES[save.club];
+        }
+      });
+    }
+    Object.keys(seasonStates).forEach((key) => {
+      const nextKey = LEGACY_TEAM_NAMES[key] || key;
+      const migrated = migrateTeamNamesDeep(seasonStates[key]);
+      if (nextKey === key) {
+        seasonStates[key] = migrated;
+        return;
+      }
+      if (!seasonStates[nextKey]) seasonStates[nextKey] = migrated;
+      delete seasonStates[key];
+    });
+    Object.keys(lineupStates).forEach((key) => {
+      const nextKey = LEGACY_TEAM_NAMES[key] || key;
+      if (nextKey === key) return;
+      if (!lineupStates[nextKey]) lineupStates[nextKey] = lineupStates[key];
+      delete lineupStates[key];
+    });
+    Object.keys(playerStates).forEach((key) => {
+      const separator = key.indexOf("|");
+      if (separator <= 0) return;
+      const mappedClub = LEGACY_TEAM_NAMES[key.slice(0, separator)];
+      if (!mappedClub) return;
+      const nextKey = `${mappedClub}${key.slice(separator)}`;
+      if (!playerStates[nextKey]) playerStates[nextKey] = playerStates[key];
+      delete playerStates[key];
+    });
+  }
+
+  migrateSavedTeamNames();
 
   /* ---------- Partidas guardadas ---------- */
   const saves = [];
@@ -2157,7 +2216,7 @@
 
   function buildPlayerClubHistory(profile, gameData, seed) {
     const laLigaPool = [
-      "Celta", "Rayo Vallecano", "Elche", "RC Deportivo", "Racing", "Getafe",
+      "Celta de Vigo", "Rayo Vallecano", "Elche", "RC Deportivo", "Racing de Santander", "Getafe",
       "Levante", "Deportivo Alavés", "Espanyol", "Valencia", "Sevilla",
       "Real Sociedad", "Real Betis", "Villarreal"
     ];
@@ -4487,11 +4546,6 @@
       .join("");
   }
 
-  const leagueShortTeamNames = {
-    "Atlético de Madrid": "Atl. Madrid",
-    "Deportivo Alavés": "Alavés"
-  };
-
   const leagueCountryOptions = [
     { code: "DE", name: "Alemania", available: false },
     { code: "ES", name: "España", available: true },
@@ -4578,7 +4632,7 @@
     if (meta.id === "LaLiga EA Sports") {
       return teams.map((team, index) => ({
         name: team.name,
-        shortName: leagueShortTeamNames[team.name] || team.name,
+        shortName: team.name,
         crestHtml: `<img src="${team.logo}" alt="">`,
         media: Number(team.media) || 70,
         dbKey: team.dbKey || "",
@@ -5467,7 +5521,7 @@
     const rows = Object.entries(season.table || {}).map(([name, row]) => {
       const team = teamByName.get(name) || {
         name,
-        shortName: leagueShortTeamNames[name] || name,
+        shortName: name,
         crestHtml: buildClubCrestMarkup(name, { club: season.club, crestHtml: "" }, hashText(name), 0),
         media: 70
       };

@@ -2,7 +2,7 @@
 // Los datos y el avatar del jugador están en players.js.
 window.SUPERMANAGER_LOANS = {
   "VAL": [
-    {"playerId":"342170","toKey":"RAC","toName":"Racing","fromName":"Valencia"},
+    {"playerId":"342170","toKey":"RAC","toName":"Racing de Santander","fromName":"Valencia"},
     {"playerId":"3314353","toKey":"EIB","toName":"Eibar","fromName":"Valencia"},
     {"playerId":"1002314","toKey":"EXC","toName":"Excelsior","fromName":"Valencia"},
     {"playerId":"3354910","toKey":"VLL","toName":"Real Valladolid","fromName":"Valencia"},
@@ -11,13 +11,13 @@ window.SUPERMANAGER_LOANS = {
     {"playerId":"992956","toKey":"EST","toName":"CD Estepona","fromName":"Málaga"},
   ],
   "CEL": [
-    {"playerId":"3346249","toKey":"AROS","toName":"Arosa SC","fromName":"Celta"},
-    {"playerId":"950939","toKey":"OVI","toName":"Real Oviedo","fromName":"Celta"},
-    {"playerId":"950945","toKey":"CAD","toName":"Cádiz","fromName":"Celta"},
-    {"playerId":"776278","toKey":"MAL","toName":"Málaga","fromName":"Celta"},
-    {"playerId":"950972","toKey":"LEV","toName":"Levante","fromName":"Celta"},
-    {"playerId":"xfn","toKey":"LEV","toName":"Levante","fromName":"Celta"},
-    {"playerId":"186124","toKey":"ESP","toName":"Espanyol","fromName":"Celta"},
+    {"playerId":"3346249","toKey":"AROS","toName":"Arosa SC","fromName":"Celta de Vigo"},
+    {"playerId":"950939","toKey":"OVI","toName":"Real Oviedo","fromName":"Celta de Vigo"},
+    {"playerId":"950945","toKey":"CAD","toName":"Cádiz","fromName":"Celta de Vigo"},
+    {"playerId":"776278","toKey":"MAL","toName":"Málaga","fromName":"Celta de Vigo"},
+    {"playerId":"950972","toKey":"LEV","toName":"Levante","fromName":"Celta de Vigo"},
+    {"playerId":"xfn","toKey":"LEV","toName":"Levante","fromName":"Celta de Vigo"},
+    {"playerId":"186124","toKey":"ESP","toName":"Espanyol","fromName":"Celta de Vigo"},
   ],
   "GET": [
     {"playerId":"338275","toKey":"LEG","toName":"Leganés","fromName":"Getafe"},
@@ -92,7 +92,7 @@ window.SUPERMANAGER_LOANS = {
   ],
   "B04": [
     {"playerId":"3329042","toKey":"LEV","toName":"Levante","fromName":"Bayer Leverkusen"},
-    {"playerId":"3143455","toKey":"RAC","toName":"Racing","fromName":"Bayer Leverkusen"},
+    {"playerId":"3143455","toKey":"RAC","toName":"Racing de Santander","fromName":"Bayer Leverkusen"},
   ],
   "LIV": [
     {"playerId":"631181","toKey":"VAL","toName":"Valencia","fromName":"Liverpool"},
@@ -127,15 +127,15 @@ window.SUPERMANAGER_LOANS = {
     {"playerId":"3218251","toKey":"MAL","toName":"Málaga","fromName":"Everton"},
   ],
   "REN": [
-    {"playerId":"3502693","toKey":"RAC","toName":"Racing","fromName":"Stade Rennais"},
+    {"playerId":"3502693","toKey":"RAC","toName":"Racing de Santander","fromName":"Stade Rennais"},
   ],
   "CAG": [
-    {"playerId":"3239602","toKey":"RAC","toName":"Racing","fromName":"Cagliari"},
+    {"playerId":"3239602","toKey":"RAC","toName":"Racing de Santander","fromName":"Cagliari"},
   ],
   "RAC": [
-    {"playerId":"528355","toKey":"OVI","toName":"Real Oviedo","fromName":"Racing"},
-    {"playerId":"xhn","toKey":"AND","toName":"FC Andorra","fromName":"Racing"},
-    {"playerId":"240766","toKey":"CAD","toName":"Cádiz","fromName":"Racing"},
+    {"playerId":"528355","toKey":"OVI","toName":"Real Oviedo","fromName":"Racing de Santander"},
+    {"playerId":"xhn","toKey":"AND","toName":"FC Andorra","fromName":"Racing de Santander"},
+    {"playerId":"240766","toKey":"CAD","toName":"Cádiz","fromName":"Racing de Santander"},
   ],
   "SEV": [
     {"playerId":"326936","toKey":"RAY","toName":"Rayo Vallecano","fromName":"Sevilla"},
@@ -174,7 +174,7 @@ window.SUPERMANAGER_LOANS = {
     {"playerId":"1017780","toKey":"GET","toName":"Getafe","fromName":"Aston Villa"},
   ],
   "MUN": [
-    {"playerId":"251267","toKey":"CEL","toName":"Celta","fromName":"Manchester United"},
+    {"playerId":"251267","toKey":"CEL","toName":"Celta de Vigo","fromName":"Manchester United"},
   ],
   "STE": [
     {"playerId":"908462","toKey":"SEV","toName":"Sevilla","fromName":"Saint-Étienne"},
