@@ -11,7 +11,7 @@ python3 -m http.server 5173
 
 ## Incluye
 
-- Menú principal, nueva partida, Pogoń Siedlce como ejemplo y exportar/importar.
+- Menú principal, nueva partida y exportar/importar. Al abrir por primera vez no hay partidas guardadas.
 - LaLiga 2026/27: 20 equipos y **529 jugadores activos** con dorsales, rasgos y cesiones reales.
 - Plantilla ordenable y ficha de jugador con estadísticas, contrato y palmarés.
 - Renovación de contrato con salario exacto, duración, roles y bonus.
@@ -30,7 +30,7 @@ python3 -m http.server 5173
 ## Limitaciones
 
 - Mercado, Liga, Club, tienda, editor y nube son todavía de prototipo; el partido no actualiza calendario ni clasificación.
-- Pogoń y el resto de ligas usan datos de ejemplo. Las lesiones de partido no se guardan y no hay entrenamientos.
+- El resto de ligas usan datos de ejemplo. Las lesiones de partido no se guardan y no hay entrenamientos.
 - Avatares, escudos y logos se cargan directamente desde URLs externas; la app necesita conexión y depende de esos servidores.
 
 ## Créditos

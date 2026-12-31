@@ -106,21 +106,16 @@
     return players;
   }
 
-  /* ---------- Partida guardada de ejemplo (la de la referencia) ---------- */
-  const saves = [
-    {
-      club: "Pogoń Siedlce",
-      crest: "pogon",
-      size: "19.6 MB",
-      season: "Temporada 2026",
-      date: "17 Oct 2026",
-      position: "3º en Liga (Polonia)",
-      stats: "14 PJ · 9V - 3E - 2D"
-    }
-  ];
+  /* ---------- Partidas guardadas ---------- */
+  const saves = [];
 
   if (savedState && Array.isArray(savedState.saves)) {
-    const restoredSaves = savedState.saves.filter((save) => save && typeof save.club === "string");
+    const restoredSaves = savedState.saves.filter((save) => (
+      save
+      && typeof save.club === "string"
+      // La partida de ejemplo antigua de Pogoń no debe reaparecer en una instalación nueva.
+      && !(save.club === "Pogoń Siedlce" && save.crest === "pogon" && !save.source)
+    ));
     saves.splice(0, saves.length, ...restoredSaves);
   }
   saves.forEach((save) => {
