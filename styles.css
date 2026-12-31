@@ -4143,7 +4143,13 @@ button:focus-visible, .cards:focus-visible {
   box-shadow:
     0 9px 16px -16px rgba(20, 38, 29, 0.42),
     0 2px 4px rgba(20, 38, 29, 0.02);
-  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.2s ease,
+    min-width 0.26s cubic-bezier(0.22, 0.8, 0.36, 1),
+    padding 0.26s cubic-bezier(0.22, 0.8, 0.36, 1),
+    transform 0.14s ease;
 }
 .league-comp-card:hover { border-color: #c8ded4; background: #fbfdfc; }
 .league-comp-card:active { transform: scale(0.97); }
@@ -4168,6 +4174,7 @@ button:focus-visible, .cards:focus-visible {
   width: 31px;
   height: 31px;
   flex: none;
+  transition: width 0.26s cubic-bezier(0.22, 0.8, 0.36, 1), height 0.26s cubic-bezier(0.22, 0.8, 0.36, 1);
 }
 .league-comp-card.is-featured .league-comp-logo { width: 43px; height: 38px; }
 .league-comp-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }

@@ -5272,14 +5272,37 @@
   function renderLeagueCompetitions(context) {
     const names = leagueCompetitionOptions[context.meta.countryCode] || [context.meta.id];
     const activeId = context.competitionId || context.meta.id;
-    return names.map((name, index) => {
+    return names.map((name) => {
       const active = name === activeId;
       const label = leagueCompetitionShortLabels[name] || name;
-      return `<button class="league-comp-card${active ? " is-active" : ""}${index === 0 ? " is-featured" : ""}" type="button" data-league-competition="${name}" aria-label="${name}${active ? ". Competición seleccionada" : ". Ver competición"}"${active ? ' aria-current="true"' : ""} title="${name}">
+      return `<button class="league-comp-card${active ? " is-active is-featured" : ""}" type="button" data-league-competition="${name}" aria-label="${name}${active ? ". Competición seleccionada" : ". Ver competición"}"${active ? ' aria-current="true"' : ""} title="${name}">
         <span class="league-comp-logo">${leagueCompetitionLogo(name)}</span>
         <span class="league-comp-name">${label}</span>
       </button>`;
     }).join("");
+  }
+
+  function updateLeagueCompetitions(context) {
+    const container = document.getElementById("leagueCompetitions");
+    if (!container) return;
+    const names = leagueCompetitionOptions[context.meta.countryCode] || [context.meta.id];
+    const activeId = context.competitionId || context.meta.id;
+    const cards = Array.from(container.querySelectorAll("[data-league-competition]"));
+    const sameCompetitions = cards.length === names.length
+      && cards.every((card, index) => card.dataset.leagueCompetition === names[index]);
+    if (!sameCompetitions) {
+      container.innerHTML = renderLeagueCompetitions(context);
+      return;
+    }
+    cards.forEach((card) => {
+      const name = card.dataset.leagueCompetition;
+      const active = name === activeId;
+      card.classList.toggle("is-active", active);
+      card.classList.toggle("is-featured", active);
+      card.setAttribute("aria-label", `${name}${active ? ". Competición seleccionada" : ". Ver competición"}`);
+      if (active) card.setAttribute("aria-current", "true");
+      else card.removeAttribute("aria-current");
+    });
   }
 
   function leagueLeadersMarkup(leaders, activeMode = "") {
@@ -5567,8 +5590,7 @@
       flag.innerHTML = typeof flagSVG === "function" ? flagSVG(meta.countryCode, 22) : "";
     }
     if (title) title.textContent = meta.country;
-    const competitions = document.getElementById("leagueCompetitions");
-    if (competitions) competitions.innerHTML = renderLeagueCompetitions(context);
+    updateLeagueCompetitions(context);
     const tabLabels = isCup
       ? { standings: "Cuadro", fixtures: "Calendario", stats: "Estadísticas" }
       : { standings: "Clasificación", fixtures: "Jornadas", stats: "Estadísticas" };
