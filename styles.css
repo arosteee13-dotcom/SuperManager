@@ -4743,6 +4743,22 @@ button:focus-visible, .cards:focus-visible {
 .league-cup-tie-box { position: relative; }
 .league-cup-tie .league-fixture-name { transition: color 0.16s ease; }
 .league-cup-tie .league-fixture-team.is-winner .league-fixture-name { color: #087a55; font-weight: 800; }
+.league-cup-leg-label {
+  padding: 7px 11px 3px;
+  color: #8a948f;
+  font-size: 6.6px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  text-align: center;
+}
+.league-cup-aggregate {
+  padding: 5px 11px 2px;
+  color: #405049;
+  font-size: 7.4px;
+  font-weight: 800;
+  text-align: center;
+}
 .league-cup-pen {
   padding: 0 11px 7px;
   color: #987323;
@@ -4789,6 +4805,8 @@ button:focus-visible, .cards:focus-visible {
   border-top: 0;
 }
 .league-cup-progress-body .league-cup-pen { padding: 0 0 4px; }
+.league-cup-progress-body .league-cup-leg-label { padding: 6px 0 3px; }
+.league-cup-progress-body .league-cup-aggregate { padding: 4px 0 2px; }
 
 .league-picker-modal.modal { z-index: 48; }
 .league-rank-modal.modal { z-index: 49; }

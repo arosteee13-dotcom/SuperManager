@@ -4698,9 +4698,24 @@
 
   const SEASON_START_MS = Date.UTC(2026, 7, 15);
   const LEAGUE_CUP_WEEKS = {
-    "Copa del Rey": [7, 10, 13, 16, 19],
+    "Copa del Rey": [7, 10, 17, 19, 22, 25, 28, 35],
     "Supercopa de España": [20, 21]
   };
+  const SPANISH_LOWER_CLUB_NAMES = [
+    "AD Ceuta FC", "Almería", "Arosa SC", "Burgos CF", "CD Coria", "CD Estepona",
+    "Cádiz", "Córdoba CF", "Eibar", "Eldense", "FC Andorra", "Huesca", "Leganés",
+    "Mallorca", "Racing Ferrol", "Real Oviedo", "Real Valladolid", "SD Amorebieta",
+    "Real Zaragoza", "Sporting de Gijón", "UD Las Palmas", "Granada CF", "CD Tenerife",
+    "Real Murcia", "UD Ibiza", "CF Fuenlabrada", "Gimnàstic de Tarragona", "UE Cornellà",
+    "CF Intercity", "UD Logroñés", "Real Unión", "SD Ponferradina", "Cultural Leonesa",
+    "CD Numancia", "CE Sabadell", "Lleida Esportiu", "UE Olot", "Atlético Baleares",
+    "CD Alcoyano", "CF La Nucía", "Real Jaén", "Linares Deportivo", "Antequera CF",
+    "Recreativo de Huelva", "San Fernando CD", "CF Rayo Majadahonda", "UD Sanse",
+    "CF Talavera", "CD Guadalajara", "CD Toledo", "CF Villanovense", "Mérida AD",
+    "UP Langreo", "Marino de Luanco", "SD Compostela", "Coruxo FC", "CD Calahorra",
+    "UD Mutilvera", "SD Tarazona", "CD Ebro", "Utebo FC", "CD Brea", "CF Badalona",
+    "FC La Unión Atlético", "CE Europa", "CF Prat", "UE Sant Andreu", "CD Laredo"
+  ];
 
   function seasonStateKey(gameData) {
     return gameData.club || "local";
@@ -4710,6 +4725,22 @@
     const date = new Date(SEASON_START_MS + Math.max(0, Number(week) || 0) * 7 * 86400000);
     const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
     return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  }
+
+  function spanishLowerTeamEntries(gameData) {
+    return SPANISH_LOWER_CLUB_NAMES.map((name, index) => ({
+      name,
+      shortName: name,
+      crestHtml: buildClubCrestMarkup(name, gameData, hashText(`lower|${name}`), index),
+      media: 48 + (hashText(`lower|${name}`) % 15),
+      dbKey: "",
+      index: index + 20,
+      lowerDivision: true
+    }));
+  }
+
+  function cupTeamEntriesFor(gameData, meta) {
+    return leagueTeamsFor(gameData, meta).concat(spanishLowerTeamEntries(gameData));
   }
 
   function leagueCupRoundName(teamCount, preliminary) {
@@ -4727,6 +4758,8 @@
   function leagueCupShortRound(name) {
     return {
       "Ronda previa": "Previa",
+      "Primera eliminatoria": "1ª elim.",
+      "Segunda eliminatoria": "2ª elim.",
       "Dieciseisavos de final": "16avos",
       "Octavos de final": "Octavos",
       "Cuartos de final": "Cuartos",
@@ -4793,14 +4826,103 @@
     };
   }
 
-  function createSpanishCups(teamEntries, gameData) {
-    const topFour = teamEntries.slice().sort((first, second) => (
-      (Number(second.media) || 0) - (Number(first.media) || 0)
+  function createCupTie(home, away, twoLegged) {
+    const tie = { home, away, hg: undefined, ag: undefined, done: false };
+    if (twoLegged) {
+      tie.legs = [
+        { home, away, hg: undefined, ag: undefined, done: false },
+        { home: away, away: home, hg: undefined, ag: undefined, done: false }
+      ];
+    }
+    return tie;
+  }
+
+  function previousLeagueStandings(teamEntries, gameData) {
+    const meta = leagueMetaFor(gameData);
+    const schedule = buildLeagueSchedule(teamEntries.map((team) => team.name));
+    return simulateLeagueTable(
+      { ...gameData, leagueShowUser: false },
+      meta,
+      teamEntries,
+      schedule,
+      meta.totalTeams * 2 - 2
+    );
+  }
+
+  function previousCupFinalists(teamEntries, gameData) {
+    const cup = buildLeagueCup("Copa del Rey", teamEntries, [7, 10, 13, 16, 19], gameData);
+    const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
+    const temporarySeason = {
+      club: gameData.club,
+      league: gameData.league,
+      cups: { "Copa del Rey": cup }
+    };
+    cup.rounds.forEach((round, roundIndex) => {
+      if (!ensureCupRoundTies(cup, roundIndex, temporarySeason)) return;
+      simulateCupRound(temporarySeason, "Copa del Rey", roundIndex, teamByName);
+    });
+    const finalRound = cup.rounds[cup.rounds.length - 1];
+    const finalTie = finalRound && Array.isArray(finalRound.ties) ? finalRound.ties[0] : null;
+    if (!finalTie) return [];
+    const winner = cup.champ || finalTie.w;
+    const runnerUp = winner === finalTie.home ? finalTie.away : finalTie.home;
+    return [winner, runnerUp].filter(Boolean);
+  }
+
+  function supercopaSeedEntries(teamEntries, gameData) {
+    const previousTable = previousLeagueStandings(teamEntries, gameData);
+    const previousCup = previousCupFinalists(teamEntries, gameData);
+    const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
+    const names = [];
+    const add = (name) => {
+      if (name && !names.includes(name) && teamByName.has(name)) names.push(name);
+    };
+    const tableNames = previousTable.map((row) => row.name);
+    add(tableNames[0]);
+    add(tableNames[1]);
+    previousCup.forEach(add);
+    tableNames.forEach(add);
+    return names.slice(0, 4).map((name) => teamByName.get(name)).filter(Boolean);
+  }
+
+  function buildCopaDelRey(teamEntries, lowerTeams, supercopaSeeds, gameData) {
+    const allTeams = teamEntries.concat(lowerTeams);
+    const supercopaNames = new Set(supercopaSeeds.map((team) => team.name));
+    const laLigaNonSuper = teamEntries
+      .filter((team) => !supercopaNames.has(team.name))
+      .map((team) => team.name);
+    const sortedLower = lowerTeams.slice().sort((first, second) => (
+      (Number(first.media) || 0) - (Number(second.media) || 0)
       || first.name.localeCompare(second.name, "es")
-    )).slice(0, 4);
+    ));
+    const previousRoundTeams = sortedLower.slice(0, 8).map((team) => team.name);
+    const firstRoundTeams = sortedLower.slice(8, 36).map((team) => team.name);
+    const secondRoundTeams = sortedLower.slice(36, 68).map((team) => team.name);
+    const rounds = [
+      { name: "Ronda previa", week: 7, entrants: previousRoundTeams, ties: null, done: false },
+      { name: "Primera eliminatoria", week: 10, entrants: laLigaNonSuper.concat(firstRoundTeams), ties: null, done: false },
+      { name: "Segunda eliminatoria", week: 17, entrants: secondRoundTeams, ties: null, done: false },
+      { name: "Dieciseisavos de final", week: 19, entrants: supercopaSeeds.map((team) => team.name), ties: null, done: false },
+      { name: "Octavos de final", week: 22, ties: null, done: false },
+      { name: "Cuartos de final", week: 25, ties: null, done: false },
+      { name: "Semifinales", week: 28, secondLegWeek: 31, twoLegged: true, ties: null, done: false },
+      { name: "Final", week: 35, ties: null, done: false }
+    ];
     return {
-      "Copa del Rey": buildLeagueCup("Copa del Rey", teamEntries, LEAGUE_CUP_WEEKS["Copa del Rey"], gameData),
-      "Supercopa de España": buildLeagueCup("Supercopa de España", topFour, LEAGUE_CUP_WEEKS["Supercopa de España"], gameData)
+      id: "Copa del Rey",
+      name: "Copa del Rey",
+      seeds: allTeams.map((team) => team.name),
+      rounds,
+      champ: null
+    };
+  }
+
+  function createSpanishCups(teamEntries, gameData) {
+    const lowerTeams = spanishLowerTeamEntries(gameData);
+    const supercopaSeeds = supercopaSeedEntries(teamEntries, gameData);
+    return {
+      "Copa del Rey": buildCopaDelRey(teamEntries, lowerTeams, supercopaSeeds, gameData),
+      "Supercopa de España": buildLeagueCup("Supercopa de España", supercopaSeeds, LEAGUE_CUP_WEEKS["Supercopa de España"], gameData)
     };
   }
 
@@ -4808,19 +4930,21 @@
     const round = cup.rounds[roundIndex];
     if (!round) return false;
     if (Array.isArray(round.ties)) return true;
-    if (roundIndex === 0) return false;
-    const previous = cup.rounds[roundIndex - 1];
-    if (!previous || !previous.done || !Array.isArray(previous.ties)) return false;
-    let teams = previous.ties.map((tie) => tie.w).filter(Boolean);
-    if (roundIndex === 1 && Array.isArray(cup.bye)) teams = teams.concat(cup.bye);
-    if (teams.length < 2) return false;
+    let teams;
+    if (roundIndex === 0) {
+      teams = Array.isArray(round.entrants) ? round.entrants.slice() : [];
+    } else {
+      const previous = cup.rounds[roundIndex - 1];
+      if (!previous || !previous.done || !Array.isArray(previous.ties)) return false;
+      teams = previous.ties.map((tie) => tie.w).filter(Boolean);
+      if (Array.isArray(round.entrants)) teams = teams.concat(round.entrants);
+      if (roundIndex === 1 && Array.isArray(cup.bye)) teams = teams.concat(cup.bye);
+    }
+    if (teams.length < 2 || teams.length % 2 !== 0) return false;
     const random = makeLeagueRandom(hashText(`${cup.id}|${season.club}|${season.league}|r${roundIndex}|${teams.length}`));
-    round.ties = leaguePairUp(leagueShuffle(teams, random)).map((tie) => ({
-      ...tie,
-      hg: undefined,
-      ag: undefined,
-      done: false
-    }));
+    round.ties = leaguePairUp(leagueShuffle(teams, random)).map((pair) => (
+      createCupTie(pair.home, pair.away, Boolean(round.twoLegged))
+    ));
     return true;
   }
 
@@ -4852,16 +4976,56 @@
     return tie;
   }
 
+  function cupLegScore(homeTeam, awayTeam, seed, neutral = false) {
+    const random = makeLeagueRandom(seed);
+    const homeExpected = Math.max(0.2, Math.min(3.2, 1.2 + ((Number(homeTeam.media) || 70) - (Number(awayTeam.media) || 70)) * 0.042 + (neutral ? 0 : 0.12)));
+    const awayExpected = Math.max(0.2, Math.min(3, 1.08 + ((Number(awayTeam.media) || 70) - (Number(homeTeam.media) || 70)) * 0.042));
+    return {
+      homeGoals: sampleLeagueGoals(homeExpected, random),
+      awayGoals: sampleLeagueGoals(awayExpected, random)
+    };
+  }
+
   function simulateCupTie(tie, teamByName, seed, neutral = false) {
     if (tie.done || tie.hg !== undefined) return tie;
     const homeTeam = teamByName.get(tie.home) || { media: 70 };
     const awayTeam = teamByName.get(tie.away) || { media: 70 };
-    const random = makeLeagueRandom(seed);
-    const homeExpected = Math.max(0.2, Math.min(3.2, 1.2 + ((Number(homeTeam.media) || 70) - (Number(awayTeam.media) || 70)) * 0.042 + (neutral ? 0 : 0.12)));
-    const awayExpected = Math.max(0.2, Math.min(3, 1.08 + ((Number(awayTeam.media) || 70) - (Number(homeTeam.media) || 70)) * 0.042));
-    const homeGoals = sampleLeagueGoals(homeExpected, random);
-    const awayGoals = sampleLeagueGoals(awayExpected, random);
-    return finishCupTie(tie, homeGoals, awayGoals, teamByName, seed, neutral);
+    const score = cupLegScore(homeTeam, awayTeam, seed, neutral);
+    return finishCupTie(tie, score.homeGoals, score.awayGoals, teamByName, seed, neutral);
+  }
+
+  function finishCupLeg(leg, homeScore, awayScore) {
+    leg.hg = Math.max(0, Number(homeScore) || 0);
+    leg.ag = Math.max(0, Number(awayScore) || 0);
+    leg.done = true;
+    return leg;
+  }
+
+  function resolveTwoLegTie(tie, teamByName, seed) {
+    if (!tie.legs || tie.legs.length < 2 || tie.legs.some((leg) => !leg.done)) return tie;
+    const firstLeg = tie.legs[0];
+    const secondLeg = tie.legs[1];
+    tie.hg = firstLeg.hg + secondLeg.ag;
+    tie.ag = firstLeg.ag + secondLeg.hg;
+    const homeTeam = teamByName.get(tie.home) || { media: 70 };
+    const awayTeam = teamByName.get(tie.away) || { media: 70 };
+    if (tie.hg === tie.ag) {
+      tie.pen = leagueCupPenalties(homeTeam, awayTeam, seed);
+      tie.w = tie.pen[0] > tie.pen[1] ? tie.home : tie.away;
+    } else {
+      delete tie.pen;
+      tie.w = tie.hg > tie.ag ? tie.home : tie.away;
+    }
+    tie.done = true;
+    return tie;
+  }
+
+  function simulateCupLeg(leg, teamByName, seed, neutral = false) {
+    if (!leg || leg.done || leg.hg !== undefined) return leg;
+    const homeTeam = teamByName.get(leg.home) || { media: 70 };
+    const awayTeam = teamByName.get(leg.away) || { media: 70 };
+    const score = cupLegScore(homeTeam, awayTeam, seed, neutral);
+    return finishCupLeg(leg, score.homeGoals, score.awayGoals);
   }
 
   function simulateCupRound(season, cupId, roundIndex, teamByName, options = {}) {
@@ -4872,7 +5036,30 @@
     if (!ensureCupRoundTies(cup, roundIndex, season)) return;
     if (!Array.isArray(round.ties)) return;
     const isFinal = roundIndex === cup.rounds.length - 1;
+    const twoLegged = Boolean(round.twoLegged);
+    const legIndex = Number.isInteger(options.legIndex)
+      ? options.legIndex
+      : twoLegged && season.week >= round.secondLegWeek
+        ? 1
+        : 0;
     round.ties.forEach((tie) => {
+      if (twoLegged) {
+        if (tie.done || !Array.isArray(tie.legs)) return;
+        const leg = tie.legs[legIndex];
+        if (!leg || leg.done || leg.hg !== undefined) return;
+        const userTie = tie.home === season.club || tie.away === season.club;
+        const seed = hashText(`${cup.id}|${season.club}|${season.league}|${roundIndex}|${tie.home}|${tie.away}`);
+        const legSeed = hashText(`${seed}|leg${legIndex + 1}`);
+        if (options.userTie === tie && (Number.isFinite(options.homeScore) || Number.isFinite(options.awayScore))) {
+          finishCupLeg(leg, options.homeScore, options.awayScore);
+          if (legIndex === 1) resolveTwoLegTie(tie, teamByName, seed);
+          return;
+        }
+        if (options.skipUser && userTie) return;
+        simulateCupLeg(leg, teamByName, legSeed, false);
+        if (legIndex === 1) resolveTwoLegTie(tie, teamByName, seed);
+        return;
+      }
       if (tie.done || tie.hg !== undefined) return;
       const userTie = tie.home === season.club || tie.away === season.club;
       const seed = hashText(`${cup.id}|${season.club}|${season.league}|${roundIndex}|${tie.home}|${tie.away}`);
@@ -4883,6 +5070,18 @@
       if (options.skipUser && userTie) return;
       simulateCupTie(tie, teamByName, seed, isFinal);
     });
+    if (twoLegged) {
+      if (legIndex === 1) {
+        round.ties.forEach((tie) => {
+          if (tie.done) return;
+          resolveTwoLegTie(tie, teamByName, hashText(`${cup.id}|${season.club}|${season.league}|${roundIndex}|${tie.home}|${tie.away}`));
+        });
+        round.done = round.ties.every((tie) => tie.done);
+      } else {
+        round.done = false;
+      }
+      return;
+    }
     round.done = round.ties.every((tie) => tie.done || tie.hg !== undefined);
     if (round.done && isFinal && round.ties.length) {
       cup.champ = round.ties[0].w || null;
@@ -4923,6 +5122,26 @@
     };
   }
 
+  function simulateSpanishCupsBeforeWeek(season, gameData) {
+    if (!season.cups) return;
+    const meta = leagueMetaFor(gameData);
+    const teamByName = new Map(cupTeamEntriesFor(gameData, meta).map((team) => [team.name, team]));
+    Object.keys(season.cups).forEach((cupId) => {
+      const cup = season.cups[cupId];
+      cup.rounds.forEach((round, roundIndex) => {
+        const isTwoLegged = Boolean(round.twoLegged);
+        if (round.week < season.week) {
+          if (!ensureCupRoundTies(cup, roundIndex, season)) return;
+          simulateCupRound(season, cupId, roundIndex, teamByName, { legIndex: 0 });
+        }
+        if (isTwoLegged && round.secondLegWeek < season.week) {
+          if (!ensureCupRoundTies(cup, roundIndex, season)) return;
+          simulateCupRound(season, cupId, roundIndex, teamByName, { legIndex: 1 });
+        }
+      });
+    });
+  }
+
   function createLeagueSeason(gameData) {
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
@@ -4945,6 +5164,7 @@
     });
     const season = {
       version: 1,
+      cupVersion: 2,
       club: gameData.club,
       league: meta.id,
       season: "2026/27",
@@ -4956,15 +5176,7 @@
     };
     if (meta.id === "LaLiga EA Sports") {
       season.cups = createSpanishCups(teamEntries, gameData);
-      const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
-      Object.keys(season.cups).forEach((cupId) => {
-        const cup = season.cups[cupId];
-        cup.rounds.forEach((round, roundIndex) => {
-          if (round.week >= season.week) return;
-          if (!ensureCupRoundTies(cup, roundIndex, season)) return;
-          simulateCupRound(season, cupId, roundIndex, teamByName);
-        });
-      });
+      simulateSpanishCupsBeforeWeek(season, gameData);
     }
     return season;
   }
@@ -4982,6 +5194,12 @@
     ) {
       season = createLeagueSeason(gameData);
       seasonStates[key] = season;
+    }
+    if (gameData.league === "LaLiga EA Sports" && season.cupVersion !== 2) {
+      const meta = leagueMetaFor(gameData);
+      season.cups = createSpanishCups(leagueTeamsFor(gameData, meta), gameData);
+      season.cupVersion = 2;
+      simulateSpanishCupsBeforeWeek(season, gameData);
     }
     return season;
   }
@@ -5025,7 +5243,7 @@
 
   function buildSeasonCupContext(gameData, season, cupId) {
     const meta = leagueMetaFor(gameData);
-    const teamEntries = leagueTeamsFor(gameData, meta);
+    const teamEntries = cupTeamEntriesFor(gameData, meta);
     const cup = season.cups[cupId];
     const completedRounds = cup.rounds.filter((round) => round.done).length;
     const leaderTeams = teamEntries.filter((team) => cup.seeds.includes(team.name));
@@ -5054,14 +5272,27 @@
     for (const [cupId, cup] of Object.entries(season.cups)) {
       for (let roundIndex = 0; roundIndex < cup.rounds.length; roundIndex += 1) {
         const round = cup.rounds[roundIndex];
-        if (round.week !== week) continue;
+        let legIndex = -1;
+        if (round.twoLegged) {
+          if (week === round.week) legIndex = 0;
+          else if (week === round.secondLegWeek) legIndex = 1;
+          else continue;
+        } else if (round.week !== week) {
+          continue;
+        }
         if (!ensureCupRoundTies(cup, roundIndex, season)) continue;
-        const tie = (round.ties || []).find((item) => (
-          !item.done
-          && item.hg === undefined
-          && (item.home === season.club || item.away === season.club)
-        ));
-        if (tie) return { cupId, cup, roundIndex, round, tie };
+        const tie = (round.ties || []).find((item) => {
+          if (item.done || (item.home !== season.club && item.away !== season.club)) return false;
+          if (!round.twoLegged) return item.hg === undefined;
+          if (!Array.isArray(item.legs) || !item.legs[legIndex]) return false;
+          if (legIndex === 1 && !item.legs[0].done) return false;
+          return !item.legs[legIndex].done && item.legs[legIndex].hg === undefined;
+        });
+        if (tie) {
+          return round.twoLegged
+            ? { cupId, cup, roundIndex, round, tie, legIndex, leg: tie.legs[legIndex] }
+            : { cupId, cup, roundIndex, round, tie };
+        }
       }
     }
     return null;
@@ -5097,6 +5328,7 @@
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
     const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
+    const cupTeamByName = new Map(cupTeamEntriesFor(gameData, meta).map((team) => [team.name, team]));
     const table = seasonTableRows(season, teamEntries);
     const userPosition = table.findIndex((row) => row.name === gameData.club) + 1;
     const userTeam = teamByName.get(gameData.club) || { media: gameData.media };
@@ -5113,6 +5345,7 @@
     gameData.matchKind = "end";
     gameData.cupId = "";
     gameData.cupRoundIndex = null;
+    gameData.cupLeg = null;
 
     if (!next) {
       season.finished = true;
@@ -5141,14 +5374,19 @@
     let stageLabel;
     let shortLabel;
     if (next.kind === "cup") {
-      homeName = next.tie.home;
-      awayName = next.tie.away;
+      const activeFixture = next.leg || next.tie;
+      homeName = activeFixture.home;
+      awayName = activeFixture.away;
       competitionName = next.cup.name;
-      stageLabel = `${next.cup.name} · ${next.round.name}`;
+      const legLabel = next.round.twoLegged
+        ? next.legIndex === 1 ? " · Vuelta" : " · Ida"
+        : "";
+      stageLabel = `${next.cup.name} · ${next.round.name}${legLabel}`;
       shortLabel = "Copa";
       gameData.matchKind = "cup";
       gameData.cupId = next.cupId;
       gameData.cupRoundIndex = next.roundIndex;
+      gameData.cupLeg = Number.isInteger(next.legIndex) ? next.legIndex : null;
       gameData.matchday = stageLabel;
       gameData.matchdayShort = shortLabel;
       gameData.stageLabel = stageLabel;
@@ -5168,8 +5406,9 @@
       gameData.competitionLogoHtml = seasonCompetitionLogo(competitionName);
     }
 
-    const homeTeam = teamByName.get(homeName) || { name: homeName, media: 70, crestHtml: "", standing: "—" };
-    const awayTeam = teamByName.get(awayName) || { name: awayName, media: 70, crestHtml: "", standing: "—" };
+    const detailTeams = next.kind === "cup" ? cupTeamByName : teamByName;
+    const homeTeam = detailTeams.get(homeName) || { name: homeName, media: 70, crestHtml: "", standing: "—" };
+    const awayTeam = detailTeams.get(awayName) || { name: awayName, media: 70, crestHtml: "", standing: "—" };
     const isHome = homeName === gameData.club;
     const homePosition = table.findIndex((row) => row.name === homeName) + 1;
     const awayPosition = table.findIndex((row) => row.name === awayName) + 1;
@@ -5193,6 +5432,7 @@
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
     const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
+    const cupTeamByName = new Map(cupTeamEntriesFor(gameData, meta).map((team) => [team.name, team]));
     const round = season.fixtures[season.week];
     if (!Array.isArray(round)) return;
     const userFixture = round.find((match) => match.home === gameData.homeName && match.away === gameData.awayName);
@@ -5210,7 +5450,7 @@
       updateSeasonTableRow(season.table, match.home, match.hg, match.ag);
       updateSeasonTableRow(season.table, match.away, match.ag, match.hg);
     });
-    advanceCupsForWeek(season, season.week, teamByName, true);
+    advanceCupsForWeek(season, season.week, cupTeamByName, true);
     season.week += 1;
     season.userStarted = true;
     if (season.week >= season.fixtures.length) season.finished = true;
@@ -5220,18 +5460,18 @@
     const cupId = gameData.cupId;
     const roundIndex = Number(gameData.cupRoundIndex);
     if (!cupId || !season.cups || !season.cups[cupId]) return;
-    const teamEntries = leagueTeamsFor(gameData, leagueMetaFor(gameData));
-    const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
+    const teamByName = new Map(cupTeamEntriesFor(gameData, leagueMetaFor(gameData)).map((team) => [team.name, team]));
     const cup = season.cups[cupId];
     const round = cup.rounds[roundIndex];
     if (!round) return;
     if (!ensureCupRoundTies(cup, roundIndex, season)) return;
-    const tie = (round.ties || []).find((item) => item.home === gameData.homeName && item.away === gameData.awayName);
+    const tie = (round.ties || []).find((item) => item.home === season.club || item.away === season.club);
     if (!tie) return;
     simulateCupRound(season, cupId, roundIndex, teamByName, {
       userTie: tie,
       homeScore,
-      awayScore
+      awayScore,
+      legIndex: Number.isInteger(gameData.cupLeg) ? gameData.cupLeg : undefined
     });
     season.userStarted = true;
   }
@@ -5241,9 +5481,14 @@
     Object.keys(season.cups).forEach((cupId) => {
       const cup = season.cups[cupId];
       cup.rounds.forEach((round, roundIndex) => {
-        if (round.week !== week) return;
+        const isFirstLeg = round.week === week;
+        const isSecondLeg = round.twoLegged && round.secondLegWeek === week;
+        if (!isFirstLeg && !isSecondLeg) return;
         if (!ensureCupRoundTies(cup, roundIndex, season)) return;
-        simulateCupRound(season, cupId, roundIndex, teamByName, { skipUser });
+        simulateCupRound(season, cupId, roundIndex, teamByName, {
+          skipUser,
+          legIndex: isSecondLeg ? 1 : 0
+        });
       });
     });
   }
@@ -5530,29 +5775,71 @@
     </section>`;
   }
 
+  function renderCupFixtureMarkup(home, away, homeScore, awayScore, done, homeWon, awayWon, isCurrent) {
+    return `<div class="league-fixture league-cup-tie${isCurrent ? " is-current" : ""}">
+      <span class="league-fixture-team is-home${homeWon ? " is-winner" : ""}">
+        <span class="league-fixture-name">${home.shortName || home.name}</span>
+        <span class="league-fixture-crest" aria-hidden="true">${home.crestHtml}</span>
+      </span>
+      <span class="league-fixture-score" aria-label="${home.name} ${done ? `${homeScore}, ${away.name} ${awayScore}` : "contra " + away.name}">
+        ${done ? `<strong>${homeScore}</strong><i>-</i><strong>${awayScore}</strong>` : "<strong>vs</strong>"}
+      </span>
+      <span class="league-fixture-team is-away${awayWon ? " is-winner" : ""}">
+        <span class="league-fixture-crest" aria-hidden="true">${away.crestHtml}</span>
+        <span class="league-fixture-name">${away.shortName || away.name}</span>
+      </span>
+    </div>`;
+  }
+
   function renderCupTieRow(tie, context) {
+    const isCurrent = tie.home === context.season.club || tie.away === context.season.club;
+    if (Array.isArray(tie.legs)) {
+      const legs = tie.legs.map((leg, index) => {
+        const home = context.teamByName.get(leg.home) || { name: leg.home, shortName: leg.home, crestHtml: "" };
+        const away = context.teamByName.get(leg.away) || { name: leg.away, shortName: leg.away, crestHtml: "" };
+        const done = leg.done || leg.hg !== undefined;
+        const homeWon = tie.done && tie.w === leg.home;
+        const awayWon = tie.done && tie.w === leg.away;
+        return `<div class="league-cup-leg-label">${index === 0 ? "Ida" : "Vuelta"}</div>
+          ${renderCupFixtureMarkup(home, away, leg.hg, leg.ag, done, homeWon, awayWon, isCurrent)}`;
+      }).join("");
+      const aggregate = tie.done
+        ? `<div class="league-cup-aggregate">Global ${tie.hg} - ${tie.ag}</div>`
+        : "";
+      const penalties = tie.pen
+        ? `<div class="league-cup-pen">Penaltis ${tie.pen[0]} - ${tie.pen[1]}</div>`
+        : "";
+      return `<div class="league-cup-tie-box">${legs}${aggregate}${penalties}</div>`;
+    }
     const home = context.teamByName.get(tie.home) || { name: tie.home, shortName: tie.home, crestHtml: "" };
     const away = context.teamByName.get(tie.away) || { name: tie.away, shortName: tie.away, crestHtml: "" };
     const done = tie.done || tie.hg !== undefined;
-    const isCurrent = tie.home === context.season.club || tie.away === context.season.club;
     const homeWon = done && tie.w === tie.home;
     const awayWon = done && tie.w === tie.away;
     return `<div class="league-cup-tie-box">
-      <div class="league-fixture league-cup-tie${isCurrent ? " is-current" : ""}">
-        <span class="league-fixture-team is-home${homeWon ? " is-winner" : ""}">
-          <span class="league-fixture-name">${home.shortName || home.name}</span>
-          <span class="league-fixture-crest" aria-hidden="true">${home.crestHtml}</span>
-        </span>
-        <span class="league-fixture-score" aria-label="${home.name} ${done ? `${tie.hg}, ${away.name} ${tie.ag}` : "contra " + away.name}">
-          ${done ? `<strong>${tie.hg}</strong><i>-</i><strong>${tie.ag}</strong>` : "<strong>vs</strong>"}
-        </span>
-        <span class="league-fixture-team is-away${awayWon ? " is-winner" : ""}">
-          <span class="league-fixture-crest" aria-hidden="true">${away.crestHtml}</span>
-          <span class="league-fixture-name">${away.shortName || away.name}</span>
-        </span>
-      </div>
+      ${renderCupFixtureMarkup(home, away, tie.hg, tie.ag, done, homeWon, awayWon, isCurrent)}
       ${tie.pen ? `<div class="league-cup-pen">Penaltis ${tie.pen[0]} - ${tie.pen[1]}</div>` : ""}
     </div>`;
+  }
+
+  function cupRoundStatus(round, season, doneLabel) {
+    if (round.done) return doneLabel;
+    if (round.twoLegged) {
+      const firstLegsDone = Array.isArray(round.ties)
+        && round.ties.length > 0
+        && round.ties.every((tie) => tie.legs && tie.legs[0] && tie.legs[0].done);
+      if (!firstLegsDone) {
+        if (round.week === season.week) return "Ida · Próxima";
+        return round.week > season.week ? `Semana ${round.week + 1}` : "Pendiente";
+      }
+      if (season.week === round.secondLegWeek) return "Vuelta · Próxima";
+      return season.week > round.secondLegWeek ? "Vuelta pendiente" : `Vuelta · Semana ${round.secondLegWeek + 1}`;
+    }
+    return round.week === season.week
+      ? "Próxima"
+      : round.week > season.week
+        ? `Semana ${round.week + 1}`
+        : "Pendiente";
   }
 
   function renderCupBracket(context) {
@@ -5564,13 +5851,7 @@
     const round = cup.rounds[selected];
     const champion = cup.champ ? context.teamByName.get(cup.champ) : null;
     const buttons = cup.rounds.map((item, index) => `<button class="league-cup-round-btn${index === selected ? " is-active" : ""}${index === currentRound && !cup.champ ? " is-current" : ""}" type="button" data-cup-round="${index}" aria-pressed="${index === selected}">${leagueCupShortRound(item.name)}</button>`).join("");
-    const status = round.done
-      ? "Ronda jugada"
-      : round.week === context.season.week
-        ? "Próxima"
-        : round.week > context.season.week
-          ? `Semana ${round.week + 1}`
-          : "Pendiente";
+    const status = cupRoundStatus(round, context.season, "Ronda jugada");
     const ties = Array.isArray(round.ties)
       ? round.ties.map((tie) => renderCupTieRow(tie, context)).join("")
       : '<p class="league-cup-note">El sorteo se hace al terminar la ronda anterior.</p>';
@@ -5591,13 +5872,7 @@
       ensureCupRoundTies(cup, index, context.season);
       const tie = (round.ties || []).find((item) => item.home === context.season.club || item.away === context.season.club);
       const bye = !tie && index === 0 && Array.isArray(cup.bye) && cup.bye.includes(context.season.club);
-      const status = round.done
-        ? "Jugada"
-        : round.week === context.season.week
-          ? "Próxima"
-          : round.week > context.season.week
-            ? `Semana ${round.week + 1}`
-            : "Pendiente";
+      const status = cupRoundStatus(round, context.season, "Jugada");
       return `<section class="league-cup-progress">
         <header class="league-section-head">
           <strong>${round.name}</strong>
