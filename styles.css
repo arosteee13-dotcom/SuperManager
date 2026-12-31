@@ -4676,6 +4676,7 @@ button:focus-visible, .cards:focus-visible {
   line-height: 1;
 }
 .league-stat-total svg { width: 10px; height: 10px; }
+.league-stat-total .league-card-icon { width: 7px; height: 10px; }
 .league-tab[aria-selected="true"] { color: #087a55; }
 
 .league-picker-modal.modal { z-index: 48; }

@@ -4251,6 +4251,10 @@
     L: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m3.2 3.2 5.6 5.6M8.8 3.2 3.2 8.8" /></svg>'
   };
 
+  const leagueYellowCardIcon = '<svg class="league-card-icon" viewBox="0 0 12 16" aria-hidden="true"><rect x="1.5" y="1" width="9" height="14" rx="1.4" fill="#e6b325" /></svg>';
+  const leagueRedCardIcon = '<svg class="league-card-icon" viewBox="0 0 12 16" aria-hidden="true"><rect x="1.5" y="1" width="9" height="14" rx="1.4" fill="#e5484d" /></svg>';
+  const leagueMvpIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.6 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.16l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z" /></svg>';
+
   function leagueMetaFor(gameData) {
     const isLaLiga = gameData.league === "LaLiga EA Sports";
     return {
@@ -4504,9 +4508,32 @@
       goals = Math.round(round * (0.3 + ratingBonus * 0.011) + random * 2.5);
       assists = Math.round(round * (0.12 + ratingBonus * 0.006) + random * 1.8);
     }
+    const finalGoals = Math.min(round, Math.max(0, goals));
+    const finalAssists = Math.min(round, Math.max(0, assists));
+    const disciplineRandom = ((seed >>> 8) % 1000) / 1000;
+    const redRandom = ((seed >>> 14) % 1000) / 1000;
+    const mvpRandom = ((seed >>> 20) % 1000) / 1000;
+    let yellow = 0;
+    if (group === "goalkeeper") {
+      yellow = Math.round(round * 0.02 + disciplineRandom * 0.6);
+    } else if (group === "defender") {
+      yellow = Math.round(round * (0.24 + ratingBonus * 0.0015) + disciplineRandom * 1.7);
+    } else if (group === "midfielder") {
+      yellow = Math.round(round * (0.19 + ratingBonus * 0.0015) + disciplineRandom * 1.6);
+    } else {
+      yellow = Math.round(round * (0.12 + ratingBonus * 0.001) + disciplineRandom * 1.3);
+    }
+    const redThreshold = group === "goalkeeper" ? 0.97 : 0.88;
+    const red = redRandom > redThreshold ? (redRandom > 0.985 ? 2 : 1) : 0;
+    const mvp = Math.min(round, Math.max(0, Math.round(
+      finalGoals * 0.45 + finalAssists * 0.3 + ratingBonus * 0.08 + mvpRandom * 1.8 - 1
+    )));
     return {
-      goals: Math.min(round, Math.max(0, goals)),
-      assists: Math.min(round, Math.max(0, assists))
+      goals: finalGoals,
+      assists: finalAssists,
+      yellow: Math.min(round, Math.max(0, yellow)),
+      red: Math.min(round, red),
+      mvp
     };
   }
 
@@ -4527,11 +4554,38 @@
         || second.goals - first.goals
         || first.name.localeCompare(second.name, "es"))
       .slice(0, 50);
+    const yellowRanking = players
+      .filter((player) => player.yellow > 0)
+      .sort((first, second) => second.yellow - first.yellow
+        || second.red - first.red
+        || second.rating - first.rating
+        || first.name.localeCompare(second.name, "es"))
+      .slice(0, 50);
+    const redRanking = players
+      .filter((player) => player.red > 0)
+      .sort((first, second) => second.red - first.red
+        || second.yellow - first.yellow
+        || second.rating - first.rating
+        || first.name.localeCompare(second.name, "es"))
+      .slice(0, 50);
+    const mvpRanking = players
+      .filter((player) => player.mvp > 0)
+      .sort((first, second) => second.mvp - first.mvp
+        || second.goals - first.goals
+        || second.assists - first.assists
+        || first.name.localeCompare(second.name, "es"))
+      .slice(0, 50);
     return {
       scorers: scorerRanking.slice(0, 10),
       assisters: assisterRanking.slice(0, 10),
+      yellowCards: yellowRanking.slice(0, 10),
+      redCards: redRanking.slice(0, 10),
+      mvps: mvpRanking.slice(0, 10),
       scorerRanking,
-      assisterRanking
+      assisterRanking,
+      yellowRanking,
+      redRanking,
+      mvpRanking
     };
   }
 
@@ -4751,6 +4805,27 @@
         <span>Jornada ${context.round}</span>
       </header>
       ${list(context.leaders.assisters, "assists", bootIcon, "Todavía no hay asistentes.")}
+    </section>
+    <section class="league-stats-card">
+      <header class="league-section-head">
+        <strong>Más tarjetas amarillas</strong>
+        <span>Jornada ${context.round}</span>
+      </header>
+      ${list(context.leaders.yellowCards, "yellow", leagueYellowCardIcon, "Todavía no hay tarjetas amarillas.")}
+    </section>
+    <section class="league-stats-card">
+      <header class="league-section-head">
+        <strong>Más tarjetas rojas</strong>
+        <span>Jornada ${context.round}</span>
+      </header>
+      ${list(context.leaders.redCards, "red", leagueRedCardIcon, "Todavía no hay tarjetas rojas.")}
+    </section>
+    <section class="league-stats-card">
+      <header class="league-section-head">
+        <strong>Más MVP</strong>
+        <span>Jornada ${context.round}</span>
+      </header>
+      ${list(context.leaders.mvps, "mvp", leagueMvpIcon, "Todavía no hay MVP.")}
     </section>`;
   }
 
