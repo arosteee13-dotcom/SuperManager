@@ -292,6 +292,18 @@
   const matchFeed = document.getElementById("matchFeed");
   const matchPause = document.getElementById("matchPause");
   const matchSkip = document.getElementById("matchSkip");
+  const leagueCountryModal = document.getElementById("leagueCountryModal");
+  const leagueCountryBackdrop = document.getElementById("leagueCountryBackdrop");
+  const leagueCountryClose = document.getElementById("leagueCountryClose");
+  const leagueCountryButton = document.getElementById("leagueCountryButton");
+  const leagueCountryList = document.getElementById("leagueCountryList");
+  const leagueRankModal = document.getElementById("leagueRankModal");
+  const leagueRankBackdrop = document.getElementById("leagueRankBackdrop");
+  const leagueRankClose = document.getElementById("leagueRankClose");
+  const leagueRankTitle = document.getElementById("leagueRankTitle");
+  const leagueRankCards = document.getElementById("leagueRankCards");
+  const leagueRankList = document.getElementById("leagueRankList");
+  const leagueRankScroll = document.getElementById("leagueRankScroll");
   const traitTooltip = document.getElementById("traitTooltip");
   const traitTooltipName = document.getElementById("traitTooltipName");
   const traitTooltipDesc = document.getElementById("traitTooltipDesc");
@@ -333,6 +345,11 @@
   let currentGameSection = "Inicio";
   let leagueTab = "standings";
   let leagueTeamFilter = "";
+  let leagueCountryCode = "";
+  let leagueRankingMode = "scorers";
+  let currentLeagueContext = null;
+  let leagueCountryReturnFocus = null;
+  let leagueRankReturnFocus = null;
   let sectionTransitionTimer = null;
   let squadViewTransitionTimer = null;
   let valueChartPress = null;
@@ -4204,6 +4221,30 @@
     "Deportivo Alavés": "Alavés"
   };
 
+  const leagueCountryOptions = [
+    { code: "DE", name: "Alemania", available: false },
+    { code: "ES", name: "España", available: true },
+    { code: "FR", name: "Francia", available: false },
+    { code: "EN", name: "Inglaterra", available: false },
+    { code: "IT", name: "Italia", available: false },
+    { code: "NL", name: "Países Bajos", available: false },
+    { code: "PL", name: "Polonia", available: true },
+    { code: "PT", name: "Portugal", available: false }
+  ];
+
+  const leagueCompetitionOptions = {
+    ES: ["LaLiga EA Sports", "Copa del Rey", "Supercopa de España"],
+    PL: ["I Liga", "Copa de Polonia"]
+  };
+
+  const leagueCompetitionShortLabels = {
+    "LaLiga EA Sports": "LaLiga",
+    "Copa del Rey": "Copa del Rey",
+    "Supercopa de España": "Supercopa",
+    "I Liga": "I Liga",
+    "Copa de Polonia": "Copa de Polonia"
+  };
+
   const leagueFormIcons = {
     W: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 6.1 2.3 2.3 4.7-5" /></svg>',
     D: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6" /></svg>',
@@ -4222,16 +4263,29 @@
       zones: isLaLiga
         ? [
             { label: "Champions", className: "champions", from: 1, to: 4, color: "#0c855c" },
-            { label: "Europa", className: "europa", from: 5, to: 5, color: "#2f6bb0" },
-            { label: "Conf.", className: "conference", from: 6, to: 6, color: "#d2a229" },
+            { label: "Europa", className: "europa", from: 5, to: 5, color: "#7c6cc4" },
+            { label: "Conf.", className: "conference", from: 6, to: 6, color: "#dfa13d" },
             { label: "Descenso", className: "relegation", from: 18, to: 20, color: "#e5484d" }
           ]
         : [
             { label: "Ascenso", className: "champions", from: 1, to: 2, color: "#0c855c" },
-            { label: "Playoff", className: "europa", from: 3, to: 6, color: "#2f6bb0" },
+            { label: "Playoff", className: "europa", from: 3, to: 6, color: "#7c6cc4" },
             { label: "Descenso", className: "relegation", from: 16, to: 18, color: "#e5484d" }
           ]
     };
+  }
+
+  function leagueCountryForGame(gameData) {
+    return gameData.league === "I Liga" ? "PL" : "ES";
+  }
+
+  function leagueViewDataForCountry(gameData, countryCode) {
+    const requestedLeague = countryCode === "PL" ? "I Liga" : "LaLiga EA Sports";
+    if (gameData.league === requestedLeague) return gameData;
+    if (countryCode === "PL") {
+      return { ...buildPogonGameData(), leagueShowUser: false };
+    }
+    return { ...buildNewGameData(teams[0], 0), leagueShowUser: false };
   }
 
   function leagueRoundForGame(gameData, meta) {
@@ -4263,7 +4317,7 @@
       "Stal Mielec", "Korona Kielce", "Ruch Chorzów", "Zagłębie Sosnowiec",
       "Resovia", "Górnik Łęczna"
     ];
-    const names = [gameData.club, ...ileagueNames]
+    const names = ["Pogoń Siedlce", gameData.club, ...ileagueNames]
       .filter((name, index, list) => name && list.indexOf(name) === index)
       .slice(0, meta.totalTeams);
     return names.map((name, index) => ({
@@ -4384,7 +4438,7 @@
     });
 
     const userRow = rows.get(gameData.club);
-    if (userRow) {
+    if (userRow && gameData.leagueShowUser !== false) {
       const desiredPosition = Math.min(
         meta.totalTeams,
         Math.max(1, parseInt(String(gameData.standing || "1").replace(/[^\d]/g, ""), 10) || 1)
@@ -4423,6 +4477,7 @@
           teamName: team.name,
           teamShortName: team.shortName,
           teamCrest: team.crestHtml,
+          country: player.country || "",
           portraitIndex: (hashText(`${team.name}|${player.name}`) + teamIndex + index) % 17
         });
       });
@@ -4460,19 +4515,24 @@
       const numbers = leagueLeaderNumbers(player, round, meta);
       return { ...player, ...numbers };
     });
-    const scorers = players
+    const scorerRanking = players
       .filter((player) => player.goals > 0)
       .sort((first, second) => second.goals - first.goals
         || second.assists - first.assists
         || first.name.localeCompare(second.name, "es"))
-      .slice(0, 10);
-    const assisters = players
+      .slice(0, 50);
+    const assisterRanking = players
       .filter((player) => player.assists > 0)
       .sort((first, second) => second.assists - first.assists
         || second.goals - first.goals
         || first.name.localeCompare(second.name, "es"))
-      .slice(0, 10);
-    return { scorers, assisters };
+      .slice(0, 50);
+    return {
+      scorers: scorerRanking.slice(0, 10),
+      assisters: assisterRanking.slice(0, 10),
+      scorerRanking,
+      assisterRanking
+    };
   }
 
   function buildLeagueContext(gameData) {
@@ -4524,14 +4584,42 @@
     </div>`;
   }
 
-  function leagueLeadersMarkup(leaders) {
+  function leagueCompetitionLogo(name) {
+    const competition = competitionDatabase[name];
+    if (competition && competition.logo) {
+      return `<img src="${competition.logo}" alt="">`;
+    }
+    if (name === "I Liga") {
+      return '<span class="league-comp-generic is-ileague"><strong>1</strong><small>LIGA</small></span>';
+    }
+    if (name === "Copa de Polonia") {
+      return `<span class="league-comp-generic is-cup">${trophyIcon}</span>`;
+    }
+    return `<span class="league-comp-generic">${playerInitials(name)}</span>`;
+  }
+
+  function renderLeagueCompetitions(context) {
+    const names = leagueCompetitionOptions[context.meta.countryCode] || [context.meta.id];
+    return names.map((name, index) => {
+      const active = name === context.meta.id;
+      const label = leagueCompetitionShortLabels[name] || name;
+      return `<button class="league-comp-card${active ? " is-active" : ""}${index === 0 ? " is-featured" : ""}" type="button" data-league-competition="${name}" aria-label="${name}${active ? ". Competición seleccionada" : ". Próximamente"}"${active ? ' aria-current="true"' : ""} title="${name}">
+        <span class="league-comp-logo">${leagueCompetitionLogo(name)}</span>
+        <span class="league-comp-name">${label}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function leagueLeadersMarkup(leaders, activeMode = "") {
     const topScorer = leaders.scorers[0];
     const topAssister = leaders.assisters[0];
     const card = (label, player, value, isAssist) => {
       if (!player) return "";
-      return `<article class="league-leader-card">
+      const mode = isAssist ? "assisters" : "scorers";
+      const active = activeMode === mode;
+      return `<button class="league-leader-card${active ? " is-active" : ""}" type="button" data-league-leader="${mode}" aria-label="${label}: ${player.name}, ${value} ${isAssist ? "asistencias" : "goles"}. Ver clasificación completa"${activeMode ? ` aria-pressed="${active}"` : ""}>
         <span class="league-leader-label">${label}</span>
-        <div class="league-leader-main">
+        <span class="league-leader-main">
           <span class="league-leader-avatar">
             <span class="lineup-avatar">${playerAvatarMarkup(player, player.portraitIndex)}</span>
             <span class="league-leader-crest" aria-hidden="true">${player.teamCrest}</span>
@@ -4541,8 +4629,8 @@
             <small>${player.teamShortName}</small>
           </span>
           <span class="league-leader-value${isAssist ? " is-assists" : ""}" aria-label="${value} ${isAssist ? "asistencias" : "goles"}">${value}${isAssist ? bootIcon : ballIcon}</span>
-        </div>
-      </article>`;
+        </span>
+      </button>`;
     };
     if (!topScorer && !topAssister) return "";
     return `<div class="league-leaders">
@@ -4562,7 +4650,7 @@
     const markup = rows.length
       ? rows.map(({ row, position }) => {
         const zone = leagueZoneFor(position, meta);
-        const isCurrent = row.name === gameData.club;
+        const isCurrent = gameData.leagueShowUser !== false && row.name === gameData.club;
         return `<div class="league-standing-row${isCurrent ? " is-current" : ""}${zone ? ` is-${zone.className}` : ""}">
           <span class="league-pos">${position}</span>
           <span class="league-team">
@@ -4607,7 +4695,8 @@
       const home = context.teamByName.get(fixture.home);
       const away = context.teamByName.get(fixture.away);
       if (!home || !away) return "";
-      const isCurrent = home.name === gameData.club || away.name === gameData.club;
+      const isCurrent = gameData.leagueShowUser !== false
+        && (home.name === gameData.club || away.name === gameData.club);
       const homeScore = Number.isFinite(fixture.homeGoals) ? fixture.homeGoals : "-";
       const awayScore = Number.isFinite(fixture.awayGoals) ? fixture.awayGoals : "-";
       return `<div class="league-fixture${isCurrent ? " is-current" : ""}">
@@ -4674,14 +4763,19 @@
 
   function renderLeagueScreen(gameData) {
     if (!gameData) return;
-    const context = buildLeagueContext(gameData);
+    if (!leagueCountryCode) leagueCountryCode = leagueCountryForGame(gameData);
+    const viewData = leagueViewDataForCountry(gameData, leagueCountryCode);
+    const context = buildLeagueContext(viewData);
+    currentLeagueContext = context;
     const meta = context.meta;
     const flag = document.getElementById("leagueTopFlag");
     const title = document.getElementById("leagueTopName");
     if (flag) {
       flag.innerHTML = typeof flagSVG === "function" ? flagSVG(meta.countryCode, 22) : "";
     }
-    if (title) title.textContent = `${meta.country} · ${meta.label}`;
+    if (title) title.textContent = meta.country;
+    const competitions = document.getElementById("leagueCompetitions");
+    if (competitions) competitions.innerHTML = renderLeagueCompetitions(context);
     document.querySelectorAll("[data-league-tab]").forEach((button) => {
       const active = button.dataset.leagueTab === leagueTab;
       button.classList.toggle("is-active", active);
@@ -4696,11 +4790,141 @@
     const body = document.getElementById("leagueBody");
     if (!body) return;
     const content = leagueTab === "fixtures"
-      ? renderLeagueFixtures(context, gameData)
+      ? renderLeagueFixtures(context, viewData)
       : leagueTab === "stats"
         ? renderLeagueStats(context)
-        : renderLeagueStandings(context, gameData);
+        : renderLeagueStandings(context, viewData);
     body.innerHTML = `${renderLeagueRoundRow(context, meta, leagueTab)}${content}`;
+  }
+
+  function renderLeagueCountryList() {
+    if (!leagueCountryList) return;
+    leagueCountryList.innerHTML = leagueCountryOptions.map((country) => {
+      const selected = country.code === leagueCountryCode;
+      const unavailable = !country.available;
+      return `<button class="league-country-option${selected ? " is-selected" : ""}${unavailable ? " is-unavailable" : ""}" type="button" data-league-country="${country.code}"${unavailable ? " disabled" : ""} aria-pressed="${selected}">
+        <span class="league-country-flag" aria-hidden="true">${typeof flagSVG === "function" ? flagSVG(country.code, 25) : ""}</span>
+        <span class="league-country-name">${country.name}</span>
+        ${unavailable ? '<span class="league-country-status">Próximamente</span>' : ""}
+      </button>`;
+    }).join("");
+  }
+
+  function openLeagueCountryModal() {
+    if (!currentGameData || !leagueCountryModal) return;
+    leagueCountryReturnFocus = document.activeElement;
+    renderLeagueCountryList();
+    gameScreen.inert = true;
+    leagueCountryModal.classList.add("is-visible");
+    leagueCountryModal.setAttribute("aria-hidden", "false");
+    if (leagueCountryButton) leagueCountryButton.setAttribute("aria-expanded", "true");
+    setTimeout(() => {
+      if (leagueCountryClose) leagueCountryClose.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function closeLeagueCountryModal(restoreFocus = true) {
+    if (!leagueCountryModal) return;
+    leagueCountryModal.classList.remove("is-visible");
+    leagueCountryModal.setAttribute("aria-hidden", "true");
+    if (gameScreen.classList.contains("is-open")) gameScreen.inert = false;
+    if (leagueCountryButton) leagueCountryButton.setAttribute("aria-expanded", "false");
+    const target = leagueCountryReturnFocus;
+    leagueCountryReturnFocus = null;
+    if (restoreFocus && target && target.isConnected && target.getClientRects().length) {
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  function selectLeagueCountry(countryCode) {
+    const country = leagueCountryOptions.find((item) => item.code === countryCode);
+    if (!country || !country.available) return;
+    leagueCountryCode = country.code;
+    leagueTab = "standings";
+    leagueTeamFilter = "";
+    const search = document.getElementById("leagueSearch");
+    const searchInput = document.getElementById("leagueSearchInput");
+    const searchToggle = document.getElementById("leagueSearchToggle");
+    if (search) search.hidden = true;
+    if (searchInput) searchInput.value = "";
+    if (searchToggle) searchToggle.setAttribute("aria-expanded", "false");
+    closeLeagueCountryModal(false);
+    if (currentGameData) renderLeagueScreen(currentGameData);
+    const scroll = gameScreen.querySelector(".game-scroll");
+    if (scroll) scroll.scrollTop = 0;
+    if (leagueCountryButton) leagueCountryButton.focus({ preventScroll: true });
+  }
+
+  function leagueRankingListFor(mode) {
+    if (!currentLeagueContext) return [];
+    return mode === "assisters"
+      ? currentLeagueContext.leaders.assisterRanking
+      : currentLeagueContext.leaders.scorerRanking;
+  }
+
+  function renderLeagueRankingModal() {
+    if (!currentLeagueContext || !leagueRankModal) return;
+    const isAssists = leagueRankingMode === "assisters";
+    const ranking = leagueRankingListFor(leagueRankingMode);
+    if (leagueRankTitle) leagueRankTitle.textContent = isAssists ? "Máximo asistente" : "Máximo goleador";
+    if (leagueRankCards) {
+      leagueRankCards.innerHTML = leagueLeadersMarkup(currentLeagueContext.leaders, leagueRankingMode);
+    }
+    if (!leagueRankList) return;
+    const rows = ranking.slice(1);
+    if (!rows.length) {
+      leagueRankList.innerHTML = '<div class="league-empty">No hay más jugadores en esta clasificación.</div>';
+      return;
+    }
+    const valueKey = isAssists ? "assists" : "goals";
+    const icon = isAssists ? bootIcon : ballIcon;
+    leagueRankList.innerHTML = `<div class="league-rank-list">${rows.map((player, index) => {
+      const rank = index + 2;
+      const flag = player.country && typeof flagSVG === "function" ? flagSVG(player.country, 18) : "";
+      return `<div class="league-rank-row">
+        <span class="league-rank-number">${rank}</span>
+        <span class="league-rank-avatar"><span class="lineup-avatar">${playerAvatarMarkup(player, player.portraitIndex)}</span></span>
+        <span class="league-rank-flag" aria-hidden="true">${flag}</span>
+        <span class="league-rank-copy">
+          <strong>${player.name}</strong>
+          <small>${player.teamShortName}</small>
+        </span>
+        <span class="league-rank-team-crest" aria-hidden="true">${player.teamCrest}</span>
+        <span class="league-rank-value">${player[valueKey]}${icon}</span>
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function setLeagueRankingMode(mode) {
+    leagueRankingMode = mode === "assisters" ? "assisters" : "scorers";
+    renderLeagueRankingModal();
+    if (leagueRankScroll) leagueRankScroll.scrollTop = 0;
+  }
+
+  function openLeagueRankingModal(mode) {
+    if (!currentLeagueContext || !leagueRankModal) return;
+    leagueRankingMode = mode === "assisters" ? "assisters" : "scorers";
+    leagueRankReturnFocus = document.activeElement;
+    renderLeagueRankingModal();
+    if (leagueRankScroll) leagueRankScroll.scrollTop = 0;
+    gameScreen.inert = true;
+    leagueRankModal.classList.add("is-visible");
+    leagueRankModal.setAttribute("aria-hidden", "false");
+    setTimeout(() => {
+      if (leagueRankClose) leagueRankClose.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function closeLeagueRankingModal(restoreFocus = true) {
+    if (!leagueRankModal) return;
+    leagueRankModal.classList.remove("is-visible");
+    leagueRankModal.setAttribute("aria-hidden", "true");
+    if (gameScreen.classList.contains("is-open")) gameScreen.inert = false;
+    const target = leagueRankReturnFocus;
+    leagueRankReturnFocus = null;
+    if (restoreFocus && target && target.isConnected && target.getClientRects().length) {
+      target.focus({ preventScroll: true });
+    }
   }
 
   function showGameSection(section, options = {}) {
@@ -4813,6 +5037,9 @@
     currentGameSection = "Inicio";
     leagueTab = "standings";
     leagueTeamFilter = "";
+    leagueCountryCode = "";
+    leagueRankingMode = "scorers";
+    currentLeagueContext = null;
     const leagueSearchBox = document.getElementById("leagueSearch");
     const leagueSearchField = document.getElementById("leagueSearchInput");
     const leagueSearchButton = document.getElementById("leagueSearchToggle");
@@ -4838,6 +5065,8 @@
   function closeGameScreen() {
     if (lineupScreen.classList.contains("is-open")) closeLineupScreen(false);
     if (gameMenuModal.classList.contains("is-visible")) closeGameMenuModal(false);
+    if (leagueCountryModal && leagueCountryModal.classList.contains("is-visible")) closeLeagueCountryModal(false);
+    if (leagueRankModal && leagueRankModal.classList.contains("is-visible")) closeLeagueRankingModal(false);
     gameScreen.classList.remove("is-open");
     gameScreen.setAttribute("aria-hidden", "true");
     gameScreen.inert = false;
@@ -5757,6 +5986,16 @@
       event.stopImmediatePropagation();
       return;
     }
+    if (leagueCountryModal && leagueCountryModal.classList.contains("is-visible")) {
+      closeLeagueCountryModal();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (leagueRankModal && leagueRankModal.classList.contains("is-visible")) {
+      closeLeagueRankingModal();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (matchModal && matchModal.classList.contains("is-visible")) {
       closeMatchModal();
       event.stopImmediatePropagation();
@@ -5963,6 +6202,54 @@
         leagueSearchInput.focus({ preventScroll: true });
       }
       if (currentGameData) renderLeagueScreen(currentGameData);
+    });
+  }
+
+  if (leagueCountryButton) {
+    leagueCountryButton.addEventListener("click", openLeagueCountryModal);
+  }
+  if (leagueCountryClose) {
+    leagueCountryClose.addEventListener("click", () => closeLeagueCountryModal());
+  }
+  if (leagueCountryBackdrop) {
+    leagueCountryBackdrop.addEventListener("click", () => closeLeagueCountryModal());
+  }
+  if (leagueCountryList) {
+    leagueCountryList.addEventListener("click", (event) => {
+      const option = event.target.closest ? event.target.closest("[data-league-country]") : null;
+      if (!option || option.disabled) return;
+      selectLeagueCountry(option.dataset.leagueCountry);
+    });
+  }
+  if (leagueRankClose) {
+    leagueRankClose.addEventListener("click", () => closeLeagueRankingModal());
+  }
+  if (leagueRankBackdrop) {
+    leagueRankBackdrop.addEventListener("click", () => closeLeagueRankingModal());
+  }
+  if (leagueRankCards) {
+    leagueRankCards.addEventListener("click", (event) => {
+      const option = event.target.closest ? event.target.closest("[data-league-leader]") : null;
+      if (!option) return;
+      setLeagueRankingMode(option.dataset.leagueLeader);
+    });
+  }
+  const leagueBodyEl = document.getElementById("leagueBody");
+  if (leagueBodyEl) {
+    leagueBodyEl.addEventListener("click", (event) => {
+      const option = event.target.closest ? event.target.closest("[data-league-leader]") : null;
+      if (!option) return;
+      openLeagueRankingModal(option.dataset.leagueLeader);
+    });
+  }
+  const leagueCompetitionsEl = document.getElementById("leagueCompetitions");
+  if (leagueCompetitionsEl) {
+    leagueCompetitionsEl.addEventListener("click", (event) => {
+      const card = event.target.closest ? event.target.closest("[data-league-competition]") : null;
+      if (!card) return;
+      const competitionName = card.dataset.leagueCompetition;
+      if (card.classList.contains("is-active")) return;
+      showToast(`${competitionName} · próximamente`);
     });
   }
 

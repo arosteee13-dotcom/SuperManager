@@ -708,10 +708,11 @@
               <button class="league-top-btn" id="leagueMenu" type="button" aria-label="Opciones de partida">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
-              <div class="league-top-title">
+              <button class="league-top-title" id="leagueCountryButton" type="button" aria-haspopup="dialog" aria-controls="leagueCountryModal" aria-expanded="false">
                 <span class="league-top-flag" id="leagueTopFlag" aria-hidden="true"></span>
-                <strong id="leagueTopName">España · LaLiga</strong>
-              </div>
+                <strong id="leagueTopName">España</strong>
+                <svg class="league-top-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+              </button>
               <div class="league-top-actions">
                 <button class="league-top-btn" id="leagueSearchToggle" type="button" aria-label="Buscar equipo" aria-expanded="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.2 16.2 4.3 4.3" /></svg>
@@ -735,6 +736,8 @@
               <button class="league-tab" type="button" role="tab" aria-selected="false" aria-controls="leagueBody" data-league-tab="fixtures">Jornadas</button>
               <button class="league-tab" type="button" role="tab" aria-selected="false" aria-controls="leagueBody" data-league-tab="stats">Estadísticas</button>
             </div>
+
+            <div class="league-competitions" id="leagueCompetitions" aria-label="Competiciones del país"></div>
 
             <div class="league-body" id="leagueBody"></div>
           </section>
@@ -1028,6 +1031,37 @@
             <button class="match-control" id="matchPause" type="button">Pausar</button>
             <button class="match-control match-control-primary" id="matchSkip" type="button">Saltar al final</button>
           </footer>
+        </div>
+      </div>
+
+      <div class="modal player-modal league-picker-modal" id="leagueCountryModal" aria-hidden="true">
+        <div class="modal-backdrop" id="leagueCountryBackdrop"></div>
+        <div class="player-sheet league-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="leagueCountryTitle">
+          <header class="player-head league-picker-head">
+            <button class="player-head-btn" id="leagueCountryClose" type="button" aria-label="Cerrar selector de país">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <h2 id="leagueCountryTitle">País</h2>
+          </header>
+          <div class="league-picker-scroll">
+            <div class="league-country-grid" id="leagueCountryList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal player-modal league-rank-modal" id="leagueRankModal" aria-hidden="true">
+        <div class="modal-backdrop" id="leagueRankBackdrop"></div>
+        <div class="player-sheet league-rank-sheet" role="dialog" aria-modal="true" aria-labelledby="leagueRankTitle">
+          <header class="player-head league-rank-head">
+            <button class="player-head-btn" id="leagueRankClose" type="button" aria-label="Cerrar clasificación">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <h2 id="leagueRankTitle">Máximo goleador</h2>
+          </header>
+          <div class="league-rank-cards" id="leagueRankCards"></div>
+          <div class="league-rank-scroll" id="leagueRankScroll">
+            <div id="leagueRankList"></div>
+          </div>
         </div>
       </div>
 
