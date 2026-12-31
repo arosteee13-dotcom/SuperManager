@@ -693,7 +693,7 @@
               <div class="squad-view-toggle" id="squadViewToggle" role="group" aria-label="Vista de plantilla">
                 <button class="squad-view-btn is-active" type="button" data-squad-view="squad" aria-pressed="true">Plantilla</button>
                 <button class="squad-view-btn" type="button" data-squad-view="loans" aria-pressed="false">Cedidos <span id="squadLoanCount">0</span></button>
-                <button class="squad-view-btn" type="button" data-squad-view="absences" aria-pressed="false">✚ Bajas</button>
+                <button class="squad-view-btn" type="button" data-squad-view="absences" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg> Bajas</button>
               </div>
             </div>
             <div class="squad-columns" id="squadColumns">
@@ -1015,7 +1015,7 @@
               <div class="squad-view-toggle" id="teamPageToggle" role="group" aria-label="Vista de plantilla del club">
                 <button class="squad-view-btn is-active" type="button" data-team-view="squad" aria-pressed="true">Plantilla</button>
                 <button class="squad-view-btn" type="button" data-team-view="loans" aria-pressed="false">Cedidos <span id="teamPageLoanCount">0</span></button>
-                <button class="squad-view-btn" type="button" data-team-view="absences" aria-pressed="false">✚ Bajas</button>
+                <button class="squad-view-btn" type="button" data-team-view="absences" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg> Bajas</button>
               </div>
             </div>
             <div class="squad-columns" id="teamPageColumns"></div>
@@ -1092,18 +1092,29 @@
         <div class="modal-backdrop" id="matchBackdrop"></div>
         <div class="player-sheet match-sheet" id="matchSheet" role="dialog" aria-modal="true" aria-labelledby="matchTitle">
           <header class="player-head match-head">
-            <button class="player-head-btn" id="matchClose" type="button" aria-label="Cerrar simulación" title="Cerrar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            <button class="player-head-btn" id="matchClose" type="button" aria-label="Volver" title="Volver">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
             </button>
             <h2 id="matchTitle">Partido en directo</h2>
             <span class="match-clock-badge" id="matchClock">0'</span>
           </header>
-          <section class="match-board" id="matchBoard" aria-label="Marcador"></section>
-          <div class="match-feed-wrap" id="matchFeedWrap">
-            <div class="match-feed" id="matchFeed"></div>
+          <div class="match-day" id="matchDay"></div>
+          <div class="match-live" id="matchLive" hidden>
+            <div class="match-moment" id="matchGoal" role="status" hidden></div>
+            <section class="match-board" id="matchBoard" aria-label="Marcador"></section>
+            <div class="match-dominance" id="matchDominance" aria-label="Dominio"></div>
+            <div class="match-pitch">
+              <div id="matchDots" aria-hidden="true"></div>
+              <span class="match-ball" id="matchBall" aria-hidden="true"></span>
+            </div>
+            <div class="match-feed-wrap" id="matchFeedWrap">
+              <div class="match-feed" id="matchFeed"></div>
+            </div>
           </div>
           <footer class="match-footer">
             <button class="match-control" id="matchPause" type="button">Pausar</button>
+            <button class="match-control" id="matchSpeed" type="button" aria-label="Velocidad">x1</button>
+            <button class="match-control" id="matchSubs" type="button">Alineación</button>
             <button class="match-control match-control-primary" id="matchSkip" type="button">Saltar al final</button>
           </footer>
         </div>
