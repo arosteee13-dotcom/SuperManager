@@ -1045,6 +1045,11 @@
         if (current.loanedInFrom) player.loanedInFrom = current.loanedInFrom;
       });
     }
+    if (isSeasonStart(gameData)) {
+      [...(lineup.starters || []), ...lineup.bench, ...lineup.reservePlayers].forEach((player) => {
+        if (player) player.stamina = 100;
+      });
+    }
     lineup.reserves = lineup.reservePlayers.length;
     ensureSquadNumbers(lineup);
     return lineup;
