@@ -4403,9 +4403,9 @@ button:focus-visible, .cards:focus-visible {
   font-weight: 800;
   color: #2b332f;
 }
-.squad-power.is-high { background: #8bd6b0; }
-.squad-power.is-mid { background: #f2df9b; }
-.squad-power.is-low { background: #f0b5b7; }
+.squad-power.is-high { background: var(--green); color: #ffffff; }
+.squad-power.is-mid { background: #f0df9f; color: #6c5308; }
+.squad-power.is-low { background: #f0b5b7; color: #8a2c31; }
 
 .next-match-card {
   position: relative;
@@ -5156,9 +5156,9 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
   line-height: 1;
   box-shadow: 0 2px 5px rgba(20, 40, 30, 0.2);
 }
-.lineup-rating.is-high { background: #8bd6b0; }
-.lineup-rating.is-mid { background: #f2df9b; }
-.lineup-rating.is-low { background: #f0b5b7; }
+.lineup-rating.is-high { background: var(--green); color: #ffffff; }
+.lineup-rating.is-mid { background: #f0df9f; color: #6c5308; }
+.lineup-rating.is-low { background: #f0b5b7; color: #8a2c31; }
 .lineup-captain {
   position: absolute;
   right: -9px;
