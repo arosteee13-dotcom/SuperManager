@@ -4986,6 +4986,18 @@
     "FC La Unión Atlético", "CE Europa", "CF Prat", "UE Sant Andreu", "CD Laredo"
   ];
 
+  // La ronda previa de la Copa la disputan solo clubes de categorías territoriales.
+  const SPANISH_REGIONAL_CUP_CLUBS = new Set([
+    "CD Coria",
+    "CD Estepona",
+    "CD Laredo",
+    "CD Toledo",
+    "CE Europa",
+    "CF Villanovense",
+    "Lleida Esportiu",
+    "Utebo FC"
+  ]);
+
   function seasonStateKey(gameData) {
     return gameData.club || "local";
   }
@@ -5238,9 +5250,14 @@
       (Number(first.media) || 0) - (Number(second.media) || 0)
       || first.name.localeCompare(second.name, "es")
     ));
-    const previousRoundTeams = sortedLower.slice(0, 8).map((team) => team.name);
-    const firstRoundTeams = sortedLower.slice(8, 36).map((team) => team.name);
-    const secondRoundTeams = sortedLower.slice(36, 68).map((team) => team.name);
+    const previousRoundTeams = sortedLower
+      .filter((team) => SPANISH_REGIONAL_CUP_CLUBS.has(team.name))
+      .slice(0, 8)
+      .map((team) => team.name);
+    const regionalNames = new Set(previousRoundTeams);
+    const remainingLower = sortedLower.filter((team) => !regionalNames.has(team.name));
+    const firstRoundTeams = remainingLower.slice(0, 28).map((team) => team.name);
+    const secondRoundTeams = remainingLower.slice(28, 60).map((team) => team.name);
     const rounds = [
       { name: "Ronda previa", week: 7, entrants: previousRoundTeams, ties: null, done: false },
       { name: "Primera eliminatoria", week: 10, entrants: laLigaNonSuper.concat(firstRoundTeams), ties: null, done: false },
