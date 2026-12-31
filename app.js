@@ -8343,8 +8343,19 @@
     leagueBodyEl.addEventListener("click", (event) => {
       const roundButton = event.target.closest ? event.target.closest("[data-cup-round]") : null;
       if (roundButton) {
+        const scroller = roundButton.closest ? roundButton.closest(".league-cup-rounds") : null;
+        const previousScrollLeft = scroller ? scroller.scrollLeft : 0;
         leagueCupRound = Number(roundButton.dataset.cupRound);
         if (currentGameData) renderLeagueScreen(currentGameData);
+        const nextScroller = document.querySelector(".league-cup-rounds");
+        if (nextScroller) {
+          nextScroller.scrollLeft = previousScrollLeft;
+          if (previousScrollLeft) {
+            requestAnimationFrame(() => {
+              nextScroller.scrollLeft = previousScrollLeft;
+            });
+          }
+        }
         return;
       }
       const roundStep = event.target.closest ? event.target.closest("[data-league-round-step]") : null;
