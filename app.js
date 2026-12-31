@@ -1696,6 +1696,10 @@
 
   function buildSquadProfile(player, gameData) {
     const rating = Number(player.rating) || 50;
+    const sourcePotential = Number(player.potential);
+    const potential = Number.isFinite(sourcePotential) && sourcePotential > 0
+      ? Math.max(rating, Math.round(sourcePotential))
+      : rating;
     const position = normalizePositionCode(player.position || "MC");
     const seed = hashText(`${player.name}|${rating}`);
     const isLaLiga = gameData.league === "LaLiga EA Sports";
@@ -1770,6 +1774,7 @@
       foot,
       photo: player.photo || "",
       rating,
+      potential,
       stamina: Math.max(0, Math.min(100, Number.isFinite(Number(player.stamina)) ? Number(player.stamina) : 80)),
       power: rating,
       goals,
@@ -2310,10 +2315,14 @@
     const joinYear = 2026 - (3 + (seed % 4));
     const clubHistory = buildPlayerClubHistory(profile, gameData, seed);
     const visibleSeason = seasonStart ? emptySeason : season;
+    const defaultRole = playerRoleInSquad(profile, buildSquadEntries(gameData));
+    const currentRole = normalizePlayerRole(profile.role) || defaultRole;
     const worldRank = buildPlayerWorldRank(playerWorldRankingScore(profile, visibleSeason), seed);
     const worldRankBaseline = buildPlayerWorldRank(profile.rating, seed);
     return {
       ...profile,
+      defaultRole,
+      currentRole,
       worldRank,
       worldRankBaseline,
       worldRankGain: worldRankBaseline - worldRank,
@@ -2989,6 +2998,12 @@
     Crucial: "Jugador clave",
     Importante: "Titular"
   };
+  const PLAYER_ROLE_SLOTS = {
+    goalkeeper: 1,
+    defender: 4,
+    midfielder: 4,
+    forward: 3
+  };
   const PLAYER_ROLE_TONES = {
     "Jugador clave": "key",
     "Titular": "starter",
@@ -3069,8 +3084,33 @@
     return "No necesario";
   }
 
+  function playerRoleInSquad(player, squad) {
+    const pool = Array.isArray(squad) ? squad : [];
+    const group = player.positionGroup || positionGroupFromCode(player.position);
+    const slots = PLAYER_ROLE_SLOTS[group] || 4;
+    const others = pool.filter((item) => item && item.name !== player.name);
+    const groupOf = (item) => item.positionGroup || positionGroupFromCode(item.position);
+    const better = others.filter((item) => groupOf(item) === group && Number(item.rating) >= Number(player.rating)).length;
+    const overall = others.filter((item) => Number(item.rating) > Number(player.rating)).length;
+    const top = others.map((item) => Number(item.rating) || 0).sort((first, second) => second - first).slice(0, 11);
+    const topAverage = top.length ? top.reduce((total, value) => total + value, 0) / top.length : Number(player.rating) || 0;
+    const gap = topAverage - (Number(player.rating) || 0);
+    const age = Number(player.age) || 30;
+    const potential = Number(player.potential) || Number(player.rating) || 0;
+    if (better < slots) return overall < 3 ? "Jugador clave" : "Titular";
+    if (age <= 23 && potential >= (Number(player.rating) || 0) + 5) return "Joven promesa";
+    if (better < slots + 2) return "Rotación";
+    if (age >= 31 && better >= slots + 3) return "No necesario";
+    if (better < slots + 4 && gap <= 14) return "Suplente";
+    if (gap <= 22 && better < slots + 7) return "Reserva";
+    return "No necesario";
+  }
+
   function currentPlayerRole(detail) {
-    return normalizePlayerRole(detail && detail.role) || inferPlayerRole(detail);
+    return normalizePlayerRole(detail && detail.currentRole)
+      || normalizePlayerRole(detail && detail.role)
+      || normalizePlayerRole(detail && detail.defaultRole)
+      || inferPlayerRole(detail);
   }
 
   function playerRoleTone(role) {
