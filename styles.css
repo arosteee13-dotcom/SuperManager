@@ -4302,24 +4302,6 @@ button:focus-visible, .cards:focus-visible {
   font-size: 9px;
   font-weight: 650;
 }
-.league-standing-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 3px;
-  bottom: 3px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: transparent;
-}
-.league-standing-row.is-champions { background: #e9f6f1; }
-.league-standing-row.is-europa { background: #eeeaf7; }
-.league-standing-row.is-conference { background: #fbf1df; }
-.league-standing-row.is-relegation { background: #fbecec; }
-.league-standing-row.is-champions::before { background: #0c855c; }
-.league-standing-row.is-europa::before { background: #7c6cc4; }
-.league-standing-row.is-conference::before { background: #dfa13d; }
-.league-standing-row.is-relegation::before { background: #e5484d; }
 .league-standing-row.is-current { background: #d9f0e5; }
 .league-pos {
   color: #63716a;
@@ -4366,17 +4348,6 @@ button:focus-visible, .cards:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.league-you {
-  flex: none;
-  padding: 2px 4px;
-  border-radius: 999px;
-  background: #e3f4ea;
-  color: #087a55;
-  font-size: 6.4px;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
 }
 .league-form { display: flex; align-items: center; gap: 2px; min-height: 1px; }
 .league-form-dot {
