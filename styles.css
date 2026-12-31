@@ -7306,3 +7306,31 @@ button.game-notices-head { width: 100%; padding: 0; border: 0; background: none;
 .market-trait-list button[aria-pressed="true"], .market-country-list button[aria-pressed="true"] { background: #0c7a55; color: #fff; }
 .market-segment.is-grid { display: grid; grid-template-columns: repeat(5, 1fr); }
 .market-segment.is-grid button:first-child { grid-column: span 3; }
+.finance-lines li.wage-line { justify-content: flex-start; }
+.finance-lines li.wage-line .squad-pos-box { flex: none; width: 34px; }
+.finance-lines li.wage-line .wage-avatar { flex: none; display: block; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; }
+.finance-lines li.wage-line .wage-avatar img, .finance-lines li.wage-line .wage-avatar svg { width: 100%; height: 100%; object-fit: cover; }
+.finance-lines li.wage-line .wage-name { flex: 1; min-width: 0; gap: 2px; }
+.wage-name small { display: flex; align-items: center; gap: 4px; }
+
+.training-note { margin: 10px 0 0; color: #6d7873; font-size: 11.5px; line-height: 1.45; }
+.training-upgrade { width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 12px; background: var(--green); color: #fff; font: inherit; font-size: 13px; font-weight: 700; }
+.training-upgrade:disabled { background: #e3e9e6; color: #6d7873; }
+
+.squad-power-wrap { display: grid; justify-items: center; gap: 2px; }
+.rating-trend { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 800; line-height: 1; }
+.rating-trend.is-up { color: var(--green); }
+.rating-trend.is-down { color: #b3343b; }
+.player-hero-side .rating-trend { justify-self: center; align-self: center; }
+.retiring-note { color: #8a5a00; font-size: 10.5px; font-weight: 700; }
+.player-identity h3 { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.15; }
+.player-rating.grl-91, .squad-power.grl-91, .lineup-rating.grl-91 { background: #4ade80; color: #06240f; }
+.player-rating.grl-81, .squad-power.grl-81, .lineup-rating.grl-81 { background: #16a34a; color: #fff; }
+.player-rating.grl-71, .squad-power.grl-71, .lineup-rating.grl-71 { background: #65a30d; color: #fff; }
+.player-rating.grl-61, .squad-power.grl-61, .lineup-rating.grl-61 { background: #eab308; color: #2b2100; }
+.player-rating.grl-41, .squad-power.grl-41, .lineup-rating.grl-41 { background: #f97316; color: #2b1000; }
+.player-rating.grl-0, .squad-power.grl-0, .lineup-rating.grl-0 { background: #ef4444; color: #fff; }
+.player-scores { display: flex; align-items: flex-start; gap: 6px; }
+.player-score { display: grid; justify-items: center; gap: 3px; }
+.player-score > small { color: #8a948e; font-size: 9px; font-weight: 800; }
+.player-score .player-rating { width: 36px; height: 36px; font-size: 14px; }
