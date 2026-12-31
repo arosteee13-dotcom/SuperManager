@@ -1,1 +1,38 @@
 # SuperManager
+
+Prototipo de football manager en **HTML, CSS y JavaScript sin dependencias**.
+
+## Verlo
+
+```bash
+python3 -m http.server 5173
+# http://127.0.0.1:5173
+```
+
+## Incluye
+
+- Menú principal, nueva partida, Pogoń Siedlce como ejemplo y exportar/importar.
+- LaLiga 2026/27: 20 equipos y **529 jugadores activos** con dorsales, rasgos y cesiones reales.
+- Plantilla ordenable y ficha de jugador con estadísticas, contrato y palmarés.
+- Renovación de contrato con salario exacto, duración, roles y bonus.
+- **18 rasgos** (5 de portero y 13 de campo), con efectos en la simulación y menciones cuando influyen.
+- Alineación 4-3-3, auto-elección, selector de capitán y simulación minuto a minuto.
+- Autoguardado en `localStorage`.
+
+## Datos
+
+- Activos: 301 sin rasgos, 140 con uno, 88 con dos y 16 dorsales **S/D**. Cedidos fuera: 70 con dorsal del club de destino.
+
+## Archivos
+
+`index.html`, `styles.css`, `app.js`, `clubs.js`, `players.js`, `competitions.js`, `loans.js` y `banderas.js`.
+
+## Limitaciones
+
+- Mercado, Liga, Club, tienda, editor y nube son todavía de prototipo; el partido no actualiza calendario ni clasificación.
+- Pogoń y el resto de ligas usan datos de ejemplo. Las lesiones de partido no se guardan y no hay entrenamientos.
+- Avatares, escudos y logos se cargan directamente desde URLs externas; la app necesita conexión y depende de esos servidores.
+
+## Créditos
+
+Datos y fotos: `Mister/players-db.json`; escudos de clubes: cdn.resfu.com; logos de competiciones: Wikimedia; foto de Carvajal: AS; banderas: Head Manager; mapamundi: `@svg-maps/world` (CC BY 4.0).

@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f7f6" />
+  <title>SuperManager · Menú principal</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c855c'/%3E%3Cpath d='M20 22h24v6H20zm0 12h16v6H20zm0 12h10v6H20z' fill='white'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="phone">
+    <div class="screen" id="screen">
+      <!-- Textura de fondo (líneas, arcos y trama de puntos) -->
+      <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <pattern id="dotgrid" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+          </pattern>
+        </defs>
+        <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+          <path d="M58 0v920" />
+          <path d="M372 0v920" />
+          <path d="M0 290h430" />
+          <path d="M0 585h430" />
+          <circle cx="430" cy="470" r="300" />
+          <circle cx="20" cy="880" r="230" />
+          <path d="M0 690c70 0 120 32 152 92" />
+        </g>
+        <rect x="322" y="112" width="108" height="96" fill="url(#dotgrid)" opacity=".85" />
+        <rect x="-6" y="662" width="80" height="114" fill="url(#dotgrid)" opacity=".8" />
+      </svg>
+
+      <!-- Cabecera de perfil -->
+      <header class="profile">
+        <div class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <defs>
+              <clipPath id="avatarClip"><circle cx="24" cy="24" r="24" /></clipPath>
+            </defs>
+            <g clip-path="url(#avatarClip)">
+              <rect width="48" height="48" fill="#e7ecef" />
+              <path d="M6 48c0-11 8-16 18-16s18 5 18 16Z" fill="#243650" />
+              <path d="M18.5 33.5 24 43l5.5-9.5Z" fill="#fff" />
+              <path d="m23 37.5 2 0 1.4 8.5-2.4 2.2-2.4-2.2Z" fill="#3c5a80" />
+              <circle cx="24" cy="22" r="8.8" fill="#e7b78d" />
+              <path d="M15.2 21c0-6.6 3.8-10 8.8-10s8.8 3.4 8.8 10c-2-3.4-4.8-5-8.8-5s-6.8 1.6-8.8 5Z" fill="#2c2420" />
+              <path d="M18.2 27.2c1.6 2.9 3.6 4.2 5.8 4.2s4.2-1.3 5.8-4.2l-1.5 4.2c-1.1 1.9-2.4 2.8-4.3 2.8s-3.2-.9-4.3-2.8Z" fill="#d19a6b" opacity=".55" />
+            </g>
+          </svg>
+        </div>
+        <div class="identity">
+          <span class="name">Chris De Arostegui</span>
+          <span class="level">Nivel 14 · Mánager Élite</span>
+        </div>
+        <div class="profile-actions">
+          <span class="coins" title="Monedas">
+            <svg class="coin" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#f3bf3b" />
+              <circle cx="12" cy="12" r="7.6" fill="#f8d264" />
+              <path d="m12 7.2 1.35 2.85 3.1.45-2.25 2.2.54 3.1L12 14.35 9.26 15.8l.54-3.1-2.25-2.2 3.1-.45Z" fill="#e0a619" />
+            </svg>
+            <span id="coinCount">3,094</span>
+          </span>
+          <button class="icon-btn" type="button" aria-label="Idioma y región">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.2" />
+              <path d="M2.8 12h18.4" />
+              <path d="M12 2.8c2.7 3 4.1 6.1 4.1 9.2s-1.4 6.2-4.1 9.2c-2.7-3-4.1-6.1-4.1-9.2S9.3 5.8 12 2.8Z" />
+            </svg>
+          </button>
+          <button class="icon-btn" type="button" aria-label="Ajustes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.1" />
+              <path d="M19.2 13.6a7.7 7.7 0 0 0 0-3.2l1.7-1.3-1.8-3.1-2 .7a7.4 7.4 0 0 0-2.7-1.6L14 2.9h-4l-.4 2.2a7.4 7.4 0 0 0-2.7 1.6l-2-.7L3.1 9.1l1.7 1.3a7.7 7.7 0 0 0 0 3.2l-1.7 1.3 1.8 3.1 2-.7a7.4 7.4 0 0 0 2.7 1.6l.4 2.2h4l.4-2.2a7.4 7.4 0 0 0 2.7-1.6l2 .7 1.8-3.1Z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Recompensas -->
+        <section class="rewards-row" aria-label="Recompensas">
+          <article class="mini-card reward-card">
+            <div class="mini-card-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1" />
+                <path d="M12 8v13" />
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8Z" />
+                <path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8Z" />
+              </svg>
+              <span class="mini-card-title">Recompensa diaria</span>
+            </div>
+            <div class="reward-prize">
+              <svg class="reward-coin" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="#f3bf3b" />
+                <circle cx="12" cy="12" r="7.6" fill="#f8d264" />
+                <path d="m12 7.2 1.35 2.85 3.1.45-2.25 2.2.54 3.1L12 14.35 9.26 15.8l.54-3.1-2.25-2.2 3.1-.45Z" fill="#e0a619" />
+              </svg>
+              <strong>+10</strong>
+              <span>Monedas</span>
+            </div>
+            <button class="mini-card-btn" id="dailyBtn" type="button">Reclamar</button>
+          </article>
+
+          <article class="mini-card challenge-card">
+            <div class="mini-card-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 21h8" />
+                <path d="M12 17v4" />
+                <path d="M7 4h10v6a5 5 0 0 1-10 0V4Z" />
+                <path d="M7 6H4a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3" />
+                <path d="M17 6h3a1 1 0 0 1 1 1v2a3 3 0 0 1-3 3" />
+              </svg>
+              <span class="mini-card-title">Reto semanal</span>
+            </div>
+            <div class="challenge-main">
+              <div class="challenge-count">
+                <strong>2 / 3</strong>
+                <span>victorias</span>
+              </div>
+              <div class="challenge-reward">
+                <svg class="mini-coin" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" fill="#f3bf3b" />
+                  <circle cx="12" cy="12" r="7.6" fill="#f8d264" />
+                  <path d="m12 7.2 1.35 2.85 3.1.45-2.25 2.2.54 3.1L12 14.35 9.26 15.8l.54-3.1-2.25-2.2 3.1-.45Z" fill="#e0a619" />
+                </svg>
+                <strong>+50</strong>
+                <span>monedas</span>
+              </div>
+            </div>
+            <div class="challenge-progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="2" aria-label="Progreso del reto semanal">
+              <span></span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Carrusel de partidas guardadas -->
+        <section class="carousel" aria-label="Partidas guardadas y nueva partida">
+          <div class="cards" id="cards" tabindex="0" aria-label="Carrusel de partidas"></div>
+
+          <div class="pager">
+            <button class="pager-arrow" id="prevBtn" type="button" aria-label="Partida anterior">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <span class="pager-count"><span id="pageNow">1</span>/<span id="pageTotal">2</span></span>
+            <div class="pager-dots" id="pagerDots" aria-hidden="true"></div>
+            <button class="pager-arrow" id="nextBtn" type="button" aria-label="Partida siguiente">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Acciones rápidas -->
+        <div class="quick-actions">
+          <button class="quick-action" id="newGameQuick" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Nueva partida
+          </button>
+          <button class="quick-action" id="importQuick" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>
+            Importar
+          </button>
+        </div>
+      </main>
+
+      <!-- Navegación inferior -->
+      <nav class="bottom-nav" aria-label="Navegación principal">
+        <button class="nav-item is-active" type="button" data-screen="Jugar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" x2="10" y1="11" y2="11" />
+            <line x1="8" x2="8" y1="9" y2="13" />
+            <line x1="15" x2="15.01" y1="12" y2="12" />
+            <line x1="18" x2="18.01" y1="10" y2="10" />
+            <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5Z" />
+          </svg>
+          <span>Jugar</span>
+        </button>
+        <button class="nav-item" type="button" data-screen="Editor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="8" height="4" x="8" y="2" rx="1" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <path d="M12 11h4M12 16h4M8 11h.01M8 16h.01" />
+          </svg>
+          <span>Editor</span>
+        </button>
+        <button class="nav-item" type="button" data-screen="Tienda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          <span>Tienda</span>
+        </button>
+        <button class="nav-item" type="button" data-screen="Nube">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+          <span>Nube</span>
+        </button>
+      </nav>
+
+      <section class="subscreen" id="newGameScreen" aria-hidden="true" aria-labelledby="newGameTitle">
+        <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="dotgridSub" width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+            <path d="M58 0v920" />
+            <path d="M372 0v920" />
+            <path d="M0 290h430" />
+            <path d="M0 585h430" />
+            <circle cx="430" cy="470" r="300" />
+            <circle cx="20" cy="880" r="230" />
+            <path d="M0 690c70 0 120 32 152 92" />
+          </g>
+          <rect x="322" y="112" width="108" height="96" fill="url(#dotgridSub)" opacity=".85" />
+          <rect x="-6" y="662" width="80" height="114" fill="url(#dotgridSub)" opacity=".8" />
+        </svg>
+
+        <header class="sub-header">
+          <button class="sub-back" id="newGameBackTop" type="button" aria-label="Volver al menú">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <div class="sub-header-text">
+            <h1 id="newGameTitle">Nueva partida</h1>
+            <p>Paso 1 de 4 · Base de datos</p>
+          </div>
+        </header>
+
+        <div class="sub-steps" aria-label="Paso 1 de 4">
+          <span class="is-active"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div class="sub-content">
+          <h2 class="sub-section-label">Ediciones oficiales</h2>
+
+          <button class="db-option is-selected" id="officialDb" type="button" aria-pressed="true">
+            <span class="db-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="8" ry="3" />
+                <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+                <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+              </svg>
+            </span>
+            <span class="db-info">
+              <strong>Temporada Actual 2026/27</strong>
+              <span class="db-badge">Recomendada</span>
+              <span class="db-desc">Base de datos oficial completa · 12.6 MB</span>
+            </span>
+            <span class="db-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7" /></svg>
+            </span>
+          </button>
+
+          <h2 class="sub-section-label sub-section-label-custom">Personalizado</h2>
+
+          <button class="custom-db" id="customDb" type="button">
+            <span class="custom-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <span class="custom-info">
+              <strong>Crear o importar base de datos</strong>
+              <span>Crea tu propia liga o importa archivos .csv / .db</span>
+            </span>
+          </button>
+        </div>
+
+        <footer class="sub-footer">
+          <button class="sub-btn sub-btn-back" id="newGameBack" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            Atrás
+          </button>
+          <button class="sub-btn sub-btn-continue" id="newGameContinue" type="button">
+            Continuar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
+        </footer>
+      </section>
+
+      <section class="subscreen" id="leagueScreen" aria-hidden="true" aria-labelledby="leagueTitle">
+        <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="dotgridLeague" width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+            <path d="M58 0v920" />
+            <path d="M372 0v920" />
+            <path d="M0 290h430" />
+            <path d="M0 585h430" />
+            <circle cx="430" cy="470" r="300" />
+            <circle cx="20" cy="880" r="230" />
+            <path d="M0 690c70 0 120 32 152 92" />
+          </g>
+          <rect x="322" y="112" width="108" height="96" fill="url(#dotgridLeague)" opacity=".85" />
+          <rect x="-6" y="662" width="80" height="114" fill="url(#dotgridLeague)" opacity=".8" />
+        </svg>
+
+        <header class="sub-header">
+          <button class="sub-back" id="leagueBackTop" type="button" aria-label="Volver al paso anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <div class="sub-header-text">
+            <h1 id="leagueTitle">Nueva partida</h1>
+            <p>Paso 2 de 4 · País y liga</p>
+          </div>
+        </header>
+
+        <div class="sub-steps" aria-label="Paso 2 de 4">
+          <span class="is-active"></span>
+          <span class="is-active"></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div class="sub-content">
+          <label class="search-box" for="countrySearch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.4-3.4" />
+            </svg>
+            <input id="countrySearch" type="search" placeholder="Buscar país o competición..." autocomplete="off" />
+          </label>
+
+          <div class="map-card">
+            <div class="map-wrap">
+              <img class="world-map" src="https://cdn.jsdelivr.net/npm/@svg-maps/world@1.0.1/world.svg" alt="Mapamundi de países y ligas disponibles" />
+              <div class="map-tooltip"><span class="flag-slot" id="mapTooltipFlag" aria-hidden="true"></span><span>España · 1 liga</span></div>
+            </div>
+          </div>
+
+          <section class="country-card" aria-label="País seleccionado">
+            <div class="country-head">
+              <div class="country-title">
+                <span class="country-flag" id="countryFlag" aria-hidden="true"></span>
+                <strong>España</strong>
+              </div>
+              <span class="country-count">1 Competición</span>
+            </div>
+
+            <div class="league-row">
+              <img class="league-logo" id="leagueLogo" alt="Logo de LaLiga" />
+              <div class="league-info">
+                <div class="competition-list" id="competitionList">
+                  <button class="competition-pill is-active" type="button" data-desc="LaLiga EA Sports · 20 equipos · 38 jornadas">1ª División</button>
+                </div>
+                <p class="competition-desc" id="competitionDesc">LaLiga EA Sports · 20 equipos · 38 jornadas</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="sub-footer">
+          <button class="sub-btn sub-btn-back" id="leagueBack" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            Atrás
+          </button>
+          <button class="sub-btn sub-btn-continue" id="leagueContinue" type="button">
+            Continuar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
+        </footer>
+      </section>
+
+      <section class="subscreen" id="clubScreen" aria-hidden="true" aria-labelledby="clubTitle">
+        <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="dotgridClub" width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+            <path d="M58 0v920" />
+            <path d="M372 0v920" />
+            <path d="M0 290h430" />
+            <path d="M0 585h430" />
+            <circle cx="430" cy="470" r="300" />
+            <circle cx="20" cy="880" r="230" />
+            <path d="M0 690c70 0 120 32 152 92" />
+          </g>
+          <rect x="322" y="112" width="108" height="96" fill="url(#dotgridClub)" opacity=".85" />
+          <rect x="-6" y="662" width="80" height="114" fill="url(#dotgridClub)" opacity=".8" />
+        </svg>
+
+        <header class="sub-header">
+          <button class="sub-back" id="clubBackTop" type="button" aria-label="Volver al paso anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <div class="sub-header-text">
+            <h1 id="clubTitle">Nueva partida</h1>
+            <p>Paso 3 de 4 · Club y perfil</p>
+          </div>
+        </header>
+
+        <div class="sub-steps" aria-label="Paso 3 de 4">
+          <span class="is-active"></span>
+          <span class="is-active"></span>
+          <span class="is-active"></span>
+          <span></span>
+        </div>
+
+        <div class="sub-content">
+          <section class="manager-card" aria-label="Perfil del mánager">
+            <span class="manager-avatar" aria-hidden="true">
+              <svg viewBox="0 0 48 48">
+                <defs>
+                  <clipPath id="avatarClipClub"><circle cx="24" cy="24" r="24" /></clipPath>
+                </defs>
+                <g clip-path="url(#avatarClipClub)">
+                  <rect width="48" height="48" fill="#e7ecef" />
+                  <path d="M6 48c0-11 8-16 18-16s18 5 18 16Z" fill="#243650" />
+                  <path d="M18.5 33.5 24 43l5.5-9.5Z" fill="#fff" />
+                  <path d="m23 37.5 2 0 1.4 8.5-2.4 2.2-2.4-2.2Z" fill="#3c5a80" />
+                  <circle cx="24" cy="22" r="8.8" fill="#e7b78d" />
+                  <path d="M15.2 21c0-6.6 3.8-10 8.8-10s8.8 3.4 8.8 10c-2-3.4-4.8-5-8.8-5s-6.8 1.6-8.8 5Z" fill="#2c2420" />
+                  <path d="M18.2 27.2c1.6 2.9 3.6 4.2 5.8 4.2s4.2-1.3 5.8-4.2l-1.5 4.2c-1.1 1.9-2.4 2.8-4.3 2.8s-3.2-.9-4.3-2.8Z" fill="#d19a6b" opacity=".55" />
+                </g>
+              </svg>
+            </span>
+            <span class="manager-info">
+              <span>Mánager</span>
+              <strong>Chris De Arostegui</strong>
+            </span>
+            <button class="manager-edit" id="managerEdit" type="button" aria-label="Editar perfil">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            </button>
+          </section>
+
+          <div class="search-box search-box-team">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.4-3.4" />
+            </svg>
+            <input id="teamSearch" type="search" placeholder="Buscar equipo..." aria-label="Buscar equipo" autocomplete="off" />
+            <button class="search-filter" id="teamFilter" type="button" aria-label="Filtros">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+                <circle cx="8" cy="6" r="2" />
+                <circle cx="16" cy="12" r="2" />
+                <circle cx="10" cy="18" r="2" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="competition-strip">
+            <img class="competition-strip-logo" id="competitionStripLogo" alt="LaLiga" />
+            <div class="competition-strip-info">
+              <strong>LaLiga EA Sports</strong>
+              <span><span class="flag-slot" id="clubCountryFlag" aria-hidden="true"></span> España · 20 equipos</span>
+            </div>
+          </div>
+
+          <button class="custom-db custom-club" id="customClub" type="button">
+            <span class="custom-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <span class="custom-info">
+              <strong>Crear club personalizado</strong>
+              <span>Crea tu equipo desde cero</span>
+            </span>
+          </button>
+
+          <div class="team-table-head">
+            <span>Equipo (20)</span>
+            <span aria-hidden="true"></span>
+            <span>Media</span>
+            <span>Coste</span>
+          </div>
+          <div class="team-list-wrap">
+            <div class="team-list" id="teamList"></div>
+            <p class="team-empty" id="teamEmpty" hidden>No se encontraron equipos.</p>
+          </div>
+        </div>
+
+        <footer class="sub-footer">
+          <button class="sub-btn sub-btn-back" id="clubBack" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            Atrás
+          </button>
+          <button class="sub-btn sub-btn-continue" id="clubContinue" type="button">
+            Continuar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
+        </footer>
+      </section>
+
+
+      <section class="subscreen" id="playableScreen" aria-hidden="true" aria-labelledby="playableTitle">
+        <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="dotgridPlayable" width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+            <path d="M58 0v920" />
+            <path d="M372 0v920" />
+            <path d="M0 290h430" />
+            <path d="M0 585h430" />
+            <circle cx="430" cy="470" r="300" />
+            <circle cx="20" cy="880" r="230" />
+            <path d="M0 690c70 0 120 32 152 92" />
+          </g>
+          <rect x="322" y="112" width="108" height="96" fill="url(#dotgridPlayable)" opacity=".85" />
+          <rect x="-6" y="662" width="80" height="114" fill="url(#dotgridPlayable)" opacity=".8" />
+        </svg>
+
+        <header class="sub-header">
+          <button class="sub-back" id="playableBackTop" type="button" aria-label="Volver al paso anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <div class="sub-header-text">
+            <h1 id="playableTitle">Nueva partida</h1>
+            <p>Paso 4 de 4 · Ligas jugables</p>
+          </div>
+        </header>
+
+        <div class="sub-steps" aria-label="Paso 4 de 4">
+          <span class="is-active"></span>
+          <span class="is-active"></span>
+          <span class="is-active"></span>
+          <span class="is-active"></span>
+        </div>
+
+        <div class="sub-content">
+          <section class="team-summary" aria-label="Equipo seleccionado">
+            <img class="team-summary-crest" id="teamSummaryCrest" alt="" width="40" height="40" />
+            <div class="team-summary-info">
+              <strong id="teamSummaryName">FC Barcelona</strong>
+              <span class="team-summary-meta">LaLiga EA Sports · <span class="team-summary-manager">Mánager: Chris De Arostegui</span></span>
+            </div>
+            <span class="team-summary-country"><span class="flag-slot" id="teamSummaryFlag" aria-hidden="true"></span>España</span>
+          </section>
+
+          <section class="sim-speed-card" aria-label="Fluidez del juego">
+            <div class="sim-speed-head">
+              <div class="sim-speed-copy">
+                <strong>Fluidez del juego:</strong>
+                <span id="simSummary">5 ligas activas · ~14.2 MB · Fluidez alta</span>
+              </div>
+              <span class="sim-speed-pill" id="simSpeed">RÁPIDA</span>
+            </div>
+            <div class="sim-bar" id="simBarTrack" role="progressbar" aria-label="Fluidez del juego" aria-valuemin="0" aria-valuemax="100" aria-valuenow="88">
+              <span id="simBarFill" style="width: 88%"></span>
+            </div>
+          </section>
+
+          <div class="leagues-head">
+            <span>LIGAS DISPONIBLES</span>
+            <button class="select-all-leagues" id="selectAllLeagues" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>
+              <span id="selectAllLeaguesLabel">Seleccionar todas</span>
+            </button>
+          </div>
+
+          <div class="leagues-list-wrap">
+            <div class="league-list" id="leagueList"></div>
+          </div>
+        </div>
+
+        <footer class="sub-footer">
+          <button class="sub-btn sub-btn-back" id="playableBack" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            Atrás
+          </button>
+          <button class="sub-btn sub-btn-continue" id="startCareer" type="button">
+            Comenzar carrera
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>
+          </button>
+        </footer>
+      </section>
+
+
+      <section class="game-screen" id="gameScreen" aria-hidden="true" aria-labelledby="gameClubName" tabindex="-1">
+        <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="dotgridGame" width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+            <path d="M58 0v920" />
+            <path d="M372 0v920" />
+            <path d="M0 290h430" />
+            <path d="M0 585h430" />
+            <circle cx="430" cy="470" r="300" />
+            <circle cx="20" cy="880" r="230" />
+            <path d="M0 690c70 0 120 32 152 92" />
+          </g>
+          <rect x="322" y="112" width="108" height="96" fill="url(#dotgridGame)" opacity=".85" />
+          <rect x="-6" y="662" width="80" height="114" fill="url(#dotgridGame)" opacity=".8" />
+        </svg>
+
+        <div class="game-scroll">
+          <header class="game-club-bar">
+            <div class="game-club">
+              <span class="game-club-crest" id="gameClubCrest" aria-hidden="true"></span>
+              <div class="game-club-info">
+                <h1 id="gameClubName">Pogoń Siedlce</h1>
+                <p id="gameClubMeta">15º · I Liga · Jornada 9</p>
+              </div>
+            </div>
+            <div class="game-club-actions">
+              <span class="game-date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18" /><path d="m9 15 2 2 4-4" /></svg>
+                <span id="gameDate">17 Oct 2026</span>
+              </span>
+              <button class="game-options" id="gameOptions" type="button" aria-label="Opciones de partida">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
+              </button>
+            </div>
+          </header>
+
+          <main class="game-content" id="gameContent">
+            <section class="next-match-card" aria-label="Próximo partido">
+              <span class="next-match-label">Próximo partido · <span id="gameMatchCompetition">I Liga</span></span>
+              <div class="match-teams">
+                <div class="match-team">
+                  <span class="match-team-crest" id="gameHomeCrest" aria-hidden="true"></span>
+                  <strong id="gameHomeName">Pogoń</strong>
+                  <div class="form-dots" id="gameHomeForm" aria-label="Últimos resultados del equipo local"></div>
+                </div>
+                <div class="match-center">
+                  <strong class="match-vs">VS</strong>
+                  <span class="match-meta">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9a8 8 0 0 1 16 0v11" /><path d="M4 20h16" /><path d="M9 20v-6h6v6" /></svg>
+                    <span id="gameMatchMeta">Local · 18:00</span>
+                  </span>
+                </div>
+                <div class="match-team">
+                  <span class="match-team-crest" id="gameAwayCrest" aria-hidden="true"></span>
+                  <strong id="gameAwayName">Chrobry Głogów</strong>
+                  <div class="form-dots" id="gameAwayForm" aria-label="Últimos resultados del equipo visitante"></div>
+                </div>
+              </div>
+              <div class="match-actions">
+                <button class="game-btn game-btn-secondary" id="gameLineup" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></svg>
+                  Alineación
+                </button>
+                <button class="game-btn game-btn-primary" id="gamePlay" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z" /></svg>
+                  Jugar partido
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+                </button>
+              </div>
+            </section>
+
+            <div class="game-stats">
+              <section class="game-stat-card" aria-label="Confianza de la directiva">
+                <div class="game-stat-head">
+                  <span>Confianza Directiva</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></svg>
+                </div>
+                <strong class="game-stat-value" id="gameTrust">84%</strong>
+                <div class="game-stat-bar" id="gameTrustTrack" role="progressbar" aria-label="Confianza de la directiva" aria-valuemin="0" aria-valuemax="100" aria-valuenow="84"><span id="gameTrustBar" style="width: 84%"></span></div>
+                <p class="game-stat-note">Objetivo: <span id="gameObjective">Permanencia</span></p>
+              </section>
+              <section class="game-stat-card" aria-label="Presupuesto del club">
+                <div class="game-stat-head">
+                  <span>Presupuesto</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4" /><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H5" /><path d="M16 13h2" /></svg>
+                </div>
+                <strong class="game-stat-value game-budget-value" id="gameBudget">€12,923,063</strong>
+                <p class="game-budget-note" id="gameBudgetNote">Salarios al día · €215K libres</p>
+              </section>
+            </div>
+
+            <section class="game-notices" aria-labelledby="gameNoticesTitle">
+              <header class="game-notices-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+                <h2 id="gameNoticesTitle">Avisos del club (<span id="gameNoticeCount">2</span>)</h2>
+              </header>
+              <div id="gameNoticeList"></div>
+            </section>
+          </main>
+
+          <section class="squad-content" id="squadContent" aria-label="Plantilla" hidden>
+            <div class="squad-title-row">
+              <h2><span id="squadCount">29</span> <span id="squadCountLabel">jugadores</span></h2>
+              <div class="squad-view-toggle" id="squadViewToggle" role="group" aria-label="Vista de plantilla">
+                <button class="squad-view-btn is-active" type="button" data-squad-view="squad" aria-pressed="true">Plantilla</button>
+                <button class="squad-view-btn" type="button" data-squad-view="loans" aria-pressed="false">Cedidos <span id="squadLoanCount">0</span></button>
+              </div>
+            </div>
+            <div class="squad-columns" id="squadColumns">
+              <button class="squad-sort" type="button" data-squad-sort="name">Jugador</button>
+              <button class="squad-sort" type="button" data-squad-sort="country">Nac.</button>
+              <button class="squad-sort is-active" type="button" data-squad-sort="position" data-direction="desc">Pos.</button>
+              <button class="squad-sort" type="button" data-squad-sort="salary">Salario</button>
+              <button class="squad-sort" type="button" data-squad-sort="age">Edad</button>
+              <button class="squad-sort" type="button" data-squad-sort="value">Valor</button>
+              <button class="squad-sort" type="button" data-squad-sort="rating">GRL</button>
+            </div>
+            <div class="squad-list" id="squadList"></div>
+          </section>
+        </div>
+
+        <nav class="game-nav" aria-label="Navegación de la partida">
+          <button class="game-nav-item is-active" type="button" data-game-nav="Inicio" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" /></svg>
+            <span>Inicio</span>
+          </button>
+          <button class="game-nav-item" type="button" data-game-nav="Plantilla">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            <span>Plantilla</span>
+          </button>
+          <button class="game-nav-item" type="button" data-game-nav="Mercado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4" /><path d="M3 8h18" /><path d="m17 20 4-4-4-4" /><path d="M21 16H3" /></svg>
+            <span>Mercado</span>
+          </button>
+          <button class="game-nav-item" type="button" data-game-nav="Liga">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4" /><path d="M7 4h10v5a5 5 0 0 1-10 0Z" /><path d="M7 6H4v2a3 3 0 0 0 3 3" /><path d="M17 6h3v2a3 3 0 0 1-3 3" /></svg>
+            <span>Liga</span>
+          </button>
+          <button class="game-nav-item" type="button" data-game-nav="Club">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z" /><path d="m12 8 1.2 2.4 2.8.4-2 2 .5 2.8L12 14.3 9.5 15.6 10 12.8 8 10.8l2.8-.4Z" /></svg>
+            <span>Club</span>
+          </button>
+        </nav>
+      </section>
+
+
+      <section class="lineup-screen" id="lineupScreen" aria-hidden="true" aria-labelledby="lineupTitle" tabindex="-1">
+        <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="dotgridLineup" width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#c7cfca" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="#dfe5e1" stroke-width="1.2">
+            <path d="M58 0v920" />
+            <path d="M372 0v920" />
+            <path d="M0 290h430" />
+            <path d="M0 585h430" />
+            <circle cx="430" cy="470" r="300" />
+            <circle cx="20" cy="880" r="230" />
+            <path d="M0 690c70 0 120 32 152 92" />
+          </g>
+          <rect x="322" y="112" width="108" height="96" fill="url(#dotgridLineup)" opacity=".85" />
+          <rect x="-6" y="662" width="80" height="114" fill="url(#dotgridLineup)" opacity=".8" />
+        </svg>
+
+        <div class="lineup-top">
+          <div class="lineup-head">
+            <button class="lineup-back" id="lineupBack" type="button" aria-label="Volver al menú de la partida">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <div class="lineup-head-copy">
+              <h1 id="lineupTitle">Alineación y Táctica</h1>
+              <p><span class="lineup-head-crest" id="lineupClubCrest" aria-hidden="true"></span><span id="lineupClubMeta">Pogoń Siedlce · Media 56</span></p>
+            </div>
+            <button class="lineup-icon-btn" id="lineupSave" type="button" aria-label="Guardar alineación">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
+            </button>
+            <button class="lineup-auto" id="lineupAuto" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8Z" /><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z" /></svg>
+              Auto-elegir
+            </button>
+          </div>
+
+          <div class="lineup-chips">
+            <button class="lineup-chip" type="button" data-lineup-chip="Formación">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="2" /><circle cx="17" cy="7" r="2" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
+              <span id="lineupFormation">4-3-3</span>
+            </button>
+            <button class="lineup-chip" type="button" data-lineup-chip="Presión">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2" /><path d="m9 21 2-5-3-3 2-5 5 2 3 4" /><path d="m7 10-2 4 3 2" /></svg>
+              <span>Presión: <span id="lineupPressure">Alta</span></span>
+            </button>
+            <button class="lineup-chip" type="button" data-lineup-chip="Pase">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M4 17h13" /><path d="m14 4 3 3-3 3M14 14l3 3-3 3" /></svg>
+              <span>Pase: <span id="lineupPassing">Corto</span></span>
+            </button>
+            <button class="lineup-chip lineup-chip-cap" type="button" data-lineup-chip="Capitán">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M15.5 9.2a3.7 3.7 0 1 0 0 5.6" stroke-linecap="round" /></svg>
+              <span id="lineupCaptain">Lemahowic</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lineup-scroll">
+          <div class="lineup-pitch-wrap">
+            <div class="lineup-pitch">
+              <svg class="lineup-lines" viewBox="0 0 354 340" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="8" y="8" width="338" height="324" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <path d="M177 8v324" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <circle cx="177" cy="170" r="39" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <circle cx="177" cy="170" r="3" fill="rgba(255,255,255,.9)" />
+                <rect x="8" y="90" width="76" height="160" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <rect x="8" y="130" width="30" height="80" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <rect x="270" y="90" width="76" height="160" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <rect x="316" y="130" width="30" height="80" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+                <path d="M8 8q16 0 16 16M346 8q-16 0-16 16M8 332q16 0 16-16M346 332q-16 0-16-16" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" />
+              </svg>
+              <div class="lineup-pitch-players" id="lineupPitchPlayers"></div>
+            </div>
+          </div>
+
+          <section class="lineup-bench">
+            <div class="lineup-bench-head">
+              <strong>Suplentes (<span id="lineupBenchCount">9</span>)</strong>
+            </div>
+            <div class="lineup-bench-grid" id="lineupBenchRow"></div>
+          </section>
+
+          <section class="lineup-reserves-section">
+            <div class="lineup-bench-head">
+              <strong>Reservas (<span id="lineupReservesCount">11</span>)</strong>
+            </div>
+            <div class="lineup-reserves-grid" id="lineupReservesList"></div>
+          </section>
+        </div>
+
+        <footer class="lineup-footer">
+          <button class="lineup-match-info" id="lineupMatchInfo" type="button" aria-label="Ver historial de enfrentamientos">
+            <div class="lineup-match-side">
+              <span class="lineup-match-rank" id="lineupHomeRank">15º</span>
+              <div class="lineup-match-team-row">
+                <span class="lineup-match-power" id="lineupHomePower">56</span>
+                <span class="lineup-match-crest" id="lineupHomeCrest" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="lineup-match-center">
+              <span class="lineup-match-stage" id="lineupMatchStage">Jornada 9</span>
+              <span class="lineup-match-competition" id="lineupCompetitionLogo" aria-hidden="true"></span>
+            </div>
+            <div class="lineup-match-side">
+              <span class="lineup-match-rank" id="lineupAwayRank">3º</span>
+              <div class="lineup-match-team-row">
+                <span class="lineup-match-crest" id="lineupAwayCrest" aria-hidden="true"></span>
+                <span class="lineup-match-power" id="lineupAwayPower">57</span>
+              </div>
+            </div>
+          </button>
+          <button class="lineup-play" id="lineupPlay" type="button">
+            Jugar partido
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
+        </footer>
+
+        <div class="captain-modal" id="captainModal" aria-hidden="true">
+          <div class="captain-backdrop" id="captainBackdrop"></div>
+          <div class="captain-sheet" role="dialog" aria-modal="true" aria-labelledby="captainSheetTitle">
+            <header class="player-head captain-head">
+              <button class="player-head-btn" id="captainClose" type="button" aria-label="Cerrar selección de capitán">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+              <h2 id="captainSheetTitle">Capitán</h2>
+              <span class="captain-head-spacer"></span>
+            </header>
+            <p class="captain-note">Elige el capitán entre los titulares.</p>
+            <div class="captain-list" id="captainList"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="modal" id="deleteModal" aria-hidden="true">
+        <div class="modal-backdrop" id="deleteBackdrop"></div>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteModalText">
+          <div class="modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+          </div>
+          <h3 id="deleteModalTitle">¿Borrar esta partida?</h3>
+          <p id="deleteModalText">Se eliminará el guardado de <strong id="deleteClubName"></strong>. Esta acción no se puede deshacer.</p>
+          <div class="modal-actions">
+            <button class="modal-btn modal-cancel" id="deleteCancel" type="button">Cancelar</button>
+            <button class="modal-btn modal-confirm" id="deleteConfirm" type="button">Borrar</button>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="modal" id="gameMenuModal" aria-hidden="true">
+        <div class="modal-backdrop" id="gameMenuBackdrop"></div>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle">
+          <div class="modal-icon modal-icon-game" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
+          </div>
+          <h3 id="gameMenuTitle">Menú de partida</h3>
+          <p>¿Quieres volver al menú principal? La partida seguirá disponible en la tarjeta de guardado.</p>
+          <div class="modal-actions">
+            <button class="modal-btn modal-cancel" id="gameMenuStay" type="button">Seguir</button>
+            <button class="modal-btn modal-primary" id="gameMenuExit" type="button">Menú principal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal h2h-modal" id="h2hModal" aria-hidden="true">
+        <div class="modal-backdrop" id="h2hBackdrop"></div>
+        <div class="h2h-sheet" role="dialog" aria-modal="true" aria-labelledby="h2hTitle">
+          <span class="h2h-handle" aria-hidden="true"></span>
+          <header class="h2h-head">
+            <div class="h2h-head-copy">
+              <span class="h2h-kicker">Enfrentamientos</span>
+              <h3 id="h2hTitle">Pogoń Siedlce vs Chrobry Głogów</h3>
+            </div>
+            <button class="h2h-close" id="h2hClose" type="button" aria-label="Cerrar historial">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+          <div class="h2h-fixed">
+            <section class="h2h-summary" id="h2hSummary" aria-label="Resumen de enfrentamientos"></section>
+            <div class="h2h-history-head">
+              <h4 id="h2hHistoryTitle">Todos los enfrentamientos</h4>
+              <span id="h2hTotal">5</span>
+            </div>
+          </div>
+          <div class="h2h-list-wrap" id="h2hListWrap" role="region" aria-labelledby="h2hHistoryTitle">
+            <div class="h2h-list" id="h2hList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal player-modal" id="playerModal" aria-hidden="true">
+        <div class="modal-backdrop" id="playerBackdrop"></div>
+        <div class="player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-labelledby="playerSheetTitle">
+          <header class="player-head">
+            <button class="player-head-btn" id="playerBack" type="button" aria-label="Cerrar ficha del jugador" title="Cerrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <h2 id="playerSheetTitle">Ficha de jugador</h2>
+            <button class="player-head-btn player-preselect" id="playerPreselect" type="button" aria-label="Añadir a la preselección del mercado" aria-pressed="false" title="Añadir a la preselección del mercado">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9Z" /></svg>
+            </button>
+          </header>
+          <div class="player-scroll" id="playerScroll">
+            <div class="player-content" id="playerContent"></div>
+          </div>
+          <footer class="player-actions" id="playerActions"></footer>
+        </div>
+        <div class="player-sheet contract-sheet" id="contractSheet" role="dialog" aria-modal="true" aria-labelledby="contractTitle" hidden>
+          <header class="player-head contract-head">
+            <button class="player-head-btn" id="contractBack" type="button" aria-label="Volver a la ficha del jugador">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <h2 id="contractTitle">Renovar contrato</h2>
+            <span class="contract-budget" id="contractBudget"></span>
+          </header>
+          <div class="contract-scroll" id="contractScroll">
+            <div id="contractContent"></div>
+          </div>
+          <footer class="contract-footer" id="contractFooter"></footer>
+        </div>
+        <div class="bonus-backdrop" id="bonusBackdrop" hidden></div>
+        <div class="player-sheet bonus-sheet" id="bonusSheet" role="dialog" aria-modal="true" aria-labelledby="bonusTitle" hidden>
+          <header class="player-head bonus-head">
+            <button class="player-head-btn" id="bonusClose" type="button" aria-label="Cerrar bonus">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <h2 id="bonusTitle">Bonus</h2>
+            <span class="bonus-mode-tag" id="bonusModeTag">Nuevo</span>
+          </header>
+          <div class="bonus-scroll" id="bonusScroll">
+            <div class="bonus-content" id="bonusContent"></div>
+          </div>
+          <footer class="bonus-footer">
+            <button class="contract-submit bonus-accept" id="bonusAccept" type="button">Aceptar</button>
+          </footer>
+        </div>
+      </div>
+
+      <div class="modal player-modal match-modal" id="matchModal" aria-hidden="true">
+        <div class="modal-backdrop" id="matchBackdrop"></div>
+        <div class="player-sheet match-sheet" id="matchSheet" role="dialog" aria-modal="true" aria-labelledby="matchTitle">
+          <header class="player-head match-head">
+            <button class="player-head-btn" id="matchClose" type="button" aria-label="Cerrar simulación" title="Cerrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <h2 id="matchTitle">Partido en directo</h2>
+            <span class="match-clock-badge" id="matchClock">0'</span>
+          </header>
+          <section class="match-board" id="matchBoard" aria-label="Marcador"></section>
+          <div class="match-feed-wrap" id="matchFeedWrap">
+            <div class="match-feed" id="matchFeed"></div>
+          </div>
+          <footer class="match-footer">
+            <button class="match-control" id="matchPause" type="button">Pausar</button>
+            <button class="match-control match-control-primary" id="matchSkip" type="button">Saltar al final</button>
+          </footer>
+        </div>
+      </div>
+
+      <div class="trait-tooltip" id="traitTooltip" role="tooltip" aria-hidden="true">
+        <strong id="traitTooltipName"></strong>
+        <span id="traitTooltipDesc"></span>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="banderas.js"></script>
+  <script src="clubs.js"></script>
+  <script src="players.js"></script>
+  <script src="competitions.js"></script>
+  <script src="loans.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
