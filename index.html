@@ -606,6 +606,7 @@
               <div class="game-club-info">
                 <h1 id="gameClubName">Pogoń Siedlce</h1>
                 <p id="gameClubMeta">15º · I Liga · Jornada 9</p>
+                <p id="gameClubStadium"></p>
               </div>
             </div>
             <div class="game-club-actions">
@@ -617,6 +618,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
               </button>
             </div>
+            <dl class="club-card-stats" id="gameClubStats"></dl>
           </header>
 
           <main class="game-content" id="gameContent">
@@ -991,6 +993,25 @@
           </div>
           <div class="calendar-grid" id="calendarGrid"></div>
           <div class="calendar-detail" id="calendarDetail" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="modal player-modal calendar-modal" id="teamPageModal" aria-hidden="true">
+        <div class="modal-backdrop" id="teamPageBackdrop"></div>
+        <div class="player-sheet calendar-sheet" role="dialog" aria-modal="true" aria-label="Ficha de equipo">
+          <span class="calendar-handle" aria-hidden="true"></span>
+          <header class="calendar-head">
+            <div class="calendar-head-top">
+              <span class="calendar-kicker">Equipo</span>
+              <button class="calendar-close" id="teamPageClose" type="button" aria-label="Cerrar ficha de equipo" title="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+          </header>
+          <div class="team-page-scroll">
+            <div class="club-card" id="teamPageCard"></div>
+            <div class="squad-list" id="teamPageList"></div>
+          </div>
         </div>
       </div>
 

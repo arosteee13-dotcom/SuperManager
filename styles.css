@@ -2225,7 +2225,7 @@ button:focus-visible, .cards:focus-visible {
   height: clamp(60px, 8.8dvh, 76px);
   padding: 6px 4px 5px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 7px;
   background: transparent;
   color: #27332d;
   font: inherit;
@@ -2300,7 +2300,7 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   font-weight: 800;
   line-height: 1;
 }
-.calendar-day-competition { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; }
+.calendar-day-competition { position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; }
 .calendar-day-competition img,
 .calendar-day-competition svg { display: block; width: 100%; height: 100%; object-fit: contain; }
 .calendar-day.is-selected .calendar-day-venue,
@@ -2317,6 +2317,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 }
 .calendar-detail::-webkit-scrollbar { display: none; }
 .calendar-match-detail {
+  box-sizing: border-box;
+  min-height: var(--calendar-card-h, 178px);
   margin-top: 6px;
   padding: 18px 18px 16px;
   border-radius: 18px;
@@ -2324,6 +2326,10 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   color: #ffffff;
   box-shadow: 0 16px 26px -20px rgba(8, 74, 54, 0.85);
 }
+.calendar-detail-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1; min-height: 120px; font-size: 13px; }
+.calendar-detail-none svg { width: 34px; height: 34px; opacity: 0.85; }
+.calendar-day.is-selected .calendar-day-number,
+.calendar-day.is-selected .calendar-day-market { color: #ffffff; }
 .calendar-match-detail-top {
   display: flex;
   align-items: flex-start;
@@ -6973,3 +6979,25 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
     animation-iteration-count: 1 !important;
   }
 }
+
+.squad-salary small.is-ending { color: #d97706; font-weight: 800; }
+.squad-salary small.is-expiring { color: #c0392b; font-weight: 800; }
+
+.club-card { margin-bottom: 14px; padding: 14px; border: 1px solid #e3ebe6; border-radius: 18px; background: #ffffff; }
+.club-card-top { display: flex; align-items: center; gap: 12px; }
+.club-card-crest { flex: none; width: 54px; height: 54px; }
+.club-card-crest img, .club-card-crest svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.club-card-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.club-card-title strong { font-size: 18px; }
+.club-card-title small { color: #6f7b75; font-size: 12px; }
+.club-card-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 0; }
+.club-card-stats div { display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 11px; background: #eef7f1; }
+.club-card-stats dt { color: #6f7b75; font-size: 9.5px; }
+.club-card-stats dd { margin: 0; color: #087a55; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.team-page-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 18px; }
+.league-team[data-team-page] { cursor: pointer; }
+
+.game-club-bar { flex-wrap: wrap; }
+.game-club-info p:empty { display: none; }
+#gameClubStats { display: none; flex-basis: 100%; margin-top: 4px; }
+.game-screen.is-squad-section #gameClubStats { display: grid; }

@@ -4472,6 +4472,75 @@
     }, 320);
   }
 
+  function clubStatsMarkup(players) {
+    const average = (key) => players.length
+      ? Math.round(players.reduce((sum, player) => sum + Number(player[key] || 0), 0) / players.length)
+      : "-";
+    const total = (key) => players.length
+      ? `€${formatCompactValue(players.reduce((sum, player) => sum + Number(player[key] || 0), 0))}`
+      : "-";
+    const stats = [["Media", average("power")], ["Edad", average("age")], ["Valor", total("value")], ["Salarios/sem", total("salary")]];
+    return stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+  }
+
+  function buildClubHeaderMarkup(clubName, players, gameData) {
+    const meta = leagueMetaFor(gameData);
+    const teamEntries = leagueTeamsFor(gameData, meta);
+    const team = teamEntries.find((item) => item.name === clubName);
+    const season = ensureLeagueSeason(gameData);
+    const position = seasonTableRows(season, teamEntries).findIndex((row) => row.name === clubName) + 1;
+    const crest = clubName === gameData.club ? gameData.crestHtml || "" : team ? team.crestHtml : "";
+    const stadium = CLUB_STADIUMS[clubName];
+    return `
+      <div class="club-card-top">
+        <span class="club-card-crest" aria-hidden="true">${crest}</span>
+        <span class="club-card-title">
+          <strong>${clubName}</strong>
+          <small>${position ? `${position}º · ` : ""}${meta.id}</small>
+          ${stadium ? `<small>🏟 ${stadium}</small>` : ""}
+        </span>
+      </div>
+      <dl class="club-card-stats">${clubStatsMarkup(players)}</dl>`;
+  }
+
+  function openTeamPage(teamName) {
+    const modal = document.getElementById("teamPageModal");
+    if (!modal || !currentGameData) return;
+    const gameData = currentGameData;
+    const team = leagueTeamsFor(gameData, leagueMetaFor(gameData)).find((item) => item.name === teamName);
+    if (!team) return;
+    let players = [];
+    if (teamName === gameData.club) {
+      players = buildSquadEntries(gameData);
+    } else {
+      const squad = team.dbKey ? getLaLigaSquadByKey(team.dbKey) : [];
+      players = (squad || [])
+        .map((player) => buildSquadProfile(normalizeRealPlayer(player), { ...gameData, club: teamName }))
+        .sort(compareSquadEntries);
+    }
+    const today = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 7, 15));
+    document.getElementById("teamPageCard").innerHTML = buildClubHeaderMarkup(teamName, players, gameData);
+    document.getElementById("teamPageList").innerHTML = players.length
+      ? players.map((player, index) => buildSquadRowMarkup(player, index, today, false, false)).join("")
+      : '<div class="squad-empty">Plantilla no disponible para este club.</div>';
+    teamReturnFocus = document.activeElement;
+    gameScreen.inert = true;
+    modal.classList.add("is-visible");
+    modal.setAttribute("aria-hidden", "false");
+    setTimeout(() => document.getElementById("teamPageClose").focus({ preventScroll: true }), 30);
+  }
+
+  function closeTeamPage() {
+    const modal = document.getElementById("teamPageModal");
+    modal.classList.remove("is-visible");
+    modal.setAttribute("aria-hidden", "true");
+    if (gameScreen.classList.contains("is-open")) gameScreen.inert = false;
+    if (teamReturnFocus && teamReturnFocus.isConnected) teamReturnFocus.focus({ preventScroll: true });
+    teamReturnFocus = null;
+  }
+
+  let teamReturnFocus = null;
+
   function renderSquadScreen(gameData) {
     const loansView = squadListView === "loans";
     const entries = getCurrentSquadEntries(gameData);
@@ -4489,6 +4558,8 @@
       button.setAttribute("aria-pressed", active ? "true" : "false");
     });
     renderSquadSortHeaders();
+    const stats = document.getElementById("gameClubStats");
+    if (stats) stats.innerHTML = clubStatsMarkup(buildSquadEntries(gameData));
     if (!list) return;
     list.classList.toggle("is-loans-view", loansView);
     if (!entries.length) {
@@ -4497,8 +4568,20 @@
         : "No hay jugadores disponibles en la plantilla."}</div>`;
       return;
     }
+    const today = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 7, 15));
     list.innerHTML = entries
-      .map((player, index) => {
+      .map((player, index) => buildSquadRowMarkup(player, index, today, loansView, true))
+      .join("");
+  }
+
+  // Rojo: vence en 6 meses o menos. Naranja: en un año o menos.
+  function squadContractClass(contract, today) {
+    const [month, year] = String(contract || "").split("/").map(Number);
+    const months = (year - today.getUTCFullYear()) * 12 + month - 1 - today.getUTCMonth();
+    return !month || !year || months > 12 ? "" : months <= 6 ? "is-expiring" : "is-ending";
+  }
+
+  function buildSquadRowMarkup(player, index, today, loansView, clickable) {
         const ratingClass = lineupRatingClass(player.rating);
         const flag = typeof flagSVG === "function" ? flagSVG(player.country, 14) : "";
         const traitPills = getPlayerTraits(player.traits)
@@ -4510,7 +4593,7 @@
           : "";
         return `
           <div class="squad-row" data-squad-player-name="${player.name}">
-            <button class="squad-row-link" type="button" data-squad-player="${index}" aria-label="Ver ficha de ${player.name}${listingStatus ? `. ${listingStatus}` : ""}" title="Ver ficha de ${player.name}"></button>
+            ${clickable ? `<button class="squad-row-link" type="button" data-squad-player="${index}" aria-label="Ver ficha de ${player.name}${listingStatus ? `. ${listingStatus}` : ""}" title="Ver ficha de ${player.name}"></button>` : ""}
             <span class="squad-player">
               <span class="lineup-avatar-wrap squad-avatar-wrap">
                 <span class="lineup-avatar">${playerAvatarMarkup(player)}</span>
@@ -4538,13 +4621,11 @@
                 <small>${player.foot}</small>
               </span>
             </span>
-            <span class="squad-cell squad-salary" title="${player.salary.toLocaleString("es-ES")} €/sem"><strong>${formatCompactValue(player.salary)}</strong><small>${player.contract}</small></span>
+            <span class="squad-cell squad-salary" title="${player.salary.toLocaleString("es-ES")} €/sem"><strong>${formatCompactValue(player.salary)}</strong><small class="${squadContractClass(player.contract, today)}">${player.contract}</small></span>
             <span class="squad-cell squad-age">${player.age}</span>
             <span class="squad-cell squad-value" title="${player.value.toLocaleString("es-ES")} €" aria-label="${player.value.toLocaleString("es-ES")} euros">${formatCompactValue(player.value)}</span>
             <span class="squad-power ${ratingClass}">${player.power}</span>
           </div>`;
-      })
-      .join("");
   }
 
   const leagueCountryOptions = [
@@ -6386,7 +6467,7 @@
             <i class="league-pos-bar${zone ? " is-visible" : ""}"${zone ? ` style="background: ${zone.color}" title="${zone.label}"` : ""} aria-hidden="true"></i>
             <span>${position}</span>
           </span>
-          <span class="league-team">
+          <span class="league-team" role="button" tabindex="0" data-team-page="${row.name}" aria-label="Ver ficha de ${row.shortName}">
             <span class="league-crest" aria-hidden="true">${row.crestHtml}</span>
             <span class="league-team-copy">
               <span class="league-team-name-line">
@@ -6857,6 +6938,7 @@
     if (squad) squad.hidden = !isSquad;
     if (league) league.hidden = !isLeague;
     gameScreen.classList.toggle("is-league-section", isLeague);
+    gameScreen.classList.toggle("is-squad-section", isSquad);
     if (isSquad && currentGameData) renderSquadScreen(currentGameData);
     if (isLeague && currentGameData) renderLeagueScreen(currentGameData);
     document.querySelectorAll(".game-nav-item").forEach((item) => {
@@ -6901,6 +6983,7 @@
     setText("gameClubName", data.club);
     setText("gameClubMeta", `${data.standing} · ${data.league} · ${data.matchday}`);
     setText("gameDate", data.date);
+    setText("gameClubStadium", CLUB_STADIUMS[data.club] ? `🏟 ${CLUB_STADIUMS[data.club]}` : "");
     setHtml("gameHomeCrest", data.homeCrestHtml);
     setText("gameHomeName", data.homeName);
     setHtml("gameAwayCrest", data.awayCrestHtml);
@@ -7225,7 +7308,7 @@
       ].filter(Boolean).join(" ");
       if (!dayEvents.length) {
         const market = isTransferWindowDay(date);
-        markup += `<span class="${classes}${market ? " is-market" : ""}" ${market ? `role="img" aria-label="${dayNumber}, mercado abierto"` : `aria-hidden="true"`}><span class="calendar-day-number">${dayNumber}</span>${market ? `<span class="calendar-day-market" aria-hidden="true">⇄</span>` : ""}</span>`;
+        markup += `<button class="${classes}${market ? " is-market" : ""}" type="button" data-calendar-date="${dateKey}" aria-label="${calendarLongDate(date)}. Sin eventos${market ? ", mercado abierto" : ""}." aria-pressed="${isSelected ? "true" : "false"}"><span class="calendar-day-number">${dayNumber}</span>${market ? `<span class="calendar-day-market" aria-hidden="true">⇄</span>` : ""}</button>`;
         continue;
       }
       const match = dayEvents[0];
@@ -7273,14 +7356,20 @@
     }
     const events = calendarState.eventsByDate.get(calendarState.selectedDateKey) || [];
     if (!events.length) {
-      calendarDetail.innerHTML = '<div class="calendar-detail-empty">No hay partidos seleccionados.</div>';
+      calendarDetail.innerHTML = `<article class="calendar-match-detail">
+        <span class="calendar-detail-date">${formatCalendarDetailDate(new Date(calendarState.selectedDateKey))}</span>
+        <div class="calendar-detail-none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/></svg>
+          <strong>Sin eventos</strong>
+        </div>
+      </article>`;
       return;
     }
     calendarDetail.innerHTML = events.map(renderCalendarMatchDetail).join("");
   }
 
   function selectCalendarDate(dateKey) {
-    if (!calendarState || !calendarState.eventsByDate.has(dateKey)) return;
+    if (!calendarState) return;
     calendarState.selectedDateKey = dateKey;
     if (calendarGrid) {
       calendarGrid.querySelectorAll("[data-calendar-date]").forEach((button) => {
@@ -7297,13 +7386,6 @@
     const monthIndex = calendarMonthOrdinal(calendarState.monthDate) + delta;
     if (monthIndex < calendarState.minMonth || monthIndex > calendarState.maxMonth) return;
     calendarState.monthDate = new Date(Date.UTC(Math.floor(monthIndex / 12), monthIndex % 12, 1));
-    const selectedDate = calendarState.selectedDateKey
-      ? calendarDateFromKey(calendarState.selectedDateKey)
-      : null;
-    if (!selectedDate || calendarMonthOrdinal(selectedDate) !== monthIndex) {
-      const firstEvent = calendarState.events.find((event) => calendarMonthOrdinal(event.date) === monthIndex);
-      calendarState.selectedDateKey = firstEvent ? firstEvent.dateKey : null;
-    }
     renderCalendarMonth();
     renderCalendarDetail();
   }
@@ -8495,6 +8577,19 @@
   if (gameCalendarButton) gameCalendarButton.addEventListener("click", openCalendarModal);
   if (calendarClose) calendarClose.addEventListener("click", () => closeCalendarModal());
   if (calendarBackdrop) calendarBackdrop.addEventListener("click", () => closeCalendarModal());
+  document.getElementById("teamPageClose").addEventListener("click", closeTeamPage);
+  document.getElementById("teamPageBackdrop").addEventListener("click", closeTeamPage);
+  document.addEventListener("click", (event) => {
+    const target = event.target.closest ? event.target.closest("[data-team-page]") : null;
+    if (target) openTeamPage(target.dataset.teamPage);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && document.getElementById("teamPageModal").classList.contains("is-visible")) closeTeamPage();
+    else if ((event.key === "Enter" || event.key === " ") && event.target.dataset && event.target.dataset.teamPage) {
+      event.preventDefault();
+      openTeamPage(event.target.dataset.teamPage);
+    }
+  });
   if (calendarPrev) calendarPrev.addEventListener("click", () => changeCalendarMonth(-1));
   if (calendarNext) calendarNext.addEventListener("click", () => changeCalendarMonth(1));
   if (calendarGrid) {
