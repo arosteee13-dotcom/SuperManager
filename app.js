@@ -4370,6 +4370,10 @@
     return Math.min(totalRounds, Math.max(meta.baseRound, currentRound));
   }
 
+  function leagueZoneFor(position, meta) {
+    return meta.zones.find((zone) => position >= zone.from && position <= zone.to) || null;
+  }
+
   function leagueTeamsFor(gameData, meta) {
     if (meta.id === "LaLiga EA Sports") {
       return teams.map((team, index) => ({
@@ -5682,8 +5686,12 @@
     const markup = rows.length
       ? rows.map(({ row, position }) => {
         const isCurrent = gameData.leagueShowUser !== false && row.name === gameData.club;
+        const zone = leagueZoneFor(position, meta);
         return `<div class="league-standing-row${isCurrent ? " is-current" : ""}">
-          <span class="league-pos">${position}</span>
+          <span class="league-pos">
+            <i class="league-pos-dot${zone ? " is-visible" : ""}"${zone ? ` style="background: ${zone.color}" title="${zone.label}"` : ""} aria-hidden="true"></i>
+            <span>${position}</span>
+          </span>
           <span class="league-team">
             <span class="league-crest" aria-hidden="true">${row.crestHtml}</span>
             <span class="league-team-copy">

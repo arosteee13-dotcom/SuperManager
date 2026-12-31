@@ -4304,11 +4304,24 @@ button:focus-visible, .cards:focus-visible {
 }
 .league-standing-row.is-current { background: #d9f0e5; }
 .league-pos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   color: #63716a;
   font-size: 9px;
   font-weight: 750;
   text-align: center;
 }
+.league-pos-dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.league-pos-dot.is-visible { box-shadow: 0 0 0 1px rgba(20, 40, 30, 0.05); }
 .league-team {
   display: flex;
   align-items: center;
