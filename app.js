@@ -4970,50 +4970,42 @@
     { home: "FC Barcelona", away: "Atlético de Madrid", date: "2 Feb 2027" },
     { home: "Real Sociedad", away: "Real Madrid", date: "3 Feb 2027" }
   ];
-  // 86 clubes inferiores simulados: con los 20 de LaLiga completan los 106 equipos de la Copa.
+  // 86 clubes de categorías inferiores para completar los 106 participantes de la Copa.
+  const SPANISH_CUP_DIVISIONS = {
+    segunda: [
+      "Albacete", "Almería", "FC Andorra", "Burgos", "Cádiz", "Castellón", "AD Ceuta",
+      "Córdoba", "Eibar", "Eldense", "Girona", "Granada", "Las Palmas", "Leganés", "Mallorca",
+      "Real Oviedo", "CE Sabadell", "Sporting de Gijón", "Tenerife", "Real Valladolid"
+    ],
+    primeraFederacion: [
+      "Real Zaragoza", "SD Huesca", "CD Mirandés", "Cultural Leonesa", "SD Ponferradina",
+      "Zamora CF", "Pontevedra CF", "Barakaldo CF", "Unionistas de Salamanca", "CD Lugo",
+      "AD Mérida", "Arenas Club", "Racing de Ferrol", "Real Avilés Industrial", "CP Cacereño",
+      "CE Europa", "FC Cartagena", "Antequera CF", "Algeciras CF", "Hércules CF", "Real Murcia"
+    ],
+    segundaFederacion: [
+      "UD Logroñés", "UD Ourense", "CD Coria", "CD Extremadura", "Real Unión",
+      "Rayo Majadahonda", "UE Sant Andreu", "Real Jaén", "Águilas FC",
+      "Juventud de Torremolinos", "CD Teruel", "Numancia", "Coruxo", "Gimnástica Segoviana",
+      "Real Ávila", "Utebo", "Tudelano", "Amorebieta", "Atlético Baleares", "Poblense",
+      "Reus FC Reddis", "Alcoyano", "Deportiva Minera", "Xerez CD", "Atlético Paso", "Arosa SC",
+      "RSD Alcalá", "UB Conquense", "UD Castellonense", "UD Llanera", "CD Badajoz", "CD Don Benito"
+    ],
+    terceraFederacion: [
+      "CD Covadonga", "CD Cuarte", "CD Guijuelo", "CD Laredo", "CD Manacor",
+      "CD Pamplona", "CD Tarancón", "CD Varea", "CF Trival Valderas Alcorcón"
+    ],
+    copaFederacion: [
+      "CDA Navalcarnero", "RC Recreativo de Huelva", "Salamanca CF UDS", "Sestao River Club"
+    ]
+  };
   const SPANISH_LOWER_CLUB_NAMES = [
-    "AD Ceuta FC", "Almería", "Arosa SC", "Burgos CF", "CD Coria", "CD Estepona",
-    "Cádiz", "Córdoba CF", "Eibar", "Eldense", "FC Andorra", "Huesca", "Leganés",
-    "Mallorca", "Racing Ferrol", "Real Oviedo", "Real Valladolid", "SD Amorebieta",
-    "Real Zaragoza", "Sporting de Gijón", "UD Las Palmas", "Granada CF", "CD Tenerife",
-    "Real Murcia", "UD Ibiza", "CF Fuenlabrada", "Gimnàstic de Tarragona", "UE Cornellà",
-    "CF Intercity", "UD Logroñés", "Real Unión", "SD Ponferradina", "Cultural Leonesa",
-    "CD Numancia", "CE Sabadell", "Lleida Esportiu", "UE Olot", "Atlético Baleares",
-    "CD Alcoyano", "CF La Nucía", "Real Jaén", "Linares Deportivo", "Antequera CF",
-    "Recreativo de Huelva", "San Fernando CD", "CF Rayo Majadahonda", "UD Sanse",
-    "CF Talavera", "CD Guadalajara", "CD Toledo", "CF Villanovense", "Mérida AD",
-    "UP Langreo", "Marino de Luanco", "SD Compostela", "Coruxo FC", "CD Calahorra",
-    "UD Mutilvera", "SD Tarazona", "CD Ebro", "Utebo FC", "CD Brea", "CF Badalona",
-    "FC La Unión Atlético", "CE Europa", "CF Prat", "UE Sant Andreu", "CD Laredo",
-    "Pontevedra CF", "Real Avilés", "Real Ávila", "Arenas Club", "CD Teruel", "Cacereño",
-    "Caudal Deportivo", "UD Ourense", "Sámano", "Club Portugalete", "Reus FC Reddis",
-    "CD Roda", "RSD Alcalá", "Atlético Astorga", "UD Poblense", "Lorca Deportiva",
-    "CD Extremadura", "Náxara CD"
+    ...SPANISH_CUP_DIVISIONS.segunda,
+    ...SPANISH_CUP_DIVISIONS.primeraFederacion,
+    ...SPANISH_CUP_DIVISIONS.segundaFederacion,
+    ...SPANISH_CUP_DIVISIONS.terceraFederacion,
+    ...SPANISH_CUP_DIVISIONS.copaFederacion
   ];
-
-  // La ronda previa de la Copa la disputan solo clubes de categorías territoriales.
-  const SPANISH_REGIONAL_CUP_CLUBS = new Set([
-    "CD Coria",
-    "CD Estepona",
-    "CD Laredo",
-    "CD Toledo",
-    "CE Europa",
-    "CF Villanovense",
-    "Lleida Esportiu",
-    "Utebo FC",
-    "Caudal Deportivo",
-    "UD Ourense",
-    "Sámano",
-    "Club Portugalete",
-    "Reus FC Reddis",
-    "CD Roda",
-    "RSD Alcalá",
-    "Atlético Astorga",
-    "UD Poblense",
-    "Lorca Deportiva",
-    "CD Extremadura",
-    "Náxara CD"
-  ]);
 
   function seasonStateKey(gameData) {
     return gameData.club || "local";
@@ -5263,20 +5255,19 @@
     const laLigaNonSuper = teamEntries
       .filter((team) => !supercopaNames.has(team.name))
       .map((team) => team.name);
-    const sortedLower = lowerTeams.slice().sort((first, second) => (
-      (Number(first.media) || 0) - (Number(second.media) || 0)
-      || first.name.localeCompare(second.name, "es")
-    ));
-    // Reparto para 106 equipos: 20 regionales en la previa, 46 inferiores
-    // entran en la primera eliminatoria y 20 más en la segunda.
-    const previousRoundTeams = sortedLower
-      .filter((team) => SPANISH_REGIONAL_CUP_CLUBS.has(team.name))
-      .slice(0, 20)
-      .map((team) => team.name);
-    const regionalNames = new Set(previousRoundTeams);
-    const remainingLower = sortedLower.filter((team) => !regionalNames.has(team.name));
-    const firstRoundTeams = remainingLower.slice(0, 46).map((team) => team.name);
-    const secondRoundTeams = remainingLower.slice(46, 66).map((team) => team.name);
+    // 106 equipos: la previa la juegan 9 de Tercera y 11 de Segunda Federación;
+    // 21 de Primera Federación, 4 de Copa Federación y 21 de Segunda Federación
+    // entran en la primera; los 20 de Segunda esperan a la segunda.
+    const previousRoundTeams = [
+      ...SPANISH_CUP_DIVISIONS.terceraFederacion,
+      ...SPANISH_CUP_DIVISIONS.segundaFederacion.slice(0, 11)
+    ];
+    const firstRoundTeams = [
+      ...SPANISH_CUP_DIVISIONS.primeraFederacion,
+      ...SPANISH_CUP_DIVISIONS.copaFederacion,
+      ...SPANISH_CUP_DIVISIONS.segundaFederacion.slice(11)
+    ];
+    const secondRoundTeams = SPANISH_CUP_DIVISIONS.segunda.slice();
     const rounds = [
       { name: "Ronda previa", week: 7, entrants: previousRoundTeams, ties: null, done: false },
       { name: "Primera eliminatoria", week: 10, entrants: laLigaNonSuper.concat(firstRoundTeams), ties: null, done: false },
