@@ -7167,43 +7167,53 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .match-event.is-sub { border-left-color: var(--green); }
 .match-footer .match-control { padding-left: 4px; padding-right: 4px; font-size: 12px; }
 
-/* Animaciones de gol, penalti y tarjetas */
-.match-moment { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(circle at 50% 45%, rgba(16, 160, 109, 0.95), rgba(6, 45, 31, 0.96) 70%); animation: moment-fade 0.25s ease both; }
-.match-moment.is-against, .match-moment.is-red-card { background: radial-gradient(circle at 50% 45%, rgba(190, 52, 52, 0.95), rgba(60, 12, 14, 0.96) 70%); }
-.match-moment.is-card { background: radial-gradient(circle at 50% 45%, rgba(70, 78, 74, 0.95), rgba(18, 24, 21, 0.96) 70%); }
-.moment-intro, .moment-main { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px; }
-.match-moment strong { font-size: 62px; font-weight: 900; letter-spacing: -1px; animation: moment-slam 0.5s 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.match-moment strong.is-small { font-size: 34px; }
-.match-moment span { font-size: 19px; font-weight: 800; animation: moment-rise 0.4s 0.7s ease both; }
-.match-moment small { font-size: 14px; opacity: 0.85; animation: moment-rise 0.4s 0.9s ease both; }
-.match-moment em { font-style: normal; font-weight: 900; font-size: 24px; text-transform: uppercase; animation: moment-rise 0.3s ease both; }
-.moment-net { position: relative; width: 190px; height: 110px; border: 5px solid #fff; border-bottom: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 12px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 12px); animation: moment-shake 0.4s 0.55s ease; }
-.moment-net svg { position: absolute; left: 50%; top: 40%; width: 40px; height: 40px; margin-left: -20px; animation: moment-shot 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-.moment-card { width: 74px; height: 104px; border-radius: 10px; background: #f2c230; box-shadow: 0 18px 30px rgba(0,0,0,0.4); animation: moment-flip 0.7s 0.2s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-.is-red-card .moment-card { background: #e23b3b; border: 2px solid #fff; }
-.moment-spot { width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 16px rgba(255,255,255,0.2), 0 0 0 34px rgba(255,255,255,0.1); margin: 30px 0 26px; animation: moment-pulse 0.5s ease-in-out 3; }
+/* Animaciones del partido: ocupan exactamente el campo (medidas en % de su alto) */
+.match-moment { position: absolute; inset: 0; z-index: 6; container-type: size; overflow: hidden; color: #fff; text-align: center;
+  background: linear-gradient(rgba(6, 14, 10, 0.5), rgba(6, 14, 10, 0.86)), repeating-linear-gradient(115deg, transparent 0 34px, var(--club-accent, #fff) 34px 46px, transparent 46px 80px), var(--club-bg, #0c855c);
+  animation: moment-fade 0.25s ease both; }
+.moment-intro, .moment-main { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; padding: 2cqh 3cqw; }
+.moment-head { display: flex; align-items: center; justify-content: center; gap: 3cqw; min-height: 17cqh; }
+.match-moment strong { font-size: 17cqh; line-height: 1; font-weight: 900; text-transform: uppercase; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); animation: moment-slam 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.match-moment strong.is-small { font-size: 11cqh; }
+.moment-row { display: flex; align-items: flex-end; justify-content: center; gap: 6cqw; max-width: 100%; }
+.moment-player { display: flex; flex-direction: column; align-items: center; gap: 2cqh; min-width: 0; animation: moment-rise 0.4s 0.35s ease both; }
+.moment-player.is-assist { animation-delay: 0.8s; }
+.moment-avatar { display: block; width: 36cqh; height: 36cqh; overflow: hidden; border: 3px solid var(--club-bg); border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--club-accent), 0 8px 18px rgba(0, 0, 0, 0.45); }
+.moment-player.is-assist .moment-avatar { width: 27cqh; height: 27cqh; }
+.moment-avatar img, .moment-avatar svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.moment-player.is-out .moment-avatar { filter: grayscale(1); }
+.moment-name { max-width: 42cqw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1.4cqh 3cqw; border: 2px solid var(--club-accent); border-radius: 999px; background: var(--club-bg); color: var(--club-ink); font-size: 7.2cqh; line-height: 1.15; font-weight: 900; }
+.moment-player.is-assist .moment-name { font-size: 6cqh; }
+.moment-player small { font-size: 4.8cqh; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+.moment-club { display: flex; align-items: center; gap: 6px; font-size: 5.4cqh; font-weight: 800; animation: moment-rise 0.4s 0.6s ease both; }
+.moment-club i { display: block; width: 7cqh; height: 7cqh; }
+.moment-club img, .moment-club svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.moment-ball, .moment-cross, .moment-glove { display: block; width: 15cqh; height: 15cqh; }
+.moment-ball svg, .moment-cross svg, .moment-glove svg { display: block; width: 100%; height: 100%; }
+.moment-ball { animation: moment-shot 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.moment-cross { padding: 2.5cqh; border-radius: 50%; background: #fff; color: #d92d20; animation: moment-pulse 0.6s 0.3s ease-in-out 3; }
+.moment-glove { animation: moment-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.moment-card { display: block; width: 11cqh; height: 16cqh; border-radius: 4px; background: #f2c230; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45); animation: moment-flip 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.is-red-card .moment-card { background: #e23b3b; outline: 2px solid #fff; }
+.is-red-card::after { content: ""; position: absolute; inset: 0; background: #e23b3b; opacity: 0; pointer-events: none; animation: moment-flash 0.7s ease; }
+.moment-spot { width: 12cqh; height: 12cqh; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6cqh rgba(255, 255, 255, 0.2), 0 0 0 13cqh rgba(255, 255, 255, 0.1); margin-bottom: 12cqh; animation: moment-pulse 0.5s ease-in-out 3; }
 /* En un penalti, primero se anuncia y después se ve el resultado */
 .is-penalty .moment-intro { animation: moment-out 0.3s 1.2s ease forwards; }
-.is-penalty .moment-intro strong { animation-delay: 0.1s; }
 .is-penalty .moment-main { opacity: 0; animation: moment-fade 0.2s 1.45s ease forwards; }
-.is-penalty .moment-main * { animation-delay: 1.5s; }
-.is-penalty .moment-main strong { animation-delay: 1.9s; }
-.is-penalty .moment-main :is(span, small) { animation-delay: 2.1s; }
+.is-penalty .moment-main * { animation-delay: 1.55s; }
+.is-penalty .moment-main .is-assist { animation-delay: 2s; }
 @keyframes moment-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes moment-out { to { opacity: 0; transform: scale(0.7); } }
-@keyframes moment-slam { from { opacity: 0; transform: scale(2.6); } }
+@keyframes moment-slam { from { opacity: 0; transform: scale(2.4); } }
 @keyframes moment-rise { from { opacity: 0; transform: translateY(16px); } }
-@keyframes moment-shot { from { transform: translate(-150px, 170px) scale(2.4) rotate(-540deg); } }
-@keyframes moment-shake { 25% { transform: translate(-6px, -3px); } 50% { transform: translate(6px, 2px); } 75% { transform: translate(-3px, 0); } }
-@keyframes moment-flip { from { opacity: 0; transform: translateY(120px) rotateY(540deg) rotate(-30deg); } to { transform: rotate(8deg); } }
-@keyframes moment-pulse { 50% { transform: scale(1.2); } }
+@keyframes moment-shot { from { transform: translate(-40cqw, 70cqh) scale(2.2) rotate(-540deg); } }
+@keyframes moment-flip { from { opacity: 0; transform: translateY(40cqh) rotateY(540deg) rotate(-30deg); } to { transform: rotate(8deg); } }
+@keyframes moment-pulse { 50% { transform: scale(1.18); } }
+@keyframes moment-flash { 15% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .match-moment *, .match-day, .match-live { animation-duration: 0.01s !important; } }
 
 .ui-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
 .match-day-row.is-own > * { pointer-events: none; }
-.match-moment.is-injury { background: radial-gradient(circle at 50% 45%, rgba(190, 52, 52, 0.95), rgba(60, 12, 14, 0.96) 70%); }
-.match-moment .moment-glove { width: 96px; height: 96px; animation: moment-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.moment-cross { width: 96px; height: 96px; animation: moment-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, moment-pulse 0.6s 0.6s ease-in-out 2; }
 .lineup-screen.is-match :is(.lineup-player, .lineup-bench-player):has(.lineup-status.is-suspension) .lineup-avatar { filter: grayscale(1); opacity: 0.4; }
 
 /* Bandeja de entrada */

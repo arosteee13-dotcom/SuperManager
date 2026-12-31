@@ -904,6 +904,21 @@
             <div class="captain-list" id="captainList"></div>
           </div>
         </div>
+
+        <div class="captain-modal" id="formationModal" aria-hidden="true">
+          <div class="captain-backdrop" id="formationBackdrop"></div>
+          <div class="captain-sheet" role="dialog" aria-modal="true" aria-labelledby="formationSheetTitle">
+            <header class="player-head captain-head">
+              <button class="player-head-btn" id="formationClose" type="button" aria-label="Cerrar selección de formación">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+              <h2 id="formationSheetTitle">Formación</h2>
+              <span class="captain-head-spacer"></span>
+            </header>
+            <p class="captain-note">Los mismos once se recolocan según el dibujo.</p>
+            <div class="captain-list" id="formationList"></div>
+          </div>
+        </div>
       </section>
 
       <div class="modal" id="deleteModal" aria-hidden="true">
@@ -1102,12 +1117,12 @@
           </header>
           <div class="match-day" id="matchDay"></div>
           <div class="match-live" id="matchLive" hidden>
-            <div class="match-moment" id="matchGoal" role="status" hidden></div>
             <section class="match-board" id="matchBoard" aria-label="Marcador"></section>
             <div class="match-dominance" id="matchDominance" aria-label="Dominio"></div>
             <div class="match-pitch">
               <div id="matchDots" aria-hidden="true"></div>
               <span class="match-ball" id="matchBall" aria-hidden="true"></span>
+              <div class="match-moment" id="matchGoal" role="status" hidden></div>
             </div>
             <div class="match-feed-wrap" id="matchFeedWrap">
               <div class="match-feed" id="matchFeed"></div>

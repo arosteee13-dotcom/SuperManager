@@ -524,6 +524,14 @@
   const captainBackdrop = document.getElementById("captainBackdrop");
   const captainClose = document.getElementById("captainClose");
   const captainList = document.getElementById("captainList");
+  const formationModal = document.getElementById("formationModal");
+  const formationList = document.getElementById("formationList");
+  document.getElementById("formationClose")?.addEventListener("click", closeFormationPicker);
+  document.getElementById("formationBackdrop")?.addEventListener("click", closeFormationPicker);
+  formationList?.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-formation]");
+    if (option) selectFormation(option.dataset.formation);
+  });
   const playerModal = document.getElementById("playerModal");
   const playerBackdrop = document.getElementById("playerBackdrop");
   const playerSheet = document.getElementById("playerSheet");
@@ -653,7 +661,6 @@
   const ballIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.93 17.12L16.13 15.76L17.59 11.39L19 10.92L20 11.67C20 11.7 20 11.75 20 11.81C20 11.88 20.03 11.94 20.03 12C20.03 13.97 19.37 15.71 18.06 17.21L16.93 17.12M9.75 15L8.38 10.97L12 8.43L15.62 10.97L14.25 15H9.75M12 20.03C11.12 20.03 10.29 19.89 9.5 19.61L8.81 18.1L9.47 17H14.58L15.19 18.1L14.5 19.61C13.71 19.89 12.88 20.03 12 20.03M5.94 17.21C5.41 16.59 4.95 15.76 4.56 14.75C4.17 13.73 3.97 12.81 3.97 12C3.97 11.94 4 11.88 4 11.81C4 11.75 4 11.7 4 11.67L5 10.92L6.41 11.39L7.87 15.76L7.07 17.12L5.94 17.21M11 5.29V6.69L7 9.46L5.66 9.04L5.24 7.68C5.68 7 6.33 6.32 7.19 5.66S8.87 4.57 9.65 4.35L11 5.29M14.35 4.35C15.13 4.57 15.95 5 16.81 5.66C17.67 6.32 18.32 7 18.76 7.68L18.34 9.04L17 9.47L13 6.7V5.29L14.35 4.35M4.93 4.93C3 6.89 2 9.25 2 12S3 17.11 4.93 19.07 9.25 22 12 22 17.11 21 19.07 19.07 22 14.75 22 12 21 6.89 19.07 4.93 14.75 2 12 2 6.89 3 4.93 4.93Z" /></svg>`;
   const bootIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 8C20.76 8 20.53 8 20.3 8L20.25 7.97C18.14 7.84 16.38 7.17 15.53 6.23L14 7C13.95 7.1 13.89 7.19 13.84 7.28C14.55 7.89 15 8.65 15 9.5C15 9.83 14.91 10.14 14.79 10.45L12.92 8.58C12.7 8.83 12.47 9.07 12.22 9.29L14.25 11.32C14.04 11.57 13.8 11.79 13.5 12L11.43 9.91C11.14 10.11 10.85 10.28 10.55 10.45L12.58 12.5C12.25 12.63 11.89 12.74 11.5 12.82L9.59 10.91C9.25 11.05 8.91 11.18 8.56 11.29L10.26 13C10.17 13 10.09 13 10 13C8.5 13 7.2 12.54 6.28 11.82C5.46 11.95 4.68 12 4 12C2 12 2 15 2 15V15C2 16.11 2.89 17 4 17H4V18C4 18.55 4.45 19 5 19S6 18.55 6 18V17H7V18C7 18.55 7.45 19 8 19S9 18.55 9 18V17H10V18C10 18.55 10.45 19 11 19S12 18.55 12 18V17H15V18C15 18.55 15.45 19 16 19S17 18.55 17 18V17H18V18C18 18.55 18.45 19 19 19S20 18.55 20 18V17H21C21 17 22 17 22 12.5C22 9 21 8 21 8Z" /></svg>`;
 
-
   const trophyIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 3h9.6v5.8a4.8 4.8 0 0 1-3.8 4.7v2h2.8c.7 0 1.2.5 1.2 1.1v1.6c0 .6-.5 1.1-1.2 1.1H8.2c-.7 0-1.2-.5-1.2-1.1v-1.6c0-.6.5-1.1 1.2-1.1H11v-2a4.8 4.8 0 0 1-3.8-4.7V3Zm-2.9 1.4h1.8v4.1A3.3 3.3 0 0 1 4.3 5.7V4.4Zm15.4 0H21v1.3a3.3 3.3 0 0 1-2.8 2.8V4.4Z" /><path d="M9 20h6v1.6H9z" /></svg>`;
   const stadiumIcon = `<svg class="stadium-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 2h1.4v9H3zM19.6 2H21v9h-1.4zM4.4 2l4.6 1.8-4.6 1.8zM19.6 2 15 3.8l4.6 1.8z"/><path fill-rule="evenodd" d="M12 7.5c6.1 0 11 1.9 11 4.3v6.4c0 2.4-4.9 4.3-11 4.3S1 20.6 1 18.2v-6.4c0-2.4 4.9-4.3 11-4.3Zm0 1.8c-4.8 0-8.6 1.2-8.6 2.6s3.8 2.6 8.6 2.6 8.6-1.2 8.6-2.6-3.8-2.6-8.6-2.6ZM3.5 15v3.2l2 .8V16zm4 1.5v3.1l2.2.4v-3.1zm6.8.4V20l2.2-.4v-3.1zm4.2-.9v3l2-.8V15z"/></svg>`;
   const medalIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7.2 2 3.3 5.2h3L10.2 2H7.2Zm7 0h3l-2.5 4.1h-3L14.2 2Z" opacity=".7" /><circle cx="12" cy="15" r="5.6" /><path d="m12 11.5 1.05 2.15 2.35.34-1.7 1.66.4 2.35L12 16.9l-2.1 1.1.4-2.35-1.7-1.66 2.35-.34L12 11.5Z" fill="#ffffff" /></svg>`;
@@ -694,8 +701,8 @@
       matchLeague: "I Liga",
       venue: "Local",
       time: "18:00",
-      homeForm: ["W", "D", "L", "W", "D"],
-      awayForm: ["W", "D", "L", "W", "D"],
+      homeForm: [],
+      awayForm: [],
       trust: 84,
       objective: "Permanencia",
       budget: "€12,923,063",
@@ -739,8 +746,8 @@
       matchLeague: "LaLiga EA Sports",
       venue: "Local",
       time: "18:00",
-      homeForm: ["W", "D", "L", "W", "D"],
-      awayForm: ["W", "D", "L", "W", "D"],
+      homeForm: [],
+      awayForm: [],
       trust,
       objective: team.media >= 82 ? "Clasificar a Europa" : "Permanencia",
       budget: `€${budget.toLocaleString("en-US")}`,
@@ -773,6 +780,21 @@
     { x: 54, y: 30, position: "MC" }, { x: 45.5, y: 50, position: "MCD" }, { x: 54, y: 70, position: "MC" },
     { x: 77, y: 20, position: "EI" }, { x: 84, y: 50, position: "DC" }, { x: 77, y: 80, position: "ED" }
   ];
+  // Todas las formaciones. El orden de los huecos es portero, defensas, medios y delanteros.
+  const spots = (list) => list.map(([x, y, position]) => ({ x, y, position }));
+  const backFour = [[10.5, 50, "P"], [31.5, 15, "LI"], [28.5, 38, "DFC"], [28.5, 62, "DFC"], [31.5, 85, "LD"]];
+  const backThree = [[10.5, 50, "P"], [29, 26, "DFC"], [27.5, 50, "DFC"], [29, 74, "DFC"]];
+  const FORMATIONS = {
+    "4-3-3": lineupSlots,
+    "4-4-2": spots([...backFour, [57, 15, "MI"], [52, 38, "MC"], [52, 62, "MC"], [57, 85, "MD"], [81, 36, "DC"], [81, 64, "DC"]]),
+    "4-2-3-1": spots([...backFour, [47, 36, "MCD"], [47, 64, "MCD"], [66, 17, "MI"], [65, 50, "MCO"], [66, 83, "MD"], [85, 50, "DC"]]),
+    "4-1-4-1": spots([...backFour, [45.5, 50, "MCD"], [64, 14, "MI"], [63, 35, "MC"], [63, 65, "MC"], [64, 86, "MD"], [84, 50, "DC"]]),
+    "3-5-2": spots([...backThree, [56, 11, "MI"], [56, 33, "MC"], [45, 50, "MCD"], [56, 67, "MC"], [56, 89, "MD"], [81, 36, "DC"], [81, 64, "DC"]]),
+    "3-4-3": spots([...backThree, [54, 13, "MI"], [50, 38, "MC"], [50, 62, "MC"], [54, 87, "MD"], [77, 20, "EI"], [84, 50, "DC"], [77, 80, "ED"]]),
+    "5-3-2": spots([[10.5, 50, "P"], [38, 11, "LI"], [29, 30, "DFC"], [27, 50, "DFC"], [29, 70, "DFC"], [38, 89, "LD"],
+      [56, 28, "MC"], [50, 50, "MCD"], [56, 72, "MC"], [81, 36, "DC"], [81, 64, "DC"]])
+  };
+  const formationSlots = (name) => FORMATIONS[name] || lineupSlots;
   const benchPositions = ["P", "DFC", "DFC", "LI", "LD", "MCD", "MC", "EI", "DC", "MC", "ED", "P"];
   const reservePositions = ["P", "DFC", "LI", "LD", "MCD", "MC", "MI", "MD", "EI", "ED", "DC"];
   // Formas guardadas en versiones anteriores para recolocarlas al cargar.
@@ -1052,14 +1074,14 @@
     return assignment;
   }
 
-  function autoPickStarters(pool) {
+  function autoPickStarters(pool, slots = lineupSlots) {
     const available = pool.slice();
     let picked = [];
-    if (available.length >= lineupSlots.length) {
-      const assignment = hungarian(lineupSlots.map((slot) => (
+    if (available.length >= slots.length) {
+      const assignment = hungarian(slots.map((slot) => (
         available.map((player) => -autoSlotValue(player, slot.position))
       )));
-      if (assignment && assignment.length === lineupSlots.length) {
+      if (assignment && assignment.length === slots.length) {
         const used = new Set();
         picked = assignment.map((column) => {
           const player = available[column];
@@ -1072,7 +1094,7 @@
     }
     if (!picked.length) {
       const used = new Set();
-      picked = lineupSlots.map((slot) => {
+      picked = slots.map((slot) => {
         const best = available
           .filter((player) => !used.has(player.name))
           .sort((first, second) => autoSlotValue(second, slot.position) - autoSlotValue(first, slot.position))[0];
@@ -1083,7 +1105,7 @@
     return picked.filter(Boolean);
   }
 
-  function autoPickBench(pool, starterNames, capacity) {
+  function autoPickBench(pool, starterNames, capacity, slots = lineupSlots) {
     const used = new Set(starterNames);
     const available = pool.filter((player) => !used.has(player.name));
     const bench = [];
@@ -1098,7 +1120,7 @@
     const rest = available
       .filter((player) => !used.has(player.name) && autoPlayerGroup(player) !== "goalkeeper")
       .sort((first, second) => autoBenchScore(second) - autoBenchScore(first) || autoRatingCompare(first, second));
-    const formationCodes = lineupSlots.map((slot) => slot.position);
+    const formationCodes = slots.map((slot) => slot.position);
     const needs = AUTO_BENCH_NEEDS.filter((row) => row.some((code) => formationCodes.includes(code)));
     for (const row of needs) {
       if (bench.length >= capacity) break;
@@ -1129,10 +1151,10 @@
     return { bench, used };
   }
 
-  function buildAutoLineupSelection(pool, capacity) {
-    const starters = autoPickStarters(pool);
+  function buildAutoLineupSelection(pool, capacity, slots = lineupSlots) {
+    const starters = autoPickStarters(pool, slots);
     const starterNames = new Set(starters.map((player) => player.name));
-    const { bench, used } = autoPickBench(pool, starterNames, capacity);
+    const { bench, used } = autoPickBench(pool, starterNames, capacity, slots);
     const reservePlayers = pool
       .filter((player) => !used.has(player.name))
       .sort(autoReserveCompare);
@@ -1310,7 +1332,7 @@
     }
     lineup.starters.forEach((player, index) => {
       if (player && !player.position) {
-        const slot = lineupSlots[index];
+        const slot = formationSlots(lineup.formation)[index];
         player.position = slot ? slot.position : "MC";
       }
     });
@@ -1471,6 +1493,9 @@
       delete playerStates[key].stats;
       delete playerStates[key].loanOffer;
       delete playerStates[key].loanIncome;
+      delete playerStates[key].log;
+      delete playerStates[key].history;
+      delete playerStates[key].titles;
       if (playerStates[key].loanedByUser) delete playerStates[key].loanedOutTo;
       delete playerStates[key].loanedByUser;
     });
@@ -2246,11 +2271,6 @@
     return labels[position] || position;
   }
 
-  function playerRatingAverage(rating, seed) {
-    const average = 6.2 + (rating - 40) * 0.045 + ((seed % 12) / 100);
-    return Math.min(9.7, Math.max(5.6, Math.round(average * 10) / 10));
-  }
-
   function playerMatchRatingClass(rating) {
     return rating >= 7.6 ? "is-high" : rating >= 7 ? "is-mid" : "is-low";
   }
@@ -2271,65 +2291,9 @@
     return `${remainingMonths}m`;
   }
 
-  function allocatePlayerEvents(total, count, seed, offset) {
-    const events = Array.from({ length: count }, () => 0);
-    if (!count) return events;
-    for (let index = 0; index < total; index += 1) {
-      const slot = (seed + index * 5 + offset) % count;
-      events[slot] += 1;
-    }
-    return events;
-  }
-
   function calculateContractEnd(contract, years, seed) {
     const month = String(contract || "").split("/")[0] || String(1 + (seed % 12)).padStart(2, "0");
     return `${month.padStart(2, "0")}/${2026 + years}`;
-  }
-
-  function buildPlayerOpponentPool(gameData, seed) {
-    if (gameData.league === "LaLiga EA Sports") {
-      return teams
-        .filter((team) => team.name !== gameData.club)
-        .map((team) => ({
-          name: team.name,
-          crestHtml: `<img src="${team.logo}" alt="">`
-        }));
-    }
-    const ileagueNames = [
-      "Chrobry Głogów", "Wisła Płock", "Arka Gdynia", "Miedź Legnica",
-      "GKS Tychy", "Znicz Pruszków", "Stal Rzeszów", "Wisła Kraków",
-      "Polonia Warszawa", "GKS Katowice", "Odra Opole", "Warta Poznań",
-      "Stal Mielec", "Korona Kielce", "Ruch Chorzów", "Zagłębie Sosnowiec",
-      "Resovia", "Górnik Łęczna"
-    ];
-    const palette = [
-      ["#0c855c", "#ffffff"], ["#1f4e8c", "#ffffff"], ["#b5122a", "#ffffff"],
-      ["#c99a1d", "#1c2320"], ["#2f6b3e", "#ffffff"], ["#5c3b8e", "#ffffff"],
-      ["#8a4a2a", "#ffffff"], ["#214d58", "#ffffff"]
-    ];
-    return ileagueNames
-      .filter((name) => name !== gameData.club)
-      .map((name, index) => {
-        const colors = palette[(seed + index * 3) % palette.length];
-        return {
-          name,
-          crestHtml: genericCrest(
-            { primary: colors[0], secondary: colors[1], initials: playerInitials(name) },
-            `player-opp-${seed}-${index}`
-          )
-        };
-      });
-  }
-
-  function playerCompetitionLabel(gameData, index) {
-    if (gameData.league === "LaLiga EA Sports") {
-      if (index === 4) return "Supercopa de España";
-      if (index % 5 === 2) return "Copa del Rey";
-      return "LaLiga EA Sports";
-    }
-    if (index % 5 === 2) return "Copa de Polonia";
-    if (gameData.league === "I Liga") return "I Liga";
-    return gameData.matchLeague || gameData.league || "Liga";
   }
 
   function playerCompetitionMark(competition) {
@@ -2340,67 +2304,6 @@
     }
     if (competition === "I Liga") return '<span class="player-comp-ileague">1</span>';
     return `<span class="player-comp-ileague">${playerInitials(competition)}</span>`;
-  }
-
-  function buildPlayerClubTitles(profile, gameData, seed) {
-    const isLaLiga = gameData.league === "LaLiga EA Sports";
-    const cupName = isLaLiga ? "Copa del Rey" : "Copa de Polonia";
-    const leagueName = gameData.league;
-    const titles = [];
-    if (profile.rating >= 55) {
-      titles.push({
-        name: cupName,
-        season: "2025/26",
-        club: gameData.club,
-        count: 1,
-        icon: "trophy"
-      });
-    }
-    if (profile.rating >= 78 && seed % 3 === 0) {
-      titles.push({
-        name: leagueName,
-        season: "2024/25",
-        club: gameData.club,
-        count: 1,
-        icon: "trophy"
-      });
-    }
-    return titles;
-  }
-
-  function buildPlayerIndividualAwards(profile, gameData, season, career, seed) {
-    const awards = [];
-    if (career.mvp > 0) {
-      awards.push({
-        title: "MVP del Partido",
-        meta: `Temporada actual: ${season.mvp} · Carrera: ${career.mvp}`,
-        count: career.mvp,
-        icon: "medal"
-      });
-    }
-    if (profile.positionGroup === "forward" && profile.goals >= 6) {
-      awards.push({
-        title: `Máximo Goleador · ${gameData.league}`,
-        meta: `2025/26 · ${gameData.club} (${profile.goals} goles)`,
-        count: 1,
-        icon: "boot"
-      });
-    } else if (profile.positionGroup === "midfielder" && profile.assists >= 5) {
-      awards.push({
-        title: `Máximo Asistente · ${gameData.league}`,
-        meta: `2025/26 · ${gameData.club} (${profile.assists} asistencias)`,
-        count: 1,
-        icon: "boot"
-      });
-    } else if (profile.positionGroup === "goalkeeper" && profile.rating >= 68 && seed % 2 === 0) {
-      awards.push({
-        title: `Guante de Oro · ${gameData.league}`,
-        meta: `2025/26 · ${gameData.club}`,
-        count: 1,
-        icon: "medal"
-      });
-    }
-    return awards;
   }
 
   function buildClubCrestMarkup(clubName, gameData, seed, index) {
@@ -2422,122 +2325,30 @@
     );
   }
 
-  function buildPlayerClubHistory(profile, gameData, seed) {
-    const laLigaPool = [
-      "Celta de Vigo", "Rayo Vallecano", "Elche", "RC Deportivo", "Racing de Santander", "Getafe",
-      "Levante", "Deportivo Alavés", "Espanyol", "Valencia", "Sevilla",
-      "Real Sociedad", "Real Betis", "Villarreal"
-    ];
-    const ileaguePool = [
-      "Chrobry Głogów", "Wisła Płock", "Arka Gdynia", "Miedź Legnica",
-      "GKS Tychy", "Znicz Pruszków", "Stal Rzeszów", "Wisła Kraków"
-    ];
-    const pool = gameData.league === "LaLiga EA Sports" ? laLigaPool : ileaguePool;
-    const available = pool.filter((club) => club !== gameData.club);
-    const picked = [];
-    if (available.length) {
-      const start = seed % available.length;
-      for (let offset = 0; picked.length < 4 && offset < available.length; offset += 1) {
-        const club = available[(start + offset * 3) % available.length];
-        if (!picked.includes(club)) picked.push(club);
-      }
+  // Solo los partidos disputados en tu partida.
+  function buildPlayerMatches(profile, gameData) {
+    const log = playerStates[`${gameData.club}|${profile.name}`]?.log || [];
+    return log.map((match) => ({
+      ...match,
+      homeCrest: clubCrestMarkup(match.homeName),
+      awayCrest: clubCrestMarkup(match.awayName)
+    })).reverse();
+  }
+
+  // Títulos que tu club ha ganado de verdad en una temporada de la partida.
+  function seasonTrophies(season, gameData) {
+    if (!season || season.club !== gameData.club) return [];
+    const won = [];
+    if (season.finished) {
+      const rows = seasonTableRows(season, leagueTeamsFor(gameData, leagueMetaFor(gameData)));
+      if (rows[0] && rows[0].name === season.club) won.push(season.league);
     }
-    while (picked.length < 4) picked.push(gameData.club);
-    const years = [2022, 2023, 2024, 2025, 2026];
-    return years.map((year, index) => {
-      const isCurrent = index === years.length - 1;
-      const club = isCurrent ? gameData.club : picked[index];
-      return {
-        year,
-        season: `${year}/${String(year + 1).slice(-2)}`,
-        club,
-        clubCrest: buildClubCrestMarkup(club, gameData, seed, index),
-        current: isCurrent
-      };
+    Object.entries(season.cups || {}).forEach(([cupId, cup]) => {
+      const finalRound = cup && Array.isArray(cup.rounds) ? cup.rounds[cup.rounds.length - 1] : null;
+      const champion = cup && (cup.champ || finalRound?.ties?.[0]?.w);
+      if (champion === season.club) won.push(cupId);
     });
-  }
-
-  function buildPlayerValueHistory(profile, seed, clubHistory) {
-    const factors = [0.42, 0.58, 0.54, 0.79, 1];
-    return clubHistory.map((entry, index) => {
-      if (index === clubHistory.length - 1) return { ...entry, value: profile.value };
-      const jitter = ((seed + index * 17) % 11) / 100;
-      return {
-        ...entry,
-        value: Math.max(10000, Math.round(profile.value * (factors[index] + jitter)))
-      };
-    });
-  }
-
-  function buildPlayerSeasonHistory(profile, gameData, season, seed, clubHistory) {
-    return [...clubHistory].reverse().map((entry, index) => {
-      const isCurrent = index === 0;
-      return {
-        season: entry.season,
-        competition: gameData.league,
-        club: entry.club,
-        clubCrest: entry.clubCrest,
-        matches: isCurrent ? season.matches : Math.max(4, season.matches - 1 - index * 2),
-        goals: isCurrent ? season.goals : Math.max(0, Math.round(profile.goals * (0.88 - index * 0.18))),
-        assists: isCurrent ? season.assists : Math.max(0, Math.round(profile.assists * (0.86 - index * 0.18))),
-        mvp: isCurrent ? season.mvp : Math.max(0, season.mvp - index),
-        rating: isCurrent ? season.rating : Math.max(5.8, Math.round((season.rating - index * 0.1) * 10) / 10),
-        current: isCurrent
-      };
-    });
-  }
-
-  function buildPlayerMatches(profile, gameData, seed, season) {
-    const opponents = buildPlayerOpponentPool(gameData, seed);
-    if (!opponents.length) return [];
-    const goals = allocatePlayerEvents(profile.goals, season.matches, seed, 3);
-    const assists = allocatePlayerEvents(profile.assists, season.matches, seed, 11);
-    const yellows = allocatePlayerEvents(season.yellow, season.matches, seed, 19);
-    const reds = allocatePlayerEvents(season.red, season.matches, seed, 23);
-    const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-    const ourName = gameData.club === "Pogoń Siedlce" ? "Pogoń" : gameData.club;
-    const ourCrest = gameData.crestHtml || "";
-    const rows = Array.from({ length: season.matches }, (_, index) => {
-      const opponent = opponents[(seed + index * 3) % opponents.length];
-      const competition = playerCompetitionLabel(gameData, index);
-      const isCup = competition !== gameData.league;
-      const stageLabel = competition === "Supercopa de España"
-        ? "Fase final"
-        : isCup
-          ? `Ronda ${1 + (index % 4)}`
-          : `Jornada ${1 + (index % 9)}`;
-      const ourHome = index % 2 === 0;
-      const ourScore = (Math.floor(seed / 13) + index * 3 + Math.round(profile.rating / 20)) % 4;
-      const opponentScore = (Math.floor(seed / 29) + index * 5) % 4;
-      const matchDate = new Date(Date.UTC(2026, 7, 1 + index * 6));
-      const dateLabel = `${matchDate.getUTCDate()} ${months[matchDate.getUTCMonth()]} ${matchDate.getUTCFullYear()}`;
-      const started = index < season.starts;
-      const minutes = started
-        ? (index % 4 === 3 ? 72 : 90)
-        : 18 + ((seed + index * 3) % 22);
-      const ratingValue = 6.2 + (profile.rating - 40) * 0.045 + ((seed + index * 7) % 11) / 10;
-      const matchRating = Math.min(9.9, Math.max(5.5, Math.round(ratingValue * 10) / 10));
-      return {
-        homeName: ourHome ? ourName : opponent.name,
-        awayName: ourHome ? opponent.name : ourName,
-        homeCrest: ourHome ? ourCrest : opponent.crestHtml,
-        awayCrest: ourHome ? opponent.crestHtml : ourCrest,
-        homeScore: ourHome ? ourScore : opponentScore,
-        awayScore: ourHome ? opponentScore : ourScore,
-        ownGoals: ourScore,
-        opponentGoals: opponentScore,
-        competition,
-        stage: stageLabel,
-        dateLabel,
-        goals: goals[index],
-        assists: assists[index],
-        yellow: yellows[index],
-        red: reds[index],
-        minutes,
-        rating: matchRating
-      };
-    });
-    return rows.reverse();
+    return won.map((name) => ({ name, season: season.season, club: season.club, count: 1, icon: "trophy" }));
   }
 
   function emptyPlayerSeason() {
@@ -2555,52 +2366,50 @@
     };
   }
 
-  function buildPlayerSeasonSummary(profile, seed, seasonStart) {
+  function buildPlayerSeasonSummary(profile) {
     const stats = profile.seasonStats;
-    if (seasonStart || !stats?.matches) return emptyPlayerSeason();
-    return { ...emptyPlayerSeason(), ...stats, rating: playerRatingAverage(profile.rating, seed) };
+    if (!stats?.matches) return emptyPlayerSeason();
+    return { ...emptyPlayerSeason(), ...stats };
   }
 
   function buildPlayerDetail(profile, gameData) {
     const seed = hashText(`${gameData.club}|${profile.name}|detail`);
-    const seasonStart = isSeasonStart(gameData);
-    const currentClubHistory = [{
-      year: 2026,
-      season: "2026/27",
+    const state = playerStates[`${gameData.club}|${profile.name}`] || {};
+    const season = buildPlayerSeasonSummary(profile);
+    const engine = seasonStates[seasonStateKey(gameData)] || null;
+    const seasonLabel = (engine && engine.season) || "2026/27";
+    const crest = gameData.crestHtml || "";
+    const past = Array.isArray(state.history) ? state.history : [];
+    const current = {
+      season: seasonLabel,
+      year: Number(seasonLabel.slice(0, 4)) || 2026,
+      competition: gameData.league,
       club: gameData.club,
-      clubCrest: gameData.crestHtml || "",
+      clubCrest: crest,
+      matches: season.matches,
+      goals: season.goals,
+      assists: season.assists,
       current: true
-    }];
-    const season = buildPlayerSeasonSummary(profile, seed, seasonStart);
-    const appearances = season.matches;
-    const seasonMvp = season.mvp;
-    const clubTitles = buildPlayerClubTitles(profile, gameData, seed);
-    const careerMatches = Math.max(appearances, Math.round((profile.age - 16) * 23 + (seed % 110)));
-    const careerRate = profile.positionGroup === "goalkeeper"
-      ? 0
-      : profile.positionGroup === "defender"
-        ? 0.05
-        : profile.positionGroup === "midfielder"
-          ? 0.13
-          : 0.26;
-    const assistRate = profile.positionGroup === "goalkeeper"
-      ? 0.015
-      : profile.positionGroup === "defender"
-        ? 0.07
-        : profile.positionGroup === "midfielder"
-          ? 0.17
-          : 0.13;
-    const career = {
-      matches: careerMatches,
-      goals: Math.max(profile.goals, Math.round(careerMatches * careerRate)),
-      assists: Math.max(profile.assists, Math.round(careerMatches * assistRate)),
-      mvp: Math.max(seasonMvp, Math.round(careerMatches * (0.04 + Math.max(0, profile.rating - 50) * 0.0012))),
-      titles: clubTitles.reduce((total, title) => total + title.count, 0)
     };
-    const individualAwards = buildPlayerIndividualAwards(profile, gameData, season, career, seed);
-    const joinMonth = String(1 + (seed % 12)).padStart(2, "0");
-    const joinYear = 2026 - (3 + (seed % 4));
-    const clubHistory = buildPlayerClubHistory(profile, gameData, seed);
+    const seasons = [current, ...past.slice().reverse().map((entry) => ({
+      ...entry, clubCrest: clubCrestMarkup(entry.club), current: false
+    }))];
+    const career = seasons.reduce((total, row) => ({
+      matches: total.matches + (row.matches || 0),
+      goals: total.goals + (row.goals || 0),
+      assists: total.assists + (row.assists || 0)
+    }), { matches: 0, goals: 0, assists: 0 });
+    const clubTitles = [
+      ...(season.matches ? seasonTrophies(engine, gameData) : []),
+      ...(Array.isArray(state.titles) ? state.titles : [])
+    ];
+    career.titles = clubTitles.length;
+    const valueHistory = [
+      ...past.filter((entry) => entry.value > 0).map((entry) => ({
+        year: entry.year, club: entry.club, clubCrest: clubCrestMarkup(entry.club), value: entry.value
+      })),
+      { year: current.year, club: gameData.club, clubCrest: crest, value: profile.value, current: true }
+    ];
     const defaultRole = playerRoleInSquad(profile, buildSquadEntries(gameData));
     const currentRole = normalizePlayerRole(profile.role) || defaultRole;
     const worldRank = worldRankForPlayer(profile, gameData, season);
@@ -2610,30 +2419,13 @@
       currentRole,
       worldRank,
       season,
-      career: seasonStart
-        ? { matches: 0, goals: 0, assists: 0, mvp: 0, titles: 0 }
-        : career,
-      clubTitles: seasonStart ? [] : clubTitles,
-      individualAwards: seasonStart ? [] : individualAwards,
-      valueHistory: seasonStart
-        ? currentClubHistory.map((entry) => ({ ...entry, value: profile.value }))
-        : buildPlayerValueHistory(profile, seed, clubHistory),
-      seasons: seasonStart
-        ? [{
-            season: "2026/27",
-            competition: gameData.league,
-            club: gameData.club,
-            clubCrest: gameData.crestHtml || "",
-            matches: 0,
-            goals: 0,
-            assists: 0,
-            mvp: 0,
-            rating: 0,
-            current: true
-          }]
-        : buildPlayerSeasonHistory(profile, gameData, season, seed, clubHistory),
-      matches: seasonStart ? [] : buildPlayerMatches(profile, gameData, seed, season),
-      joinDate: `${joinMonth}/${joinYear}`,
+      seasonLabel,
+      career,
+      clubTitles,
+      individualAwards: [],
+      valueHistory,
+      seasons,
+      matches: buildPlayerMatches(profile, gameData),
       contractRemaining: contractRemainingLabel(profile.contract),
       seed
     };
@@ -2656,7 +2448,7 @@
     const addEntry = (profile, club) => {
       if (!profile || !profile.name) return;
       const seed = hashText(`${club}|${profile.name}|detail`);
-      const season = buildPlayerSeasonSummary(profile, seed, seasonStart);
+      const season = buildPlayerSeasonSummary(profile);
       entries.set(profile.name, {
         name: profile.name,
         rating: Number(profile.rating) || 50,
@@ -2924,7 +2716,7 @@
           <h3>Estadísticas Temporada Actual</h3>
           <div class="player-season-stats">
             <span class="player-season-stat">
-              <span class="player-nota">${season.rating.toFixed(1).replace(".", ",")}</span>
+              <span class="player-nota">-</span>
               <small>Nota media</small>
             </span>
             <span class="player-season-stat">
@@ -2936,7 +2728,7 @@
               <small>Asistencias</small>
             </span>
             <span class="player-season-stat">
-              <strong>${season.mvp}<span class="player-award-icon">${trophyIcon}</span></strong>
+              <strong>-<span class="player-award-icon">${trophyIcon}</span></strong>
               <small>MVP</small>
             </span>
           </div>
@@ -2947,8 +2739,10 @@
           </div>
         </article>
         <article class="player-card">
-          <h3>Puntuación histórica</h3>
-          <p class="player-career-line">${detail.career.matches} Partidos · ${detail.career.goals} Goles · ${detail.career.assists} Asistencias · ${detail.career.mvp} MVP · ${playerCareerLine(detail.career.titles, "Título", "Títulos")}</p>
+          <h3>Histórico en tu partida</h3>
+          ${detail.career.matches
+            ? `<p class="player-career-line">${playerCareerLine(detail.career.matches, "Partido", "Partidos")} · ${playerCareerLine(detail.career.goals, "Gol", "Goles")} · ${playerCareerLine(detail.career.assists, "Asistencia", "Asistencias")} · ${playerCareerLine(detail.career.titles, "Título", "Títulos")}</p>`
+            : '<p class="player-empty">Sin datos</p>'}
         </article>
       </section>`;
   }
@@ -2978,10 +2772,8 @@
               <span class="player-match-check" aria-label="Jugado">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 6.5" /></svg>
               </span>
-              <span class="player-match-minutes">${match.minutes}'</span>
-              <span class="player-match-events">${events.join("")}</span>
-              <span class="player-match-rating ${playerMatchRatingClass(match.rating)}">${match.rating.toFixed(1).replace(".", ",")}</span>
-            </span>
+                            <span class="player-match-events">${events.join("")}</span>
+                          </span>
           </div>`;
       })
       .join("");
@@ -2989,7 +2781,7 @@
       <section class="player-panel" data-player-panel="partidos" id="player-panel-partidos" role="tabpanel" aria-labelledby="player-tab-partidos" hidden>
         <article class="player-card player-match-card">
           <header class="player-panel-head">
-            <h3>Partidos · Temporada 2026/27</h3>
+            <h3>Partidos · Temporada ${detail.seasonLabel}</h3>
             <button class="player-filter" type="button" data-player-filter>
               Todos (${detail.season.matches})
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -3169,8 +2961,6 @@
             <span>${row.matches} PJ</span>
             <span>${row.goals}${ballIcon}</span>
             <span>${row.assists}${bootIcon}</span>
-            <span>${row.mvp} MVP</span>
-            <span class="player-season-rating">${row.rating.toFixed(1).replace(".", ",")}</span>
           </div>
         </div>`)
       .join("");
@@ -3227,14 +3017,14 @@
             <h3>Títulos de Club</h3>
             <span class="player-mini-pill is-soft">${playerCareerLine(clubTotal, "Título", "Títulos")}</span>
           </header>
-          ${clubRows || '<p class="player-empty">Aún no ha ganado títulos como profesional.</p>'}
+          ${clubRows || '<p class="player-empty">Sin datos</p>'}
         </article>
         <article class="player-card">
           <header class="player-panel-head">
             <h3>Premios Individuales</h3>
             <span class="player-mini-pill">${playerCareerLine(awardTotal, "Premio", "Premios")}</span>
           </header>
-          ${awardRows || '<p class="player-empty">Sin premios individuales por ahora.</p>'}
+          ${awardRows || '<p class="player-empty">Sin datos</p>'}
         </article>
       </section>`;
   }
@@ -4016,6 +3806,19 @@
 
   function buildOpponentProfiles(gameData, ourIsHome) {
     const opponentName = ourIsHome ? gameData.awayName : gameData.homeName;
+    // Si el rival está en la base de datos, juega con sus futbolistas de verdad.
+    const rivalSquad = getLaLigaSquadByKey((clubDatabase[opponentName] || {}).key);
+    if (rivalSquad && rivalSquad.length >= lineupSlots.length) {
+      return autoPickStarters(rivalSquad.map(normalizeRealPlayer)).map((player, index) => ({
+        name: player.name,
+        number: player.number,
+        photo: player.photo,
+        position: lineupSlots[index].position,
+        positionGroup: positionGroupFromCode(lineupSlots[index].position),
+        rating: player.rating,
+        traits: []
+      }));
+    }
     const baseRating = Number(gameData.opponentMedia) || Number(gameData.awayMedia) || Number(gameData.media) || 62;
     const seed = hashText(`${opponentName}|${baseRating}|opponent`);
     const names = gameData.league === "I Liga" ? pogonReserveSurnames : lineupSurnames;
@@ -4285,7 +4088,9 @@
       goalChance = Math.max(0.05, Math.min(0.58, goalChance));
       if (rng() < goalChance) {
         opponentScore += 1;
-        addEvent(minute, "goal", "opponent", `Gol de <strong>${shooter.name}</strong> ${goalPhrase(scenario, null)}.`, { goal: true });
+        const mates = opponentAttackers.filter((player) => player.name !== shooter.name);
+        const creator = scenario === "build" && mates.length ? mates[(minute * 7) % mates.length] : null;
+        addEvent(minute, "goal", "opponent", `Gol de <strong>${shooter.name}</strong> ${goalPhrase(scenario, creator)}.`, { goal: true, rivalAssist: creator ? creator.name : "" });
         noteOpponentGoal(minute);
         return;
       }
@@ -4594,7 +4399,7 @@
       name: player.name, x: player.x, y: player.y, ours: true, photo: playerAvatarMarkup(player, index)
     }));
     const theirs = buildOpponentProfiles(currentGameData, simulation.ourIsHome).map((player, index) => ({
-      name: player.name, x: lineupSlots[index].x, y: lineupSlots[index].y, ours: false, photo: lineupPortrait(index + 12)
+      name: player.name, x: lineupSlots[index].x, y: lineupSlots[index].y, ours: false, photo: playerAvatarMarkup(player, index + 12)
     }));
     matchState.dots = [...ours, ...theirs].map((dot) => ({ ...dot, home: dot.ours === simulation.ourIsHome }));
     matchDots.innerHTML = matchState.dots.map((dot) => `<span class="match-dot ${dot.ours ? "is-ours" : "is-theirs"}"><i>${dot.photo}</i><b>${short(dot.name)}</b></span>`).join("");
@@ -4688,6 +4493,10 @@
       else if (!matchMomentRank(shown)) shown = event;
       if (event.side === "our" && event.player && (event.kind === "injury" || event.kind === "red-card")) matchState.forced = event;
       appendMatchEvent(event);
+      if (event.goal || event.penalty || event.kind === "card" || event.kind === "red-card" || (event.kind === "injury" && event.player)) {
+        matchState.moments.push(event);
+        if (event.kind === "red-card") matchState.moments.push({ ...event, kind: "suspension" });
+      }
     }
     updateMatchBoard();
     return shown;
@@ -4700,35 +4509,125 @@
     return event.kind === "card" || event.kind === "red-card" ? 1 : 0;
   }
 
+  // [fondo, texto, detalle] de cada club.
+  const MATCH_CLUB_COLORS = {
+    "FC Barcelona": ["#a50044", "#ffffff", "#004d98"],
+    "Real Madrid": ["#ffffff", "#00529f", "#febe10"],
+    "Atlético de Madrid": ["#cb3524", "#ffffff", "#262e61"],
+    "Athletic Club": ["#d8201e", "#ffffff", "#111111"],
+    "Villarreal": ["#ffe667", "#004a8f", "#004a8f"],
+    "Real Betis": ["#00874a", "#ffffff", "#e9b900"],
+    "Real Sociedad": ["#0067b1", "#ffffff", "#ffffff"],
+    "Sevilla": ["#ffffff", "#c4001f", "#c4001f"],
+    "Valencia": ["#ffffff", "#111111", "#ee7203"],
+    "Osasuna": ["#b10a2e", "#ffffff", "#0a1e5a"],
+    "Celta de Vigo": ["#8ac3ee", "#0b2350", "#e5254e"],
+    "Rayo Vallecano": ["#ffffff", "#c80b17", "#c80b17"],
+    "Elche": ["#ffffff", "#05642c", "#05642c"],
+    "RC Deportivo": ["#1058b0", "#ffffff", "#ffffff"],
+    "Racing de Santander": ["#ffffff", "#046b39", "#111111"],
+    "Getafe": ["#005999", "#ffffff", "#d50000"],
+    "Levante": ["#004b93", "#ffffff", "#b4053f"],
+    "Deportivo Alavés": ["#0761af", "#ffffff", "#ffffff"],
+    "Espanyol": ["#0072b5", "#ffffff", "#ffffff"],
+    "Málaga": ["#0077c0", "#ffffff", "#ffffff"]
+  };
+  const MATCH_FALLBACK_COLORS = [
+    ["#1f4e8c", "#ffffff", "#ffffff"], ["#b5122a", "#ffffff", "#ffffff"], ["#c99a1d", "#1c2320", "#1c2320"],
+    ["#2f6b3e", "#ffffff", "#ffffff"], ["#5c3b8e", "#ffffff", "#ffffff"], ["#214d58", "#ffffff", "#ffffff"]
+  ];
+  const MATCH_CROSS_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
+  const MATCH_GLOVE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 11V5a1.5 1.5 0 0 1 3 0v5h1V3a1.5 1.5 0 0 1 3 0v7h1V4a1.5 1.5 0 0 1 3 0v8l2-2a1.6 1.6 0 0 1 2 2l-5 7v3H8v-3l-2-4z"/></svg>';
+
+  // Avatar: el mismo que lleva su ficha en el campo (o el de la plantilla si ya no está).
+  function matchMomentPlayer(name, ours, role, extraClass) {
+    const dot = (matchState.dots || []).find((item) => item.name === name && item.ours === ours);
+    let photo = dot ? dot.photo : "";
+    if (!photo) {
+      const squad = ours ? [...matchState.lineup.starters, ...(matchState.lineup.bench || [])] : [];
+      photo = playerAvatarMarkup(squad.find((player) => player.name === name), 0);
+    }
+    return `<div class="moment-player ${extraClass || ""}">
+      <i class="moment-avatar">${photo}</i>
+      <b class="moment-name">${name}</b>
+      ${role ? `<small>${role}</small>` : ""}
+    </div>`;
+  }
+
   function showMatchMoment(event) {
-    const name = (event.text.match(/<strong>(.*?)<\/strong>/) || [])[1] || "";
-    const card = event.kind === "card" || event.kind === "red-card";
+    const { simulation } = matchState;
+    const name = event.scorer || event.player || (event.text.match(/<strong>(.*?)<\/strong>/) || [])[1] || "";
+    // Paradas de penalti, tarjetas y lesiones son siempre de tu equipo; el gol, de quien lo marca.
+    const ours = event.goal ? event.side === "our" : true;
+    const club = ours ? simulation.ourName : simulation.opponentName;
+    const crest = ours ? simulation.ourCrest : simulation.opponentCrest;
+    const [bg, ink, accent] = MATCH_CLUB_COLORS[club]
+      || MATCH_FALLBACK_COLORS[Math.abs(hashText(club)) % MATCH_FALLBACK_COLORS.length];
+    const head = (mark, title, small) => `<div class="moment-head">${mark}<strong${small ? ' class="is-small"' : ""}>${title}</strong></div>`;
+    const foot = `<span class="moment-club"><i>${crest}</i>${club} · ${event.minute}'</span>`;
+    let type;
+    let ms = 2600;
     let body;
     if (event.kind === "injury") {
-      matchGoal.className = "match-moment is-injury";
-      matchGoal.innerHTML = `<div class="moment-main"><svg class="moment-cross" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg><strong class="is-small">¡Lesión!</strong><span>${event.player} ${event.minute}'</span></div>`;
-      matchGoal.hidden = false;
-      matchState.hold = Math.ceil(2200 / (MATCH_TICK_MS / matchState.speed));
-      return;
-    }
-    let ms = 2600;
-    if (card) {
-      ms = 2200;
-      body = `<div class="moment-main"><em>¡Falta!</em><i class="moment-card"></i><strong class="is-small">Tarjeta ${event.kind === "card" ? "amarilla" : "roja"}</strong><span>${name} ${event.minute}'</span></div>`;
+      type = "injury";
+      const matches = Number(event.matches) || 0;
+      body = head(`<i class="moment-cross">${MATCH_CROSS_ICON}</i>`, "¡Lesión!", true)
+        + `<div class="moment-row">${matchMomentPlayer(name, ours, matches ? `Baja: ${matches} partido${matches === 1 ? "" : "s"}` : "")}</div>`;
+    } else if (event.kind === "suspension") {
+      type = "suspension";
+      body = head("", "Sancionado", true)
+        + `<div class="moment-row">${matchMomentPlayer(name, ours, "Se pierde 1 partido", "is-out")}</div>`;
+    } else if (event.kind === "card" || event.kind === "red-card") {
+      type = event.kind;
+      ms = 2400;
+      body = head('<i class="moment-card"></i>', `Tarjeta ${event.kind === "card" ? "amarilla" : "roja"}`, true)
+        + `<div class="moment-row">${matchMomentPlayer(name, ours, "")}</div>`;
+    } else if (event.goal) {
+      type = "goal";
+      ms = 3200;
+      const assist = event.assist || event.rivalAssist;
+      body = head(`<i class="moment-ball">${ballIcon}</i>`, "¡GOL!")
+        + `<div class="moment-row">${matchMomentPlayer(name, ours, "Gol")}${assist ? matchMomentPlayer(assist, ours, "Asistencia", "is-assist") : ""}</div>`;
     } else {
-      const title = event.goal ? "¡GOL!" : "¡PARADO!";
-      const assist = event.assist ? `<small>Asistencia de ${event.assist}</small>` : "";
-      body = `${event.penalty ? '<div class="moment-intro"><i class="moment-spot"></i><strong class="is-small">¡PENALTI!</strong></div>' : ""}
-        <div class="moment-main">
-          ${event.goal ? `<div class="moment-net">${ballIcon}</div>` : '<svg class="moment-glove" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 11V5a1.5 1.5 0 0 1 3 0v5h1V3a1.5 1.5 0 0 1 3 0v7h1V4a1.5 1.5 0 0 1 3 0v8l2-2a1.6 1.6 0 0 1 2 2l-5 7v3H8v-3l-2-4z"/></svg>'}
-          <strong>${title}</strong><span>${name} ${event.minute}'</span>${assist}
-        </div>`;
-      if (event.penalty) ms = 3400;
+      type = "miss";
+      body = head(`<i class="moment-glove">${MATCH_GLOVE_ICON}</i>`, "¡Parado!", true)
+        + `<div class="moment-row">${matchMomentPlayer(name, ours, "")}</div>`;
     }
-    matchGoal.className = `match-moment is-${card ? event.kind : event.goal ? "goal" : "miss"}${event.penalty ? " is-penalty" : ""}${event.goal && event.side !== "our" ? " is-against" : ""}`;
-    matchGoal.innerHTML = body;
+    const intro = event.penalty ? '<div class="moment-intro"><i class="moment-spot"></i><strong class="is-small">¡Penalti!</strong></div>' : "";
+    if (event.penalty) ms += 1400;
+    matchGoal.style.setProperty("--club-bg", bg);
+    matchGoal.style.setProperty("--club-ink", ink);
+    matchGoal.style.setProperty("--club-accent", accent);
+    matchGoal.hidden = true;
+    matchGoal.className = `match-moment is-${type}${event.penalty ? " is-penalty" : ""}`;
+    matchGoal.innerHTML = `${intro}<div class="moment-main">${body}${foot}</div>`;
+    void matchGoal.offsetWidth; // reinicia la animación si hay dos seguidas
     matchGoal.hidden = false;
     matchState.hold = Math.ceil(ms / (MATCH_TICK_MS / matchState.speed));
+  }
+
+  // Las animaciones van en cola: si coinciden varias en un minuto, salen una tras otra.
+  function playNextMatchMoment() {
+    while (matchState.moments.length) {
+      const event = matchState.moments.shift();
+      if (matchState.view !== "live") {
+        if (!matchState.openLineup) continue;
+        showMatchView("live");
+      }
+      showMatchMoment(event);
+      return true;
+    }
+    return false;
+  }
+
+  function endMatchMoments() {
+    matchGoal.hidden = true;
+    if (matchState.minute >= 90) {
+      finishMatchSimulation();
+    } else if (matchState.openLineup) {
+      matchState.openLineup = false;
+      openMatchLineup();
+    }
   }
 
   // La alineación en partido es la de siempre, sin reservas; nada se guarda fuera del partido.
@@ -4778,6 +4677,7 @@
     const past = simulation.events.slice(0, matchState.eventIndex);
     const places = (list) => list.map((player) => `${player.name}@${player.x},${player.y}`).sort().join("|");
     const moved = places(lineup.starters) !== places(currentLineupData.starters);
+    lineup.formation = currentLineupData.formation;
     lineup.starters = currentLineupData.starters;
     lineup.bench = currentLineupData.bench;
     if (ins.length || moved) {
@@ -4849,11 +4749,37 @@
       stats.matches += 1;
       if (!simulation.starters || simulation.starters.includes(name)) stats.starts += 1;
     });
+    const fixture = {
+      homeName: currentGameData.homeName,
+      awayName: currentGameData.awayName,
+      homeScore: matchState.homeScore,
+      awayScore: matchState.awayScore,
+      competition: simulation.competition || currentGameData.matchLeague || currentGameData.league,
+      stage: currentGameData.stageLabel || currentGameData.matchday || "",
+      dateLabel: currentGameData.date || ""
+    };
     (simulation.events || []).forEach((event) => {
       if (event.scorer) statsFor(event.scorer).goals += 1;
       if (event.assist) statsFor(event.assist).assists += 1;
-      if (event.player) statsFor(event.player)[event.kind === "red-card" ? "red" : "yellow"] += 1;
+      if (event.player && event.kind === "card") statsFor(event.player).yellow += 1;
+      if (event.player && event.kind === "red-card") statsFor(event.player).red += 1;
     });
+    const events = simulation.events || [];
+    (simulation.playedPlayers || []).forEach((name) => {
+      const state = playerStates[`${currentGameData.club}|${name}`];
+      const count = (test) => events.filter(test).length;
+      state.log = [...(state.log || []), {
+        ...fixture,
+        goals: count((event) => event.scorer === name),
+        assists: count((event) => event.assist === name),
+        yellow: count((event) => event.kind === "card" && event.player === name),
+        red: count((event) => event.kind === "red-card" && event.player === name)
+      }].slice(-70);
+    });
+    if (currentGameData.seasonEngine) {
+      const season = ensureLeagueSeason(currentGameData);
+      season.matchLog = [...(season.matchLog || []), fixture];
+    }
   }
 
   function playedRounds(gameData) {
@@ -4903,27 +4829,17 @@
     if (!matchState || matchState.finished || matchState.paused) return;
     if (matchState.hold > 0) {
       matchState.hold -= 1;
-      if (!matchState.hold) {
-        matchGoal.hidden = true;
-        if (matchState.openLineup) {
-          matchState.openLineup = false;
-          openMatchLineup();
-        }
-      }
+      if (!matchState.hold && !playNextMatchMoment()) endMatchMoments();
       return;
     }
     matchState.minute = Math.min(90, matchState.minute + 1);
     const event = revealMatchEventsUpTo(matchState.minute);
     moveMatchPitch(event);
-    const forced = matchState.minute < 90 ? matchState.forced : null;
+    matchState.openLineup = Boolean(matchState.forced) && matchState.minute < 90;
     matchState.forced = null;
-    if (forced) {
-      if (matchState.view !== "live") showMatchView("live");
-      showMatchMoment(forced);
-      matchState.openLineup = true;
-    } else if (matchMomentRank(event) && matchState.view === "live") showMatchMoment(event);
+    const playing = playNextMatchMoment();
     renderMatchDay();
-    if (matchState.minute >= 90) finishMatchSimulation();
+    if (!playing) endMatchMoments();
   }
 
   function startMatchClock() {
@@ -4951,7 +4867,7 @@
       lineup, seed, fans,
       others: matchDayFixtures(),
       minute: 0, eventIndex: 0, homeScore: 0, awayScore: 0,
-      subs: 0, reruns: 0, gone: [], entered: {}, speed: 1, hold: 0, view: "day",
+      subs: 0, reruns: 0, gone: [], entered: {}, speed: 1, hold: 0, view: "day", moments: [], openLineup: false,
       finished: false, paused: false
     };
     matchFeed.innerHTML = "";
@@ -8449,7 +8365,8 @@
 
   // En el campo manda la posición del hueco (x, y); en banquillo y reservas, la principal.
   function lineupPositionInfo(player) {
-    const slot = lineupSlots.find((item) => item.x === player.x && item.y === player.y);
+    const slot = formationSlots(currentLineupData && currentLineupData.formation)
+      .find((item) => item.x === player.x && item.y === player.y);
     const position = slot ? slot.position : player.position || "MC";
     const known = [player.position, ...(player.positions || [])];
     return { position, outOfPosition: Boolean(slot && player.position && !known.includes(position)) };
@@ -8469,7 +8386,7 @@
   }
 
   function lineupPositionGroup(position) {
-    return positionGroupFromCode(position);
+    return positionTagGroup(position);
   }
 
   function lineupPlayerInner(player, index) {
@@ -8597,6 +8514,43 @@
     }
   }
 
+  function openFormationPicker() {
+    if (!currentLineupData || !formationModal) return;
+    formationList.innerHTML = Object.entries(FORMATIONS).map(([name, slots]) => {
+      const active = currentLineupData.formation === name;
+      return `<button class="captain-option${active ? " is-active" : ""}" type="button" data-formation="${name}" aria-pressed="${active}">
+        <span class="captain-option-copy">
+          <strong>${name}</strong>
+          <small>${slots.slice(1).map((slot) => slot.position).join(" · ")}</small>
+        </span>
+        <span class="captain-option-check" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 17.5 4 12l2-2 3.500 3.500L18 5l2 2z"/></svg></span>
+      </button>`;
+    }).join("");
+    formationModal.classList.add("is-visible");
+    formationModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeFormationPicker() {
+    if (!formationModal) return;
+    formationModal.classList.remove("is-visible");
+    formationModal.setAttribute("aria-hidden", "true");
+  }
+
+  // Los mismos once, repartidos en los huecos de la nueva formación.
+  function selectFormation(name) {
+    const data = currentLineupData;
+    if (!data || !FORMATIONS[name]) return;
+    const slots = formationSlots(name);
+    const picked = autoPickStarters(data.starters, slots);
+    if (picked.length === data.starters.length) {
+      data.formation = name;
+      data.starters = picked.map((player, index) => ({ ...player, x: slots[index].x, y: slots[index].y }));
+      saveCurrentLineup();
+      renderLineupScreen(data);
+    }
+    closeFormationPicker();
+  }
+
   function selectCaptain(index) {
     if (!currentLineupData) return;
     const player = currentLineupData.starters[index];
@@ -8638,11 +8592,11 @@
       || (data.starters.find((player) => player.captain) || {}).name
       || "";
     // Lesionados y sancionados no se eligen: quedan en reservas.
-    const selection = buildAutoLineupSelection(pool.filter((player) => !lineupPlayerStatus(player)), benchCapacityForGame(currentGameData));
+    const selection = buildAutoLineupSelection(pool.filter((player) => !lineupPlayerStatus(player)), benchCapacityForGame(currentGameData), formationSlots(data.formation));
     selection.reservePlayers.push(...pool.filter((player) => lineupPlayerStatus(player)));
     const starters = selection.starters
       .map((player, index) => {
-        const slot = lineupSlots[index];
+        const slot = formationSlots(data.formation)[index];
         if (!slot) return null;
         return { ...player, x: slot.x, y: slot.y, captain: false };
       })
@@ -8893,6 +8847,7 @@
       lineupCloseTimer = null;
     }
     if (captainModal && captainModal.classList.contains("is-visible")) closeCaptainPicker(false);
+    closeFormationPicker();
     const target = lineupReturnFocus;
     lineupReturnFocus = null;
     currentLineupData = null;
@@ -8921,66 +8876,38 @@
     const ourIsHome = game.venue !== "Visitante";
     const ourName = game.club || (ourIsHome ? game.homeName : game.awayName);
     const opponentName = ourIsHome ? game.awayName : game.homeName;
-    const seed = hashText(`${ourName}|${opponentName}`);
-    const outcomePatterns = [
-      ["W", "D", "L", "W", "D"],
-      ["W", "W", "D", "L", "D"],
-      ["D", "W", "L", "W", "L"],
-      ["L", "W", "D", "W", "D"]
-    ];
-    const scoreTables = {
-      W: [[2, 0], [1, 0], [3, 1], [2, 1], [1, 0]],
-      D: [[1, 1], [2, 2], [0, 0], [1, 1], [2, 2]],
-      L: [[0, 1], [0, 2], [1, 2], [1, 3], [0, 1]]
-    };
-    const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-    const crestFor = (side, uid) => {
-      if (side === "our") {
-        if (game.club === "Pogoń Siedlce") return pogonCrest(uid);
-        return game.crestHtml || "";
-      }
-      return ourIsHome ? (game.awayCrestHtml || "") : (game.homeCrestHtml || "");
-    };
-    const pattern = outcomePatterns[seed % outcomePatterns.length];
-    const competition = game.matchLeague || game.league || "";
-    const leagueSize = game.league === "LaLiga EA Sports" ? 20 : 18;
-    const matches = pattern.map((outcome, index) => {
-      const [ourGoals, opponentGoals] = scoreTables[outcome][index % 5];
-      const ourHome = index % 2 === 0;
-      const homeGoals = ourHome ? ourGoals : opponentGoals;
-      const awayGoals = ourHome ? opponentGoals : ourGoals;
-      const matchDate = new Date(Date.UTC(2026, 8 - index * 4, 8 + ((seed + index * 7) % 18)));
-      const round = ((seed + index * 4) % leagueSize) + 1;
-      const dateLabel = `${matchDate.getUTCDate()} ${months[matchDate.getUTCMonth()]} ${matchDate.getUTCFullYear()}`;
-      const homeName = ourHome ? ourName : opponentName;
-      const awayName = ourHome ? opponentName : ourName;
-      const homeCrest = crestFor(ourHome ? "our" : "opponent", `h2h-match-${index}-home`);
-      const awayCrest = crestFor(ourHome ? "opponent" : "our", `h2h-match-${index}-away`);
-      return {
-        outcome,
-        ourGoals,
-        opponentGoals,
-        homeGoals,
-        awayGoals,
-        homeName,
-        awayName,
-        homeCrest,
-        awayCrest,
-        meta: [competition, `Jornada ${round}`, dateLabel].filter(Boolean).join(" · ")
-      };
-    });
-    const wins = matches.filter((match) => match.outcome === "W").length;
-    const draws = matches.filter((match) => match.outcome === "D").length;
-    const losses = matches.filter((match) => match.outcome === "L").length;
+    const season = game.seasonEngine ? ensureLeagueSeason(game) : null;
+    const ourCrest = (ourIsHome ? game.homeCrestHtml : game.awayCrestHtml) || game.crestHtml || "";
+    const opponentCrest = (ourIsHome ? game.awayCrestHtml : game.homeCrestHtml) || "";
+    const matches = ((season && season.matchLog) || [])
+      .filter((match) => [match.homeName, match.awayName].includes(opponentName))
+      .map((match) => {
+        const ourHome = match.homeName === ourName;
+        const ourGoals = ourHome ? match.homeScore : match.awayScore;
+        const opponentGoals = ourHome ? match.awayScore : match.homeScore;
+        return {
+          outcome: ourGoals > opponentGoals ? "W" : ourGoals < opponentGoals ? "L" : "D",
+          ourGoals,
+          opponentGoals,
+          homeGoals: match.homeScore,
+          awayGoals: match.awayScore,
+          homeName: match.homeName,
+          awayName: match.awayName,
+          homeCrest: ourHome ? ourCrest : opponentCrest,
+          awayCrest: ourHome ? opponentCrest : ourCrest,
+          meta: [match.competition, match.stage, match.dateLabel].filter(Boolean).join(" · ")
+        };
+      })
+      .reverse();
     return {
       ourName,
       opponentName,
-      ourCrest: crestFor("our", "h2h-summary-our"),
-      opponentCrest: crestFor("opponent", "h2h-summary-opponent"),
+      ourCrest,
+      opponentCrest,
       matches,
-      wins,
-      draws,
-      losses,
+      wins: matches.filter((match) => match.outcome === "W").length,
+      draws: matches.filter((match) => match.outcome === "D").length,
+      losses: matches.filter((match) => match.outcome === "L").length,
       goalsFor: matches.reduce((total, match) => total + match.ourGoals, 0),
       goalsAgainst: matches.reduce((total, match) => total + match.opponentGoals, 0)
     };
@@ -9053,6 +8980,7 @@
             </div>`;
         })
         .join("");
+      if (!data.matches.length) h2hList.innerHTML = '<p class="player-empty">Sin datos: aún no os habéis enfrentado en tu partida.</p>';
     }
   }
 
@@ -9113,6 +9041,25 @@
     const inbox = ensureLeagueSeason(currentGameData);
     nextSeason.inbox = (inbox.inbox || []).filter((item) => item.status !== "pending");
     nextSeason.inboxSeq = inbox.inboxSeq || 0;
+    nextSeason.matchLog = previousSeason.matchLog || [];
+    const trophies = seasonTrophies(previousSeason, currentGameData);
+    const squadValues = new Map((getLaLigaSquad(currentGameData) || []).map((player) => [player.name, Number(player.value) || 0]));
+    Object.entries(playerStates).forEach(([key, state]) => {
+      if (!key.startsWith(`${currentGameData.club}|`) || !state?.stats?.matches) return;
+      const name = key.slice(currentGameData.club.length + 1);
+      state.history = [...(state.history || []), {
+        season: previousSeason.season,
+        year: Number(String(previousSeason.season).slice(0, 4)) || 2026,
+        competition: currentGameData.league,
+        club: currentGameData.club,
+        matches: state.stats.matches,
+        goals: state.stats.goals,
+        assists: state.stats.assists,
+        value: squadValues.get(name) || 0
+      }];
+      state.titles = [...trophies, ...(state.titles || [])];
+      delete state.log;
+    });
     seasonStates[seasonStateKey(currentGameData)] = nextSeason;
     Object.keys(playerStates).forEach((key) => {
       if (!key.startsWith(`${currentGameData.club}|`) || !playerStates[key]) return;
@@ -10041,6 +9988,10 @@
   document.getElementById("lineupAuto").addEventListener("click", autoSelectLineup);
   document.querySelectorAll("[data-lineup-chip]").forEach((chip) => {
     chip.addEventListener("click", () => {
+      if (chip.dataset.lineupChip === "Formación") {
+        openFormationPicker();
+        return;
+      }
       if (chip.dataset.lineupChip === "Capitán") {
         openCaptainPicker();
         return;
@@ -10519,6 +10470,10 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    if (formationModal && formationModal.classList.contains("is-visible")) {
+      closeFormationPicker();
+      return;
+    }
     if (captainModal && captainModal.classList.contains("is-visible")) {
       closeCaptainPicker();
       return;
