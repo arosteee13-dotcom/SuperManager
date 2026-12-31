@@ -331,6 +331,8 @@
   let squadSort = { key: "position", direction: "desc" };
   let squadListView = "squad";
   let currentGameSection = "Inicio";
+  let leagueTab = "standings";
+  let leagueTeamFilter = "";
   let sectionTransitionTimer = null;
   let squadViewTransitionTimer = null;
   let valueChartPress = null;
@@ -4197,27 +4199,536 @@
       .join("");
   }
 
+  const leagueShortTeamNames = {
+    "Atlético de Madrid": "Atl. Madrid",
+    "Deportivo Alavés": "Alavés"
+  };
+
+  const leagueFormIcons = {
+    W: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 6.1 2.3 2.3 4.7-5" /></svg>',
+    D: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6" /></svg>',
+    L: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m3.2 3.2 5.6 5.6M8.8 3.2 3.2 8.8" /></svg>'
+  };
+
+  function leagueMetaFor(gameData) {
+    const isLaLiga = gameData.league === "LaLiga EA Sports";
+    return {
+      id: gameData.league || "Liga",
+      label: isLaLiga ? "LaLiga" : (gameData.league || "Liga"),
+      country: isLaLiga ? "España" : "Polonia",
+      countryCode: isLaLiga ? "ES" : "PL",
+      totalTeams: isLaLiga ? 20 : 18,
+      baseRound: isLaLiga ? 10 : 9,
+      zones: isLaLiga
+        ? [
+            { label: "Champions", className: "champions", from: 1, to: 4, color: "#0c855c" },
+            { label: "Europa", className: "europa", from: 5, to: 5, color: "#2f6bb0" },
+            { label: "Conf.", className: "conference", from: 6, to: 6, color: "#d2a229" },
+            { label: "Descenso", className: "relegation", from: 18, to: 20, color: "#e5484d" }
+          ]
+        : [
+            { label: "Ascenso", className: "champions", from: 1, to: 2, color: "#0c855c" },
+            { label: "Playoff", className: "europa", from: 3, to: 6, color: "#2f6bb0" },
+            { label: "Descenso", className: "relegation", from: 16, to: 18, color: "#e5484d" }
+          ]
+    };
+  }
+
+  function leagueRoundForGame(gameData, meta) {
+    const match = String(gameData.matchday || "").match(/\d+/);
+    const currentRound = match ? Number(match[0]) : 1;
+    const totalRounds = meta.totalTeams * 2 - 2;
+    return Math.min(totalRounds, Math.max(meta.baseRound, currentRound));
+  }
+
+  function leagueZoneFor(position, meta) {
+    return meta.zones.find((zone) => position >= zone.from && position <= zone.to) || null;
+  }
+
+  function leagueTeamsFor(gameData, meta) {
+    if (meta.id === "LaLiga EA Sports") {
+      return teams.map((team, index) => ({
+        name: team.name,
+        shortName: leagueShortTeamNames[team.name] || team.name,
+        crestHtml: `<img src="${team.logo}" alt="">`,
+        media: Number(team.media) || 70,
+        dbKey: team.dbKey || "",
+        index
+      }));
+    }
+    const ileagueNames = [
+      "Chrobry Głogów", "Wisła Płock", "Arka Gdynia", "Miedź Legnica",
+      "GKS Tychy", "Znicz Pruszków", "Stal Rzeszów", "Wisła Kraków",
+      "Polonia Warszawa", "GKS Katowice", "Odra Opole", "Warta Poznań",
+      "Stal Mielec", "Korona Kielce", "Ruch Chorzów", "Zagłębie Sosnowiec",
+      "Resovia", "Górnik Łęczna"
+    ];
+    const names = [gameData.club, ...ileagueNames]
+      .filter((name, index, list) => name && list.indexOf(name) === index)
+      .slice(0, meta.totalTeams);
+    return names.map((name, index) => ({
+      name,
+      shortName: name,
+      crestHtml: buildClubCrestMarkup(name, gameData, hashText(name), index),
+      media: name === gameData.club ? (Number(gameData.media) || 56) : 52 + (hashText(name) % 12),
+      dbKey: "",
+      index
+    }));
+  }
+
+  function buildLeagueSchedule(teamNames) {
+    const rotation = teamNames.slice();
+    if (rotation.length % 2) rotation.push(null);
+    const count = rotation.length;
+    const rounds = [];
+    for (let round = 0; round < count - 1; round += 1) {
+      const matches = [];
+      for (let index = 0; index < count / 2; index += 1) {
+        const first = rotation[index];
+        const second = rotation[count - 1 - index];
+        if (!first || !second) continue;
+        const swapHome = (round + index) % 2 === 1;
+        matches.push(swapHome ? { home: second, away: first } : { home: first, away: second });
+      }
+      rounds.push(matches);
+      rotation.splice(1, 0, rotation.pop());
+    }
+    const firstHalfRounds = rounds.length;
+    for (let index = 0; index < firstHalfRounds; index += 1) {
+      rounds.push(rounds[index].map((match) => ({ home: match.away, away: match.home })));
+    }
+    return rounds;
+  }
+
+  function makeLeagueRandom(seed) {
+    let state = (seed || 1) >>> 0;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  function sampleLeagueGoals(expected, random) {
+    const limit = Math.exp(-expected);
+    let product = 1;
+    let goals = 0;
+    do {
+      goals += 1;
+      product *= random();
+    } while (product > limit && goals < 8);
+    return goals - 1;
+  }
+
+  function compareLeagueRows(first, second) {
+    return second.pts - first.pts
+      || second.gd - first.gd
+      || second.gf - first.gf
+      || first.name.localeCompare(second.name, "es");
+  }
+
+  function simulateLeagueTable(gameData, meta, teamEntries, schedule, round) {
+    const rows = new Map(teamEntries.map((team) => [team.name, {
+      ...team,
+      pj: 0,
+      w: 0,
+      d: 0,
+      l: 0,
+      gf: 0,
+      ga: 0,
+      gd: 0,
+      pts: 0,
+      form: []
+    }]));
+
+    schedule.slice(0, round).forEach((matches, roundIndex) => {
+      matches.forEach((match) => {
+        const home = rows.get(match.home);
+        const away = rows.get(match.away);
+        if (!home || !away) return;
+        const random = makeLeagueRandom(hashText(`${meta.id}|${roundIndex + 1}|${home.name}|${away.name}`));
+        const homeExpected = Math.max(0.25, Math.min(3.2, 1.32 + (home.media - away.media) * 0.042 + 0.1));
+        const awayExpected = Math.max(0.25, Math.min(3, 1.05 + (away.media - home.media) * 0.042));
+        const homeGoals = sampleLeagueGoals(homeExpected, random);
+        const awayGoals = sampleLeagueGoals(awayExpected, random);
+        match.homeGoals = homeGoals;
+        match.awayGoals = awayGoals;
+        home.pj += 1;
+        away.pj += 1;
+        home.gf += homeGoals;
+        home.ga += awayGoals;
+        away.gf += awayGoals;
+        away.ga += homeGoals;
+        home.gd = home.gf - home.ga;
+        away.gd = away.gf - away.ga;
+        if (homeGoals > awayGoals) {
+          home.w += 1;
+          home.pts += 3;
+          away.l += 1;
+          home.form.push("W");
+          away.form.push("L");
+        } else if (homeGoals < awayGoals) {
+          away.w += 1;
+          away.pts += 3;
+          home.l += 1;
+          home.form.push("L");
+          away.form.push("W");
+        } else {
+          home.d += 1;
+          away.d += 1;
+          home.pts += 1;
+          away.pts += 1;
+          home.form.push("D");
+          away.form.push("D");
+        }
+      });
+    });
+
+    const userRow = rows.get(gameData.club);
+    if (userRow) {
+      const desiredPosition = Math.min(
+        meta.totalTeams,
+        Math.max(1, parseInt(String(gameData.standing || "1").replace(/[^\d]/g, ""), 10) || 1)
+      );
+      const others = Array.from(rows.values()).filter((row) => row !== userRow).sort(compareLeagueRows);
+      const targetIndex = Math.min(others.length - 1, Math.max(0, desiredPosition - 1));
+      const target = others[targetIndex];
+      if (target) {
+        userRow.pj = round;
+        userRow.w = target.w;
+        userRow.d = target.d;
+        userRow.l = target.l;
+        userRow.pts = target.pts;
+        userRow.gf = target.gf + (desiredPosition >= meta.totalTeams ? 0 : 1);
+        userRow.ga = target.ga + (desiredPosition >= meta.totalTeams ? 1 : 0);
+        userRow.gd = userRow.gf - userRow.ga;
+        userRow.form = target.form.slice(-5);
+      }
+    }
+
+    return Array.from(rows.values()).sort(compareLeagueRows);
+  }
+
+  function leaguePlayersFor(gameData, teamEntries) {
+    const entries = [];
+    teamEntries.forEach((team, teamIndex) => {
+      let squad = [];
+      if (team.dbKey) squad = getLaLigaSquadByKey(team.dbKey) || [];
+      else if (team.name === gameData.club) squad = buildSquadEntries(gameData);
+      squad.forEach((player, index) => {
+        entries.push({
+          name: player.name,
+          photo: player.photo || "",
+          rating: Number(player.rating) || 60,
+          position: normalizePositionCode(player.position || "MC"),
+          teamName: team.name,
+          teamShortName: team.shortName,
+          teamCrest: team.crestHtml,
+          portraitIndex: (hashText(`${team.name}|${player.name}`) + teamIndex + index) % 17
+        });
+      });
+    });
+    return entries;
+  }
+
+  function leagueLeaderNumbers(player, round, meta) {
+    const group = positionGroupFromCode(player.position);
+    const seed = hashText(`${meta.id}|${player.teamName}|${player.name}|${round}`);
+    const random = (seed % 1000) / 1000;
+    const ratingBonus = Math.max(0, player.rating - 60);
+    let goals = 0;
+    let assists = 0;
+    if (group === "goalkeeper") {
+      assists = Math.round(random * 0.8);
+    } else if (group === "defender") {
+      goals = Math.round(round * 0.035 + random * 1.2);
+      assists = Math.round(round * (0.08 + ratingBonus * 0.002) + random * 1.1);
+    } else if (group === "midfielder") {
+      goals = Math.round(round * (0.11 + ratingBonus * 0.008) + random * 2);
+      assists = Math.round(round * (0.23 + ratingBonus * 0.01) + random * 2.4);
+    } else {
+      goals = Math.round(round * (0.3 + ratingBonus * 0.011) + random * 2.5);
+      assists = Math.round(round * (0.12 + ratingBonus * 0.006) + random * 1.8);
+    }
+    return {
+      goals: Math.min(round, Math.max(0, goals)),
+      assists: Math.min(round, Math.max(0, assists))
+    };
+  }
+
+  function buildLeagueLeaders(gameData, meta, teamEntries, round) {
+    const players = leaguePlayersFor(gameData, teamEntries).map((player) => {
+      const numbers = leagueLeaderNumbers(player, round, meta);
+      return { ...player, ...numbers };
+    });
+    const scorers = players
+      .filter((player) => player.goals > 0)
+      .sort((first, second) => second.goals - first.goals
+        || second.assists - first.assists
+        || first.name.localeCompare(second.name, "es"))
+      .slice(0, 10);
+    const assisters = players
+      .filter((player) => player.assists > 0)
+      .sort((first, second) => second.assists - first.assists
+        || second.goals - first.goals
+        || first.name.localeCompare(second.name, "es"))
+      .slice(0, 10);
+    return { scorers, assisters };
+  }
+
+  function buildLeagueContext(gameData) {
+    const meta = leagueMetaFor(gameData);
+    const teamEntries = leagueTeamsFor(gameData, meta);
+    const totalRounds = meta.totalTeams * 2 - 2;
+    const round = leagueRoundForGame(gameData, meta);
+    const schedule = buildLeagueSchedule(teamEntries.map((team) => team.name));
+    const table = simulateLeagueTable(gameData, meta, teamEntries, schedule, round);
+    const leaders = buildLeagueLeaders(gameData, meta, teamEntries, round);
+    return {
+      meta,
+      teamEntries,
+      teamByName: new Map(teamEntries.map((team) => [team.name, team])),
+      totalRounds,
+      round,
+      schedule,
+      fixtures: schedule[round - 1] || [],
+      table,
+      leaders
+    };
+  }
+
+  function leagueFormLabel(result) {
+    return result === "W" ? "victoria" : result === "L" ? "derrota" : "empate";
+  }
+
+  function renderLeagueForm(form) {
+    const results = (form || []).slice(-5);
+    if (!results.length) return "";
+    const label = results.map(leagueFormLabel).join(", ");
+    return `<span class="league-form" aria-label="Últimos resultados: ${label}">${results
+      .map((result) => `<span class="league-form-dot is-${result.toLowerCase()}" title="${leagueFormLabel(result)}">${leagueFormIcons[result] || ""}</span>`)
+      .join("")}</span>`;
+  }
+
+  function renderLeagueRoundRow(context, meta, tab) {
+    const legend = meta.zones
+      .map((zone) => `<span class="league-legend-item"><i style="background: ${zone.color}" aria-hidden="true"></i>${zone.label}</span>`)
+      .join("");
+    const aside = tab === "standings"
+      ? `<div class="league-legend">${legend}</div>`
+      : tab === "fixtures"
+        ? `<span class="league-round-note">${context.fixtures.length} partidos</span>`
+        : `<span class="league-round-note">Temporada 2026/27</span>`;
+    return `<div class="league-round-row">
+      <strong>Jornada ${context.round} <span>de ${context.totalRounds}</span></strong>
+      ${aside}
+    </div>`;
+  }
+
+  function leagueLeadersMarkup(leaders) {
+    const topScorer = leaders.scorers[0];
+    const topAssister = leaders.assisters[0];
+    const card = (label, player, value, isAssist) => {
+      if (!player) return "";
+      return `<article class="league-leader-card">
+        <span class="league-leader-label">${label}</span>
+        <div class="league-leader-main">
+          <span class="league-leader-avatar">
+            <span class="lineup-avatar">${playerAvatarMarkup(player, player.portraitIndex)}</span>
+            <span class="league-leader-crest" aria-hidden="true">${player.teamCrest}</span>
+          </span>
+          <span class="league-leader-copy">
+            <strong>${player.name}</strong>
+            <small>${player.teamShortName}</small>
+          </span>
+          <span class="league-leader-value${isAssist ? " is-assists" : ""}" aria-label="${value} ${isAssist ? "asistencias" : "goles"}">${value}${isAssist ? bootIcon : ballIcon}</span>
+        </div>
+      </article>`;
+    };
+    if (!topScorer && !topAssister) return "";
+    return `<div class="league-leaders">
+      ${card("Máximo goleador", topScorer, topScorer ? topScorer.goals : 0, false)}
+      ${card("Máximo asistente", topAssister, topAssister ? topAssister.assists : 0, true)}
+    </div>`;
+  }
+
+  function renderLeagueStandings(context, gameData) {
+    const { meta, table } = context;
+    const query = normalizeTeamText(leagueTeamFilter.trim());
+    const rows = table
+      .map((row, index) => ({ row, position: index + 1 }))
+      .filter(({ row }) => !query
+        || normalizeTeamText(row.name).includes(query)
+        || normalizeTeamText(row.shortName).includes(query));
+    const markup = rows.length
+      ? rows.map(({ row, position }) => {
+        const zone = leagueZoneFor(position, meta);
+        const isCurrent = row.name === gameData.club;
+        return `<div class="league-standing-row${isCurrent ? " is-current" : ""}${zone ? ` is-${zone.className}` : ""}">
+          <span class="league-pos">${position}</span>
+          <span class="league-team">
+            <span class="league-crest" aria-hidden="true">${row.crestHtml}</span>
+            <span class="league-team-copy">
+              <span class="league-team-name-line">
+                <strong>${row.shortName}</strong>
+                ${isCurrent ? '<span class="league-you">★ Tú</span>' : ""}
+              </span>
+              ${renderLeagueForm(row.form)}
+            </span>
+          </span>
+          <span class="league-stat">${row.pj}</span>
+          <span class="league-stat">${row.w}</span>
+          <span class="league-stat">${row.d}</span>
+          <span class="league-stat league-stat-losses">${row.l}</span>
+          <span class="league-stat league-stat-dg">${row.gd > 0 ? `+${row.gd}` : row.gd}</span>
+          <span class="league-points">${row.pts}</span>
+        </div>`;
+      }).join("")
+      : `<div class="league-empty">${query ? "No hay equipos que coincidan con la búsqueda." : "No hay clasificación disponible."}</div>`;
+    return `<div class="league-table-card">
+      <div class="league-table-head">
+        <span>#</span>
+        <span>Equipo</span>
+        <span>PJ</span>
+        <span>G</span>
+        <span>E</span>
+        <span>P</span>
+        <span>DG</span>
+        <span>PTS</span>
+      </div>
+      <div class="league-table-body">${markup}</div>
+    </div>${leagueLeadersMarkup(context.leaders)}`;
+  }
+
+  function renderLeagueFixtures(context, gameData) {
+    if (!context.fixtures.length) {
+      return '<div class="league-empty">No hay jornadas disponibles.</div>';
+    }
+    const rows = context.fixtures.map((fixture) => {
+      const home = context.teamByName.get(fixture.home);
+      const away = context.teamByName.get(fixture.away);
+      if (!home || !away) return "";
+      const isCurrent = home.name === gameData.club || away.name === gameData.club;
+      const homeScore = Number.isFinite(fixture.homeGoals) ? fixture.homeGoals : "-";
+      const awayScore = Number.isFinite(fixture.awayGoals) ? fixture.awayGoals : "-";
+      return `<div class="league-fixture${isCurrent ? " is-current" : ""}">
+        <span class="league-fixture-team is-home">
+          <span class="league-fixture-name">${home.shortName}</span>
+          <span class="league-fixture-crest" aria-hidden="true">${home.crestHtml}</span>
+        </span>
+        <span class="league-fixture-score" aria-label="${home.shortName} ${homeScore}, ${away.shortName} ${awayScore}">
+          <strong>${homeScore}</strong><i>-</i><strong>${awayScore}</strong>
+        </span>
+        <span class="league-fixture-team is-away">
+          <span class="league-fixture-crest" aria-hidden="true">${away.crestHtml}</span>
+          <span class="league-fixture-name">${away.shortName}</span>
+        </span>
+      </div>`;
+    }).join("");
+    return `<section class="league-fixtures-card">
+      <header class="league-section-head">
+        <strong>Jornada ${context.round}</strong>
+        <span>${context.fixtures.length} partidos</span>
+      </header>
+      ${rows}
+    </section>`;
+  }
+
+  function renderLeagueStats(context) {
+    const list = (players, valueKey, icon, empty) => {
+      if (!players.length) return `<div class="league-empty">${empty}</div>`;
+      return `<div class="league-stat-list">${players.map((player, index) => `<div class="league-stat-row">
+        <span class="league-stat-rank">${index + 1}</span>
+        <span class="league-stat-avatar">
+          <span class="lineup-avatar">${playerAvatarMarkup(player, player.portraitIndex)}</span>
+          <span class="league-stat-crest" aria-hidden="true">${player.teamCrest}</span>
+        </span>
+        <span class="league-stat-copy">
+          <strong>${player.name}</strong>
+          <small>${player.teamShortName}</small>
+        </span>
+        <span class="league-stat-total">${player[valueKey]}${icon}</span>
+      </div>`).join("")}</div>`;
+    };
+    return `<section class="league-stats-card">
+      <header class="league-section-head">
+        <strong>Máximos goleadores</strong>
+        <span>Jornada ${context.round}</span>
+      </header>
+      ${list(context.leaders.scorers, "goals", ballIcon, "Todavía no hay goleadores.")}
+    </section>
+    <section class="league-stats-card">
+      <header class="league-section-head">
+        <strong>Máximos asistentes</strong>
+        <span>Jornada ${context.round}</span>
+      </header>
+      ${list(context.leaders.assisters, "assists", bootIcon, "Todavía no hay asistentes.")}
+    </section>`;
+  }
+
+  function selectLeagueTab(tab) {
+    leagueTab = ["standings", "fixtures", "stats"].includes(tab) ? tab : "standings";
+    if (currentGameData) renderLeagueScreen(currentGameData);
+    const scroll = gameScreen.querySelector(".game-scroll");
+    if (scroll) scroll.scrollTop = 0;
+  }
+
+  function renderLeagueScreen(gameData) {
+    if (!gameData) return;
+    const context = buildLeagueContext(gameData);
+    const meta = context.meta;
+    const flag = document.getElementById("leagueTopFlag");
+    const title = document.getElementById("leagueTopName");
+    if (flag) {
+      flag.innerHTML = typeof flagSVG === "function" ? flagSVG(meta.countryCode, 22) : "";
+    }
+    if (title) title.textContent = `${meta.country} · ${meta.label}`;
+    document.querySelectorAll("[data-league-tab]").forEach((button) => {
+      const active = button.dataset.leagueTab === leagueTab;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+      button.tabIndex = active ? 0 : -1;
+    });
+    const searchToggle = document.getElementById("leagueSearchToggle");
+    const search = document.getElementById("leagueSearch");
+    if (searchToggle && search) {
+      searchToggle.setAttribute("aria-expanded", search.hidden ? "false" : "true");
+    }
+    const body = document.getElementById("leagueBody");
+    if (!body) return;
+    const content = leagueTab === "fixtures"
+      ? renderLeagueFixtures(context, gameData)
+      : leagueTab === "stats"
+        ? renderLeagueStats(context)
+        : renderLeagueStandings(context, gameData);
+    body.innerHTML = `${renderLeagueRoundRow(context, meta, leagueTab)}${content}`;
+  }
+
   function showGameSection(section, options = {}) {
     const isSquad = section === "Plantilla";
+    const isLeague = section === "Liga";
     const dashboard = document.getElementById("gameContent");
     const squad = document.getElementById("squadContent");
+    const league = document.getElementById("leagueContent");
     const previousSection = currentGameSection;
     const animate = options.animate !== false && previousSection !== section;
     const sectionOrder = ["Inicio", "Plantilla", "Mercado", "Liga", "Club"];
-    if (dashboard) dashboard.hidden = isSquad;
+    if (dashboard) dashboard.hidden = isSquad || isLeague;
     if (squad) squad.hidden = !isSquad;
+    if (league) league.hidden = !isLeague;
+    gameScreen.classList.toggle("is-league-section", isLeague);
     if (isSquad && currentGameData) renderSquadScreen(currentGameData);
+    if (isLeague && currentGameData) renderLeagueScreen(currentGameData);
     document.querySelectorAll(".game-nav-item").forEach((item) => {
       const isActive = item.dataset.gameNav === section;
       item.classList.toggle("is-active", isActive);
       if (isActive) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
     });
-    [dashboard, squad].forEach((element) => {
+    [dashboard, squad, league].forEach((element) => {
       if (element) element.classList.remove("section-enter-left", "section-enter-right");
     });
     if (animate) {
-      const incoming = isSquad ? squad : dashboard;
+      const incoming = isSquad ? squad : isLeague ? league : dashboard;
       if (incoming) {
         const direction = sectionOrder.indexOf(section) > sectionOrder.indexOf(previousSection)
           ? "right"
@@ -4300,6 +4811,14 @@
     currentGameData = data;
     squadListView = "squad";
     currentGameSection = "Inicio";
+    leagueTab = "standings";
+    leagueTeamFilter = "";
+    const leagueSearchBox = document.getElementById("leagueSearch");
+    const leagueSearchField = document.getElementById("leagueSearchInput");
+    const leagueSearchButton = document.getElementById("leagueSearchToggle");
+    if (leagueSearchBox) leagueSearchBox.hidden = true;
+    if (leagueSearchField) leagueSearchField.value = "";
+    if (leagueSearchButton) leagueSearchButton.setAttribute("aria-expanded", "false");
     gameReturnFocus = opener || document.activeElement;
     renderGameScreen(data);
     showGameSection("Inicio", { animate: false });
@@ -5383,13 +5902,69 @@
   document.querySelectorAll(".game-nav-item").forEach((item) => {
     item.addEventListener("click", () => {
       const section = item.dataset.gameNav;
-      if (section === "Inicio" || section === "Plantilla") {
+      if (section === "Inicio" || section === "Plantilla" || section === "Liga") {
         showGameSection(section);
       } else {
         showToast(`${section} · próximamente`);
       }
     });
   });
+
+  const leagueTabsEl = document.getElementById("leagueTabs");
+  if (leagueTabsEl) {
+    leagueTabsEl.addEventListener("click", (event) => {
+      const tab = event.target.closest ? event.target.closest("[data-league-tab]") : null;
+      if (!tab) return;
+      selectLeagueTab(tab.dataset.leagueTab);
+    });
+  }
+
+  const leagueMenuBtn = document.getElementById("leagueMenu");
+  if (leagueMenuBtn) leagueMenuBtn.addEventListener("click", openGameMenuModal);
+
+  const leagueStatsShortcut = document.getElementById("leagueStatsShortcut");
+  if (leagueStatsShortcut) {
+    leagueStatsShortcut.addEventListener("click", () => selectLeagueTab("stats"));
+  }
+
+  const leagueSearchToggle = document.getElementById("leagueSearchToggle");
+  const leagueSearchBox = document.getElementById("leagueSearch");
+  const leagueSearchInput = document.getElementById("leagueSearchInput");
+  const leagueSearchClear = document.getElementById("leagueSearchClear");
+  const setLeagueSearchOpen = (open) => {
+    if (!leagueSearchBox || !leagueSearchToggle) return;
+    leagueSearchBox.hidden = !open;
+    leagueSearchToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open && leagueSearchInput) {
+      leagueSearchInput.focus({ preventScroll: true });
+      return;
+    }
+    leagueTeamFilter = "";
+    if (leagueSearchInput) leagueSearchInput.value = "";
+    if (currentGameData) renderLeagueScreen(currentGameData);
+  };
+  if (leagueSearchToggle) {
+    leagueSearchToggle.addEventListener("click", () => {
+      setLeagueSearchOpen(Boolean(leagueSearchBox && leagueSearchBox.hidden));
+    });
+  }
+  if (leagueSearchInput) {
+    leagueSearchInput.addEventListener("input", () => {
+      leagueTeamFilter = leagueSearchInput.value;
+      if (leagueTab !== "standings") leagueTab = "standings";
+      if (currentGameData) renderLeagueScreen(currentGameData);
+    });
+  }
+  if (leagueSearchClear) {
+    leagueSearchClear.addEventListener("click", () => {
+      leagueTeamFilter = "";
+      if (leagueSearchInput) {
+        leagueSearchInput.value = "";
+        leagueSearchInput.focus({ preventScroll: true });
+      }
+      if (currentGameData) renderLeagueScreen(currentGameData);
+    });
+  }
 
   const squadViewEl = document.getElementById("squadViewToggle");
   if (squadViewEl) {
