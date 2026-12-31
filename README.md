@@ -18,7 +18,7 @@ python3 -m http.server 5173
 - Renovación de contrato con salario exacto, duración, roles y bonus.
 - **18 rasgos** (5 de portero y 13 de campo), con efectos en la simulación y menciones cuando influyen.
 - Alineación 4-3-3, auto-elección, selector de capitán y simulación minuto a minuto. Las lesiones y sanciones se muestran sobre la ficha táctica del jugador.
-- Autoguardado en `localStorage`.
+- Autoguardado en `localStorage`. Al terminar una temporada, el botón **Nueva temporada** reinicia Liga, Copa y Supercopa desde cero.
 
 ## Datos
 
@@ -30,7 +30,7 @@ python3 -m http.server 5173
 
 ## Limitaciones
 
-- Mercado, Club, tienda, editor y nube son todavía de prototipo. La temporada arranca con las 10 primeras jornadas ya simuladas y avanza con los partidos; la Copa del Rey y la Supercopa se juegan en sus semanas correspondientes. Las estadísticas individuales de jugadores siguen siendo simuladas.
+- Mercado, Club, tienda, editor y nube son todavía de prototipo. La temporada arranca en la Jornada 1 con la clasificación y las estadísticas a cero, y avanza con los partidos; la Copa del Rey y la Supercopa se juegan en sus semanas correspondientes. Las estadísticas individuales de jugadores siguen siendo simuladas.
 - El resto de ligas usan datos de ejemplo. En el selector de país solo España y Polonia tienen competiciones cargadas; las eliminatorias completas están implementadas para España. La Copa del Rey usa clubes reales y simulados de categorías inferiores, pero esos clubes no tienen plantilla ni estadísticas individuales. Las sustituciones en directo y la prórroga no están implementadas; las eliminatorias a partido único se deciden por penaltis si terminan empatadas. Las lesiones y las tarjetas rojas de un partido generan bajas de 1 a 3 partidos; no hay entrenamientos.
 - Avatares, escudos y logos se cargan directamente desde URLs externas; la app necesita conexión y depende de esos servidores.
 

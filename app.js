@@ -246,6 +246,8 @@
   const teamEmpty = document.getElementById("teamEmpty");
   const teamSearch = document.getElementById("teamSearch");
   const gameScreen = document.getElementById("gameScreen");
+  const gamePlayButton = document.getElementById("gamePlay");
+  const gamePlayDefaultMarkup = gamePlayButton ? gamePlayButton.innerHTML : "";
   const lineupScreen = document.getElementById("lineupScreen");
   const gameMenuModal = document.getElementById("gameMenuModal");
   const gameMenuStay = document.getElementById("gameMenuStay");
@@ -4332,7 +4334,7 @@
       country: isLaLiga ? "España" : "Polonia",
       countryCode: isLaLiga ? "ES" : "PL",
       totalTeams: isLaLiga ? 20 : 18,
-      baseRound: isLaLiga ? 10 : 9,
+      baseRound: 0,
       zones: isLaLiga
         ? [
             { label: "Champions", className: "champions", from: 1, to: 4, color: "#0c855c" },
@@ -4511,7 +4513,7 @@
     });
 
     const userRow = rows.get(gameData.club);
-    if (userRow && gameData.leagueShowUser !== false) {
+    if (round > 0 && userRow && gameData.leagueShowUser !== false) {
       const desiredPosition = Math.min(
         meta.totalTeams,
         Math.max(1, parseInt(String(gameData.standing || "1").replace(/[^\d]/g, ""), 10) || 1)
@@ -4696,7 +4698,6 @@
     };
   }
 
-  const SEASON_START_MS = Date.UTC(2026, 7, 15);
   const LEAGUE_CUP_WEEKS = {
     "Copa del Rey": [7, 10, 17, 19, 22, 25, 28, 35],
     "Supercopa de España": [20, 21]
@@ -4721,8 +4722,10 @@
     return gameData.club || "local";
   }
 
-  function seasonDateForWeek(week) {
-    const date = new Date(SEASON_START_MS + Math.max(0, Number(week) || 0) * 7 * 86400000);
+  function seasonDateForWeek(week, season) {
+    const seasonYear = String(season && season.season || "").match(/(\d{4})/);
+    const start = Date.UTC(seasonYear ? Number(seasonYear[1]) : 2026, 7, 15);
+    const date = new Date(start + Math.max(0, Number(week) || 0) * 7 * 86400000);
     const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
     return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
   }
@@ -4917,9 +4920,29 @@
     };
   }
 
-  function createSpanishCups(teamEntries, gameData) {
+  function resolveSupercopaSeedEntries(teamEntries, gameData, seedNames) {
+    if (!Array.isArray(seedNames)) return supercopaSeedEntries(teamEntries, gameData);
+    const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
+    const entries = [];
+    seedNames.forEach((name) => {
+      const team = teamByName.get(name);
+      if (team && !entries.includes(team)) entries.push(team);
+    });
+    teamEntries
+      .slice()
+      .sort((first, second) => (
+        (Number(second.media) || 0) - (Number(first.media) || 0)
+        || first.name.localeCompare(second.name, "es")
+      ))
+      .forEach((team) => {
+        if (entries.length < 4 && !entries.includes(team)) entries.push(team);
+      });
+    return entries.slice(0, 4);
+  }
+
+  function createSpanishCups(teamEntries, gameData, supercopaSeedNames) {
     const lowerTeams = spanishLowerTeamEntries(gameData);
-    const supercopaSeeds = supercopaSeedEntries(teamEntries, gameData);
+    const supercopaSeeds = resolveSupercopaSeedEntries(teamEntries, gameData, supercopaSeedNames);
     return {
       "Copa del Rey": buildCopaDelRey(teamEntries, lowerTeams, supercopaSeeds, gameData),
       "Supercopa de España": buildLeagueCup("Supercopa de España", supercopaSeeds, LEAGUE_CUP_WEEKS["Supercopa de España"], gameData)
@@ -5142,7 +5165,7 @@
     });
   }
 
-  function createLeagueSeason(gameData) {
+  function createLeagueSeason(gameData, supercopaSeedNames) {
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
     const baseRound = Math.min(meta.totalTeams * 2 - 2, meta.baseRound);
@@ -5165,6 +5188,7 @@
     const season = {
       version: 1,
       cupVersion: 2,
+      startWeek: 0,
       club: gameData.club,
       league: meta.id,
       season: "2026/27",
@@ -5175,7 +5199,7 @@
       finished: false
     };
     if (meta.id === "LaLiga EA Sports") {
-      season.cups = createSpanishCups(teamEntries, gameData);
+      season.cups = createSpanishCups(teamEntries, gameData, supercopaSeedNames);
       simulateSpanishCupsBeforeWeek(season, gameData);
     }
     return season;
@@ -5195,6 +5219,10 @@
       season = createLeagueSeason(gameData);
       seasonStates[key] = season;
     }
+    if (season.startWeek !== 0 && !season.userStarted) {
+      season = createLeagueSeason(gameData);
+      seasonStates[key] = season;
+    }
     if (gameData.league === "LaLiga EA Sports" && season.cupVersion !== 2) {
       const meta = leagueMetaFor(gameData);
       season.cups = createSpanishCups(leagueTeamsFor(gameData, meta), gameData);
@@ -5206,7 +5234,7 @@
 
   function seasonTableRows(season, teamEntries) {
     const teamByName = new Map(teamEntries.map((team) => [team.name, team]));
-    return Object.entries(season.table || {}).map(([name, row]) => {
+    const rows = Object.entries(season.table || {}).map(([name, row]) => {
       const team = teamByName.get(name) || {
         name,
         shortName: leagueShortTeamNames[name] || name,
@@ -5214,16 +5242,24 @@
         media: 70
       };
       return { ...team, ...row, gd: (Number(row.gf) || 0) - (Number(row.ga) || 0) };
-    }).sort(compareLeagueRows);
+    });
+    if (rows.length && rows.every((row) => (Number(row.pj) || 0) === 0)) {
+      return rows.sort((first, second) => (
+        (Number(second.media) || 0) - (Number(first.media) || 0)
+        || first.name.localeCompare(second.name, "es")
+      ));
+    }
+    return rows.sort(compareLeagueRows);
   }
 
   function buildSeasonLeagueContext(gameData, season) {
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
     const totalRounds = meta.totalTeams * 2 - 2;
-    const round = season.week;
+    const playedRound = Math.min(totalRounds, Math.max(0, season.week));
+    const round = Math.max(1, playedRound);
     const table = seasonTableRows(season, teamEntries);
-    const leaders = buildLeagueLeaders(gameData, meta, teamEntries, round);
+    const leaders = buildLeagueLeaders(gameData, meta, teamEntries, playedRound);
     return {
       meta,
       teamEntries,
@@ -5231,7 +5267,7 @@
       totalRounds,
       round,
       schedule: season.fixtures,
-      fixtures: season.fixtures[Math.max(0, round - 1)] || [],
+      fixtures: season.fixtures[Math.max(0, playedRound - 1)] || [],
       table,
       leaders,
       season,
@@ -5259,7 +5295,7 @@
       cupId,
       competitionId: cupId,
       competitionKind: "cup",
-      statsLabel: "Temporada 2026/27",
+      statsLabel: `Temporada ${season.season || "2026/27"}`,
       currentCupRound: cup.rounds.findIndex((round) => !round.done),
       table: [],
       fixtures: [],
@@ -5339,7 +5375,7 @@
     gameData.seasonWeek = season.week;
     gameData.standing = userPosition ? `${userPosition}º` : "—";
     gameData.media = Number(userTeam.media) || gameData.media;
-    gameData.date = seasonDateForWeek(season.week);
+    gameData.date = seasonDateForWeek(season.week, season);
     gameData.weekLabel = `Semana ${season.week + 1}`;
     gameData.competitionLogoHtml = "";
     gameData.matchKind = "end";
@@ -5521,7 +5557,7 @@
     const row = season.table[gameData.club];
     if (position) save.position = `${position}º en Liga (${gameData.league})`;
     if (row) save.stats = `${row.pj} PJ · ${row.w}V - ${row.d}E - ${row.l}D`;
-    save.date = seasonDateForWeek(season.week);
+    save.date = seasonDateForWeek(season.week, season);
     const saveIndex = saves.indexOf(save);
     const card = saveIndex >= 0 ? document.querySelector(`.save-card[data-index="${saveIndex}"]`) : null;
     if (card) {
@@ -5553,7 +5589,7 @@
       ? `<div class="league-legend">${legend}</div>`
       : tab === "fixtures"
         ? `<span class="league-round-note">${context.fixtures.length} partidos</span>`
-        : `<span class="league-round-note">Temporada 2026/27</span>`;
+        : `<span class="league-round-note">Temporada ${context.season ? context.season.season : "2026/27"}</span>`;
     return `<div class="league-round-row">
       <strong>Jornada ${context.round} <span>de ${context.totalRounds}</span></strong>
       ${aside}
@@ -6197,6 +6233,16 @@
 
     const notices = document.getElementById("gameNoticeList");
     if (notices) notices.innerHTML = data.notices.map(renderGameNotice).join("");
+    if (gamePlayButton) {
+      if (data.seasonFinished) {
+        gamePlayButton.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z" /></svg>
+          Nueva temporada
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>`;
+      } else {
+        gamePlayButton.innerHTML = gamePlayDefaultMarkup;
+      }
+    }
   }
 
   function closeWizardScreens() {
@@ -6978,10 +7024,60 @@
     }
   }
 
+  function startNextSeason() {
+    if (!currentGameData) return;
+    const previousSeason = ensureLeagueSeason(currentGameData);
+    if (!previousSeason.finished) return;
+    if (lineupScreen.classList.contains("is-open")) closeLineupScreen(false);
+    const meta = leagueMetaFor(currentGameData);
+    const teamEntries = leagueTeamsFor(currentGameData, meta);
+    const previousTable = seasonTableRows(previousSeason, teamEntries);
+    const seedNames = [];
+    const addSeed = (name) => {
+      if (name && !seedNames.includes(name)) seedNames.push(name);
+    };
+    previousTable.slice(0, 2).forEach((row) => addSeed(row.name));
+    const cup = previousSeason.cups && previousSeason.cups["Copa del Rey"];
+    const finalRound = cup && cup.rounds[cup.rounds.length - 1];
+    const finalTie = finalRound && Array.isArray(finalRound.ties) ? finalRound.ties[0] : null;
+    if (finalTie) {
+      const champion = cup.champ || finalTie.w;
+      const runnerUp = champion === finalTie.home ? finalTie.away : finalTie.home;
+      addSeed(champion);
+      addSeed(runnerUp);
+    }
+    previousTable.forEach((row) => addSeed(row.name));
+    const nextSeason = createLeagueSeason(currentGameData, seedNames.slice(0, 4));
+    const seasonYear = String(previousSeason.season || "").match(/(\d{4})\/(\d{2})/);
+    if (seasonYear) {
+      const startYear = Number(seasonYear[1]) + 1;
+      nextSeason.season = `${startYear}/${String((startYear + 1) % 100).padStart(2, "0")}`;
+    }
+    seasonStates[seasonStateKey(currentGameData)] = nextSeason;
+    Object.keys(playerStates).forEach((key) => {
+      if (!key.startsWith(`${currentGameData.club}|`) || !playerStates[key]) return;
+      delete playerStates[key].injuryMatches;
+      delete playerStates[key].suspensionMatches;
+    });
+    leagueTab = "standings";
+    leagueCompetitionId = "LaLiga EA Sports";
+    leagueCupRound = null;
+    syncSeasonGameData(currentGameData, nextSeason);
+    updateSaveSummaryFromSeason(nextSeason, currentGameData);
+    const save = saves.find((item) => item.club === currentGameData.club && item.source === "new");
+    if (save) save.season = `Temporada ${Number(nextSeason.season.slice(0, 4))}`;
+    saveAutosave();
+    if (gameScreen.classList.contains("is-open")) {
+      renderGameScreen(currentGameData);
+      if (currentGameSection === "Liga") renderLeagueScreen(currentGameData);
+    }
+    showToast(`Nueva temporada ${nextSeason.season} · Clasificación a cero`);
+  }
+
   function startMatch() {
     if (!currentGameData) return;
     if (currentGameData.seasonFinished) {
-      showToast("La temporada ha terminado");
+      startNextSeason();
       return;
     }
     if (matchModal && matchModal.classList.contains("is-visible")) return;
