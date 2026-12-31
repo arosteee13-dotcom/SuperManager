@@ -4581,7 +4581,8 @@ button:focus-visible, .cards:focus-visible {
   font-size: 8.8px;
   font-weight: 650;
 }
-.league-fixture-team.is-away { justify-content: flex-end; }
+.league-fixture-team.is-home { justify-content: flex-end; }
+.league-fixture-team.is-away { justify-content: flex-start; }
 .league-fixture-name {
   min-width: 0;
   white-space: nowrap;
