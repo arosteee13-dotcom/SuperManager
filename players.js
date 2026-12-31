@@ -1,5 +1,5 @@
 // Jugadores de LaLiga 2026/27: información, rasgos, dorsales y avatar URL.
-// Un único registro por jugador; las plantillas activas se montan con las cesiones de loans.js.
+// Un único registro por jugador; las plantillas activas se montan con las cesiones de app.js.
 window.SUPERMANAGER_PLAYERS = {
   "471088": {"name":"Joan García","position":"P","positions":["P"],"group":"GK","birthYear":2001,"country":"ES","rating":86,"potential":89,"value":55000000,"salary":140000,"foot":null,"photo":"https://cdn.resfu.com/img_data/players/medium/471088.jpg?size=120x&lossy=1","id":"471088","number":1,"traits":["mano-a-mano","reflejos"]},
   "182503": {"name":"Dominik Livaković","position":"P","positions":["P"],"group":"GK","birthYear":1995,"country":"HR","rating":78,"potential":82,"value":7500000,"salary":76000,"foot":null,"photo":"https://cdn.resfu.com/img_data/players/medium/182503.jpg?size=120x&lossy=1","id":"182503","number":25,"traits":["parapenaltis","reflejos"]},
@@ -587,7 +587,7 @@ window.SUPERMANAGER_PLAYERS = {
   "3148040": {"name":"Karel Van Oevelen","position":"POR","positions":["POR"],"group":"GK","birthYear":2004,"country":"NL","rating":69,"potential":78,"value":2700000,"salary":11000,"foot":null,"photo":"https://cdn.resfu.com/img_data/players/medium/3148040.jpg?size=120x&lossy=1","id":"3148040","number":25,"traits":[]},
 };
 
-// Plantillas base por club (ids de jugador). Las entradas y salidas se aplican desde loans.js.
+// Plantillas base por club (ids de jugador). Las entradas y salidas se aplican desde app.js.
 window.SUPERMANAGER_SQUADS = {
   "FCB": [
     "471088",

@@ -27,7 +27,7 @@ python3 -m http.server 5173
 
 ## Archivos
 
-`index.html`, `styles.css`, `app.js`, `clubs.js`, `players.js`, `competitions.js`, `loans.js`, `banderas.js` y `world-map.svg`.
+`index.html`, `styles.css`, `app.js`, `clubs.js`, `players.js`, `competitions.js`, `banderas.js` y `world-map.svg`.
 
 ## Limitaciones
 
