@@ -4970,6 +4970,7 @@
     { home: "FC Barcelona", away: "Atlético de Madrid", date: "2 Feb 2027" },
     { home: "Real Sociedad", away: "Real Madrid", date: "3 Feb 2027" }
   ];
+  // 86 clubes inferiores simulados: con los 20 de LaLiga completan los 106 equipos de la Copa.
   const SPANISH_LOWER_CLUB_NAMES = [
     "AD Ceuta FC", "Almería", "Arosa SC", "Burgos CF", "CD Coria", "CD Estepona",
     "Cádiz", "Córdoba CF", "Eibar", "Eldense", "FC Andorra", "Huesca", "Leganés",
@@ -4983,7 +4984,11 @@
     "CF Talavera", "CD Guadalajara", "CD Toledo", "CF Villanovense", "Mérida AD",
     "UP Langreo", "Marino de Luanco", "SD Compostela", "Coruxo FC", "CD Calahorra",
     "UD Mutilvera", "SD Tarazona", "CD Ebro", "Utebo FC", "CD Brea", "CF Badalona",
-    "FC La Unión Atlético", "CE Europa", "CF Prat", "UE Sant Andreu", "CD Laredo"
+    "FC La Unión Atlético", "CE Europa", "CF Prat", "UE Sant Andreu", "CD Laredo",
+    "Pontevedra CF", "Real Avilés", "Real Ávila", "Arenas Club", "CD Teruel", "Cacereño",
+    "Caudal Deportivo", "UD Ourense", "Sámano", "Club Portugalete", "Reus FC Reddis",
+    "CD Roda", "RSD Alcalá", "Atlético Astorga", "UD Poblense", "Lorca Deportiva",
+    "CD Extremadura", "Náxara CD"
   ];
 
   // La ronda previa de la Copa la disputan solo clubes de categorías territoriales.
@@ -4995,7 +5000,19 @@
     "CE Europa",
     "CF Villanovense",
     "Lleida Esportiu",
-    "Utebo FC"
+    "Utebo FC",
+    "Caudal Deportivo",
+    "UD Ourense",
+    "Sámano",
+    "Club Portugalete",
+    "Reus FC Reddis",
+    "CD Roda",
+    "RSD Alcalá",
+    "Atlético Astorga",
+    "UD Poblense",
+    "Lorca Deportiva",
+    "CD Extremadura",
+    "Náxara CD"
   ]);
 
   function seasonStateKey(gameData) {
@@ -5250,14 +5267,16 @@
       (Number(first.media) || 0) - (Number(second.media) || 0)
       || first.name.localeCompare(second.name, "es")
     ));
+    // Reparto para 106 equipos: 20 regionales en la previa, 46 inferiores
+    // entran en la primera eliminatoria y 20 más en la segunda.
     const previousRoundTeams = sortedLower
       .filter((team) => SPANISH_REGIONAL_CUP_CLUBS.has(team.name))
-      .slice(0, 8)
+      .slice(0, 20)
       .map((team) => team.name);
     const regionalNames = new Set(previousRoundTeams);
     const remainingLower = sortedLower.filter((team) => !regionalNames.has(team.name));
-    const firstRoundTeams = remainingLower.slice(0, 28).map((team) => team.name);
-    const secondRoundTeams = remainingLower.slice(28, 60).map((team) => team.name);
+    const firstRoundTeams = remainingLower.slice(0, 46).map((team) => team.name);
+    const secondRoundTeams = remainingLower.slice(46, 66).map((team) => team.name);
     const rounds = [
       { name: "Ronda previa", week: 7, entrants: previousRoundTeams, ties: null, done: false },
       { name: "Primera eliminatoria", week: 10, entrants: laLigaNonSuper.concat(firstRoundTeams), ties: null, done: false },
