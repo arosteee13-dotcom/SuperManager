@@ -4565,7 +4565,6 @@
   const leagueCompetitionShortLabels = {
     "LaLiga EA Sports": "LaLiga",
     "Copa del Rey": "Copa del Rey",
-    "Supercopa de España": "Supercopa",
     "I Liga": "I Liga",
     "Copa de Polonia": "Copa de Polonia"
   };
@@ -4959,8 +4958,18 @@
 
   const LEAGUE_CUP_WEEKS = {
     "Copa del Rey": [7, 10, 17, 19, 22, 25, 28, 35],
-    "Supercopa de España": [20, 21]
+    "Supercopa de España": [24, 25]
   };
+  const FIRST_SEASON_SUPERCOPA_SEEDS = [
+    "FC Barcelona",
+    "Atlético de Madrid",
+    "Real Sociedad",
+    "Real Madrid"
+  ];
+  const FIRST_SEASON_SUPERCOPA_TIES = [
+    { home: "FC Barcelona", away: "Atlético de Madrid", date: "2 Feb 2027" },
+    { home: "Real Sociedad", away: "Real Madrid", date: "3 Feb 2027" }
+  ];
   const SPANISH_LOWER_CLUB_NAMES = [
     "AD Ceuta FC", "Almería", "Arosa SC", "Burgos CF", "CD Coria", "CD Estepona",
     "Cádiz", "Córdoba CF", "Eibar", "Eldense", "FC Andorra", "Huesca", "Leganés",
@@ -5124,6 +5133,53 @@
     return tie;
   }
 
+  function buildFirstSeasonSupercopa(teamEntries) {
+    const available = new Set(teamEntries.map((team) => team.name));
+    if (!FIRST_SEASON_SUPERCOPA_SEEDS.every((name) => available.has(name))) return null;
+    const weeks = LEAGUE_CUP_WEEKS["Supercopa de España"];
+    const semifinalTies = FIRST_SEASON_SUPERCOPA_TIES.map((pair) => {
+      const tie = createCupTie(pair.home, pair.away, false);
+      tie.date = pair.date;
+      return tie;
+    });
+    return {
+      id: "Supercopa de España",
+      name: "Supercopa de España",
+      seeds: FIRST_SEASON_SUPERCOPA_SEEDS.slice(),
+      bye: [],
+      rounds: [
+        {
+          name: "Semifinales",
+          week: weeks[0],
+          ties: semifinalTies,
+          done: false,
+          dateLabel: "2-3 Feb 2027"
+        },
+        {
+          name: "Final",
+          week: weeks[1],
+          ties: null,
+          done: false,
+          date: "7 Feb 2027",
+          dateLabel: "7 Feb 2027"
+        }
+      ],
+      champ: null
+    };
+  }
+
+  function supercopaHasStarted(cup) {
+    if (!cup || cup.champ) return true;
+    return (cup.rounds || []).some((round) => (
+      round.done
+      || (Array.isArray(round.ties) && round.ties.some((tie) => (
+        tie.done
+        || tie.hg !== undefined
+        || (Array.isArray(tie.legs) && tie.legs.some((leg) => leg.done || leg.hg !== undefined))
+      )))
+    ));
+  }
+
   function previousLeagueStandings(teamEntries, gameData) {
     const meta = leagueMetaFor(gameData);
     const schedule = buildLeagueSchedule(teamEntries.map((team) => team.name));
@@ -5224,12 +5280,18 @@
     return entries.slice(0, 4);
   }
 
-  function createSpanishCups(teamEntries, gameData, supercopaSeedNames) {
+  function createSpanishCups(teamEntries, gameData, supercopaSeedNames, options = {}) {
     const lowerTeams = spanishLowerTeamEntries(gameData);
-    const supercopaSeeds = resolveSupercopaSeedEntries(teamEntries, gameData, supercopaSeedNames);
+    const firstSeasonCup = options.firstSeasonSupercopa ? buildFirstSeasonSupercopa(teamEntries) : null;
+    const supercopaSeeds = resolveSupercopaSeedEntries(
+      teamEntries,
+      gameData,
+      firstSeasonCup ? firstSeasonCup.seeds : supercopaSeedNames
+    );
     return {
       "Copa del Rey": buildCopaDelRey(teamEntries, lowerTeams, supercopaSeeds, gameData),
-      "Supercopa de España": buildLeagueCup("Supercopa de España", supercopaSeeds, LEAGUE_CUP_WEEKS["Supercopa de España"], gameData)
+      "Supercopa de España": firstSeasonCup
+        || buildLeagueCup("Supercopa de España", supercopaSeeds, LEAGUE_CUP_WEEKS["Supercopa de España"], gameData)
     };
   }
 
@@ -5249,9 +5311,11 @@
     }
     if (teams.length < 2 || teams.length % 2 !== 0) return false;
     const random = makeLeagueRandom(hashText(`${cup.id}|${season.club}|${season.league}|r${roundIndex}|${teams.length}`));
-    round.ties = leaguePairUp(leagueShuffle(teams, random)).map((pair) => (
-      createCupTie(pair.home, pair.away, Boolean(round.twoLegged))
-    ));
+    round.ties = leaguePairUp(leagueShuffle(teams, random)).map((pair) => {
+      const tie = createCupTie(pair.home, pair.away, Boolean(round.twoLegged));
+      if (round.date) tie.date = round.date;
+      return tie;
+    });
     return true;
   }
 
@@ -5472,6 +5536,7 @@
     const season = {
       version: 1,
       cupVersion: 2,
+      supercopaVersion: 2,
       startWeek: 0,
       club: gameData.club,
       league: meta.id,
@@ -5483,7 +5548,9 @@
       finished: false
     };
     if (meta.id === "LaLiga EA Sports") {
-      season.cups = createSpanishCups(teamEntries, gameData, supercopaSeedNames);
+      season.cups = createSpanishCups(teamEntries, gameData, supercopaSeedNames, {
+        firstSeasonSupercopa: !Array.isArray(supercopaSeedNames)
+      });
       simulateSpanishCupsBeforeWeek(season, gameData);
     }
     return season;
@@ -5509,9 +5576,37 @@
     }
     if (gameData.league === "LaLiga EA Sports" && season.cupVersion !== 2) {
       const meta = leagueMetaFor(gameData);
-      season.cups = createSpanishCups(leagueTeamsFor(gameData, meta), gameData);
+      season.cups = createSpanishCups(leagueTeamsFor(gameData, meta), gameData, undefined, {
+        firstSeasonSupercopa: season.season === "2026/27"
+      });
       season.cupVersion = 2;
       simulateSpanishCupsBeforeWeek(season, gameData);
+    }
+    if (gameData.league === "LaLiga EA Sports" && season.supercopaVersion !== 2) {
+      const meta = leagueMetaFor(gameData);
+      const teamEntries = leagueTeamsFor(gameData, meta);
+      const currentCup = season.cups["Supercopa de España"];
+      if (!currentCup || !supercopaHasStarted(currentCup)) {
+        const firstSeasonCup = season.season === "2026/27"
+          ? buildFirstSeasonSupercopa(teamEntries)
+          : null;
+        if (firstSeasonCup) {
+          season.cups["Supercopa de España"] = firstSeasonCup;
+        } else {
+          const seeds = resolveSupercopaSeedEntries(
+            teamEntries,
+            gameData,
+            currentCup && Array.isArray(currentCup.seeds) ? currentCup.seeds : undefined
+          );
+          season.cups["Supercopa de España"] = buildLeagueCup(
+            "Supercopa de España",
+            seeds,
+            LEAGUE_CUP_WEEKS["Supercopa de España"],
+            gameData
+          );
+        }
+      }
+      season.supercopaVersion = 2;
     }
     return season;
   }
@@ -5717,6 +5812,9 @@
       gameData.stageLabel = stageLabel;
       gameData.matchLeague = competitionName;
       gameData.competitionLogoHtml = seasonCompetitionLogo(competitionName);
+      if (activeFixture.date || next.round.date) {
+        gameData.date = activeFixture.date || next.round.date;
+      }
     } else {
       homeName = next.fixture.home;
       awayName = next.fixture.away;
@@ -5846,7 +5944,7 @@
     const row = season.table[gameData.club];
     if (position) save.position = `${position}º en Liga (${gameData.league})`;
     if (row) save.stats = `${row.pj} PJ · ${row.w}V - ${row.d}E - ${row.l}D`;
-    save.date = seasonDateForWeek(season.week, season);
+    save.date = gameData.date || seasonDateForWeek(season.week, season);
     const saveIndex = saves.indexOf(save);
     const card = saveIndex >= 0 ? document.querySelector(`.save-card[data-index="${saveIndex}"]`) : null;
     if (card) {
@@ -6165,6 +6263,7 @@
 
   function cupRoundStatus(round, season, doneLabel) {
     if (round.done) return doneLabel;
+    if (round.dateLabel) return round.dateLabel;
     if (round.twoLegged) {
       const firstLegsDone = Array.isArray(round.ties)
         && round.ties.length > 0
@@ -6743,8 +6842,9 @@
             const week = legIndex === 1 ? round.secondLegWeek : round.week;
             if (!Number.isInteger(week)) return;
             const legLabel = round.twoLegged ? (legIndex === 1 ? "Vuelta" : "Ida") : "";
+            const exactDate = leg.date || tie.date || round.date;
             addMatch({
-              date: seasonDateForWeekValue(week, season),
+              date: parseShortSpanishDate(exactDate) || seasonDateForWeekValue(week, season),
               competition: cup.name,
               stage: `${round.name}${legLabel ? ` · ${legLabel}` : ""}`,
               home: leg.home,

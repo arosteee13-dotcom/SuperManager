@@ -4518,7 +4518,9 @@ button.calendar-day:hover { background: #f5faf7; }
   max-width: 62px;
   font-size: 6.6px;
   font-weight: 650;
+  line-height: 1.05;
   color: #65736c;
+  white-space: normal;
 }
 .league-comp-generic {
   display: flex;
