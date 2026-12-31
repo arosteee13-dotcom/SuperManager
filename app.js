@@ -1658,15 +1658,16 @@
     return baseHeight + ((seed >>> 5) % 13) - 6;
   }
 
-  function buildPlayerWorldRank(rating, seed) {
-    const rank = Math.round(Math.pow(1.18, 88 - rating) * 190) + (seed % 140);
+  function buildPlayerWorldRank(score) {
+    const safeScore = Math.max(35, Math.min(110, Number(score) || 50));
+    const rank = Math.round(60000 * Math.exp(-0.215 * (safeScore - 50)));
     return Math.max(1, Math.min(999999, rank));
   }
 
-  // El ranking mundial combina la media con el rendimiento de la temporada.
-  // Se expresa como una nota equivalente para poder compararla con la media base.
+  // El GRL es la base del ranking. El rendimiento de la temporada solo desempata
+  // y puede mover la nota como máximo 0,35 puntos, sin adelantar a un GRL superior.
   function playerWorldRankingScore(profile, season) {
-    const base = Math.max(35, Math.min(99, Number(profile.rating) || 50));
+    const base = Math.max(35, Math.min(110, Number(profile.rating) || 50));
     const matches = Math.max(0, Number(season && season.matches) || 0);
     if (!matches) return base;
     const group = profile.positionGroup || positionGroupFromCode(profile.position);
@@ -1683,7 +1684,8 @@
     const ratingBonus = Math.max(-2.5, Math.min(4, (averageRating - 6.8) * 1.6));
     const mvpRate = (Number(season.mvp) || 0) / matches;
     const mvpBonus = Math.max(-0.5, Math.min(2, (mvpRate - 0.08) * 4));
-    return Math.max(35, Math.min(115, base + involvementBonus + ratingBonus + mvpBonus));
+    const performanceAdjustment = Math.max(-0.35, Math.min(0.35, (involvementBonus + ratingBonus + mvpBonus) * 0.035));
+    return base + performanceAdjustment;
   }
 
   function isSeasonStart(gameData) {
@@ -1791,7 +1793,7 @@
       traits: Array.isArray(player.traits)
         ? player.traits.slice()
         : buildPlayerTraits(seed, positionGroup, rating),
-      worldRank: buildPlayerWorldRank(rating, seed),
+      worldRank: buildPlayerWorldRank(rating),
       preselected: Boolean(override.preselected ?? override.favorite),
       transferListed: Boolean(override.transferListed),
       // "listed" era el estado antiguo de «Prestable»; ahora se llama «Cedible».
@@ -2317,8 +2319,8 @@
     const visibleSeason = seasonStart ? emptySeason : season;
     const defaultRole = playerRoleInSquad(profile, buildSquadEntries(gameData));
     const currentRole = normalizePlayerRole(profile.role) || defaultRole;
-    const worldRank = buildPlayerWorldRank(playerWorldRankingScore(profile, visibleSeason), seed);
-    const worldRankBaseline = buildPlayerWorldRank(profile.rating, seed);
+    const worldRank = buildPlayerWorldRank(playerWorldRankingScore(profile, visibleSeason));
+    const worldRankBaseline = buildPlayerWorldRank(profile.rating);
     return {
       ...profile,
       defaultRole,

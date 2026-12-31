@@ -13,7 +13,7 @@ python3 -m http.server 5173
 
 - Menú principal, nueva partida y exportar/importar. Al abrir por primera vez no hay partidas guardadas.
 - LaLiga 2026/27: 20 equipos y **529 jugadores activos** con dorsales, rasgos y cesiones reales.
-- Plantilla ordenable y ficha de jugador con estadísticas, contrato y palmarés. La ficha muestra el rol actual en la plantilla, calculado según posición, competencia en la plantilla, edad y potencial, y un ranking mundial calculado con media y rendimiento de la temporada.
+- Plantilla ordenable y ficha de jugador con estadísticas, contrato y palmarés. La ficha muestra el rol actual en la plantilla, calculado según posición, competencia en la plantilla, edad y potencial, y un ranking mundial con el GRL como base y el rendimiento de la temporada como desempate.
 - LaLiga con clasificación, jornadas navegables con flechas, Copa del Rey y Supercopa de España funcionando con resultados y eliminatorias, además de rankings de goleadores, asistentes, tarjetas y MVP. La Copa tiene ocho rondas, mezcla clubes de categorías inferiores, semifinales a ida y vuelta y final neutral; la Supercopa se juega a cuatro con los campeones y subcampeones de Liga y Copa de la temporada anterior.
 - Renovación de contrato con salario exacto, duración, roles y bonus.
 - **18 rasgos** (5 de portero y 13 de campo), con efectos en la simulación y menciones cuando influyen.
