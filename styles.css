@@ -2754,7 +2754,7 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 .player-contract-chip svg { width: 10px; height: 10px; }
 .player-hero-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   margin-top: 11px;
   padding-top: 9px;
@@ -2824,47 +2824,6 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
     0 2px 5px rgba(20, 38, 29, 0.03);
 }
 .player-panels > .player-panel:first-child > .player-card:first-child { margin-top: 0; }
-.player-scroll.is-matches-tab { overflow-y: hidden; }
-.player-scroll.is-matches-tab .player-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.player-scroll.is-matches-tab .player-hero,
-.player-scroll.is-matches-tab .player-tabs { flex: none; }
-.player-scroll.is-matches-tab .player-panels {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.player-scroll.is-matches-tab .player-panel[data-player-panel="partidos"] {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.player-scroll.is-matches-tab .player-match-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  margin-top: 0;
-}
-.player-scroll.is-matches-tab .player-match-list {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin-top: 0;
-  padding-right: 2px;
-  padding-bottom: 8px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.player-scroll.is-matches-tab .player-match-list::-webkit-scrollbar { display: none; }
 .player-card h3 {
   margin: 0 0 9px;
   color: #1d2622;
@@ -6595,7 +6554,8 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 }
 .lineup-player-name {
   display: inline-block;
-  max-width: 62px;
+  width: max-content;
+  max-width: 76px;
   margin-top: 7px;
   padding: 2px 5px;
   border-radius: 6px;
@@ -7272,3 +7232,36 @@ button.game-notices-head { width: 100%; padding: 0; border: 0; background: none;
 .inbox-options { display: flex; flex-direction: column; gap: 2px; }
 .inbox-options button:first-child { margin-top: 4px; }
 .inbox-counter .inbox-options button[aria-pressed="true"] { background: var(--pill-bg); color: var(--pill-ink); font-weight: 800; }
+
+/* Mercado */
+.market-content { padding-bottom: 8px; }
+.market-content[hidden] { display: none; }
+.market-content.section-enter-right { animation: gameSectionInRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.market-content.section-enter-left { animation: gameSectionInLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.market-banner { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; border: 1px solid #bfe0cf; background: #e7f5ed; color: #0f5a3c; font-size: 11.5px; font-weight: 700; text-align: center; }
+.market-banner.is-closed { border-color: #f0c9c5; background: #fdecea; color: #9c2b23; }
+.market-title { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 4px 0; }
+.market-title h2 { margin: 0; font-size: 17.5px; font-weight: 800; color: #141a17; }
+.market-title small { color: #7b867f; font-size: 11px; }
+.market-search { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid #dfe8e3; background: #fff; color: #26322d; font: inherit; font-size: 16px; }
+.market-row { display: flex; align-items: center; gap: 8px; height: 52px; box-sizing: border-box; padding: 0 10px; border-top: 1px solid #edf1ee; }
+.market-row:first-child { border-top: 0; }
+.market-avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; overflow: hidden; background: #eef3f0; }
+.market-avatar img, .market-avatar svg { width: 100%; height: 100%; object-fit: cover; }
+.market-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.market-info strong { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #1d2622; }
+.market-info strong span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.market-info small { display: flex; align-items: center; gap: 4px; font-size: 9.5px; color: #7b867f; }
+.market-info small img { width: 13px; height: 13px; object-fit: contain; }
+.market-value { flex: none; font-size: 10.5px; font-weight: 700; color: #27332d; font-variant-numeric: tabular-nums; }
+.market-rating { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #0c7a55; color: #fff; font-size: 11.5px; font-weight: 800; }
+.market-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 11px; color: #5d6862; }
+.market-pager[hidden] { display: none; }
+.market-pager button { padding: 9px 16px; border-radius: 999px; border: 1px solid #dfe8e3; background: #fff; color: #0c7a55; font: inherit; font-weight: 750; }
+.market-pager button:disabled { opacity: 0.4; }
+.game-nav-item[data-game-nav="Mercado"] { position: relative; }
+.market-badge { position: absolute; top: 2px; left: calc(50% + 6px); padding: 1px 5px; border-radius: 999px; background: #0c7a55; color: #fff; font-size: 8px; font-style: normal; font-weight: 800; line-height: 1.3; }
+.market-badge.is-closed { background: #c8372d; }
+.market-feet { display: flex; gap: 6px; margin-top: 8px; }
+.market-feet button { flex: 1; padding: 8px 2px; border-radius: 999px; border: 1px solid #dfe8e3; background: #fff; color: #5d6862; font: inherit; font-size: 10.5px; font-weight: 700; }
+.market-feet button[aria-pressed="true"] { background: #0c7a55; border-color: #0c7a55; color: #fff; }

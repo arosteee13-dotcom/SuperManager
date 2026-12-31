@@ -1958,17 +1958,6 @@
     return buildPlayerTraits(seed, positionGroup, numericRating);
   }
 
-  function buildPlayerHeight(seed, positionGroup) {
-    const baseHeight = positionGroup === "goalkeeper"
-      ? 188
-      : positionGroup === "defender"
-        ? 182
-        : positionGroup === "midfielder"
-          ? 176
-          : 180;
-    return baseHeight + ((seed >>> 5) % 13) - 6;
-  }
-
   function buildPlayerWorldRank(score) {
     const safeScore = Math.max(35, Math.min(110, Number(score) || 50));
     const rank = Math.round(60000 * Math.exp(-0.215 * (safeScore - 50)));
@@ -2103,7 +2092,6 @@
       portraitIndex: seed % 17,
       country,
       countryName: playerCountryName(country),
-      height: buildPlayerHeight(seed, positionGroup),
       traits: Array.isArray(player.traits)
         ? player.traits.slice()
         : buildPlayerTraits(seed, positionGroup, rating),
@@ -2682,7 +2670,6 @@
         </div>
         <div class="player-hero-stats">
           <span class="player-hero-stat"><small>Pie</small><strong>${detail.foot}</strong></span>
-          <span class="player-hero-stat"><small>Altura</small><strong>${(detail.height / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m</strong></span>
           <span class="player-hero-stat"><small>Edad</small><strong>${detail.age}</strong></span>
           <span class="player-hero-stat"><small>Salario</small><strong>${formatEuroCompact(detail.salary)}</strong></span>
           <span class="player-hero-stat"><small>Valor</small><strong>${formatEuroCompact(detail.value)}</strong></span>
@@ -3055,7 +3042,7 @@
       </div>`;
     renderPlayerActions(detail);
     updatePlayerPreselectButton(detail);
-    setPlayerTab(playerActiveTab, false);
+    setPlayerTab(playerActiveTab);
   }
 
   function renderPlayerActions(detail) {
@@ -3093,7 +3080,8 @@
     playerPreselect.title = detail.preselected ? "Quitar de la preselección del mercado" : "Añadir a la preselección del mercado";
   }
 
-  function setPlayerTab(tab, scrollToTabs) {
+  let playerReturnScroll = 0;
+  function setPlayerTab(tab) {
     if (!playerContent) return;
     hideTraitTooltip();
     const nextTab = ["resumen", "partidos", "historial", "palmares"].includes(tab) ? tab : "resumen";
@@ -3103,23 +3091,13 @@
       button.classList.toggle("is-active", isActive);
       button.setAttribute("aria-selected", String(isActive));
     });
+    // Alto mínimo para que una pestaña corta no suba la ficha
+    const panels = playerContent.querySelector(".player-panels");
+    const tabs = playerContent.querySelector(".player-tabs");
+    if (panels && tabs) panels.style.minHeight = `${Math.max(0, playerScroll.clientHeight - tabs.offsetHeight)}px`;
     playerContent.querySelectorAll("[data-player-panel]").forEach((panel) => {
       panel.hidden = panel.dataset.playerPanel !== nextTab;
     });
-    const isMatchesView = nextTab === "partidos";
-    playerScroll.classList.toggle("is-matches-tab", isMatchesView);
-    if (isMatchesView) {
-      playerScroll.scrollTop = 0;
-      const matchList = playerContent.querySelector(".player-match-list");
-      if (matchList) matchList.scrollTop = 0;
-    }
-    if (scrollToTabs) {
-      const tabs = playerContent.querySelector(".player-tabs");
-      if (tabs) {
-        const tabsTop = tabs.getBoundingClientRect().top - playerScroll.getBoundingClientRect().top + playerScroll.scrollTop;
-        if (playerScroll.scrollTop > tabsTop) playerScroll.scrollTop = tabsTop;
-      }
-    }
   }
 
   const PLAYER_ROLES = [
@@ -3564,6 +3542,7 @@
   function openContractView() {
     if (!currentPlayerDetail || !currentGameData) return;
     hideTraitTooltip();
+    playerReturnScroll = playerScroll ? playerScroll.scrollTop : 0;
     contractDraft = buildContractDraft(currentPlayerDetail);
     renderContractView();
     if (contractScroll) contractScroll.scrollTop = 0;
@@ -3587,6 +3566,7 @@
     contractSheet.classList.remove("view-enter-left", "view-enter-right");
     contractSheet.hidden = true;
     playerSheet.hidden = false;
+    if (playerScroll) playerScroll.scrollTop = playerReturnScroll;
     playSheetEnter(playerSheet, "left");
     clearTimeout(playerSheetAnimationTimer);
     playerSheetAnimationTimer = setTimeout(() => {
@@ -3712,7 +3692,7 @@
     if (!fresh) return;
     currentPlayerDetail = buildPlayerDetail(fresh, currentGameData);
     renderPlayerDetail(currentPlayerDetail);
-    if (playerScroll) playerScroll.scrollTop = 0;
+    if (playerScroll) playerScroll.scrollTop = playerReturnScroll;
     renderSquadScreen(currentGameData);
   }
 
@@ -3894,7 +3874,10 @@
       player.sentOff = false;
       player.injuryMatches = 0;
       player.suspensionMatches = 0;
+      player.booked = false;
       if (!prior) return;
+      player.booked = prior.events.some((event) => event.kind === "card" && event.player === player.name);
+      player.injuryMatches = prior.events.find((event) => event.kind === "injury" && event.player === player.name)?.matches || 0;
       player.energy = 100 - 0.45 * (prior.minute - (prior.entered[player.name] || 0));
       player.injured = prior.events.some((event) => event.kind === "injury" && event.player === player.name);
       player.sentOff = prior.events.some((event) => event.kind === "red-card" && event.player === player.name);
@@ -4151,6 +4134,12 @@
             player: fouler.name,
             traitId: hasTrait(fouler, "agresividad") ? "agresividad" : null
           });
+          if (fouler.booked) {
+            fouler.sentOff = true;
+            fouler.suspensionMatches = 1;
+            addEvent(minute, "red-card", "our", `Segunda amarilla: <strong>${fouler.name}</strong> expulsado.`, { player: fouler.name });
+          }
+          fouler.booked = true;
         }
       }
       if (minute === 45) addEvent(45, "info", "neutral", "Descanso.");
@@ -4637,7 +4626,8 @@
     const copy = JSON.parse(JSON.stringify(matchState.lineup));
     copy.reservePlayers = [];
     [...copy.starters, ...copy.bench].forEach((player) => {
-      if (past.some((event) => event.kind === "injury" && event.player === player.name)) player.injuryMatches = 1;
+      const injury = past.find((event) => event.kind === "injury" && event.player === player.name);
+      if (injury) player.injuryMatches = injury.matches || 1;
       if (past.some((event) => event.kind === "red-card" && event.player === player.name)) player.suspensionMatches = 1;
     });
     matchState.wasPaused = matchState.paused;
@@ -7777,6 +7767,100 @@
       </article>`;
   }
 
+  // ---- Mercado: los mejores jugadores de la base de datos, 20 por página ----
+  const MARKET_PAGE_SIZE = 20;
+  let marketPage = 0;
+  let marketQuery = "";
+  let marketFoot = "";
+  let marketPool = { club: "", list: [] };
+
+  // Ventanas del juego: verano (1 jul - 31 ago) e invierno (enero)
+  function marketStatus(gameData) {
+    const today = parseShortSpanishDate(gameData && gameData.date) || new Date(Date.UTC(2026, 7, 15));
+    const year = today.getUTCFullYear();
+    const month = today.getUTCMonth();
+    const open = month === 0 || month === 6 || month === 7;
+    const limit = open
+      ? Date.UTC(year, month === 0 ? 1 : 8, 1)
+      : month < 6 ? Date.UTC(year, 6, 1) : Date.UTC(year + 1, 0, 1);
+    return { open, days: Math.max(1, Math.round((limit - today.getTime()) / 86400000)) };
+  }
+
+  function updateMarketBadge(gameData) {
+    const badge = document.getElementById("marketBadge");
+    if (!badge || !gameData) return;
+    const status = marketStatus(gameData);
+    badge.textContent = `${status.days}d`;
+    badge.classList.toggle("is-closed", !status.open);
+  }
+
+  const marketText = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  function buildMarketPool(gameData) {
+    if (marketPool.club === gameData.club) return marketPool.list;
+    const ownKey = clubDatabase[gameData.club] && clubDatabase[gameData.club].key;
+    const own = new Set((laLigaPlayerData[ownKey] || []).map((player) => player.id));
+    const seen = new Set();
+    const list = [];
+    Object.entries(clubDatabase).forEach(([clubName, club]) => {
+      if (clubName === gameData.club) return;
+      (getLaLigaSquadByKey(club.key) || []).forEach((raw) => {
+        if (own.has(raw.id) || seen.has(raw.id)) return;
+        seen.add(raw.id);
+        // El pie solo se muestra si consta en los datos
+        list.push({ ...normalizeRealPlayer(raw), foot: raw.foot || "", club: clubName, crest: club.crest });
+      });
+    });
+    list.sort((first, second) => second.rating - first.rating || second.value - first.value);
+    marketPool = { club: gameData.club, list };
+    return list;
+  }
+
+  function marketRowMarkup(player, index) {
+    const flag = typeof flagSVG === "function" ? flagSVG(player.country, 14) : "";
+    const foot = player.foot ? ` · ${player.foot}` : "";
+    return `<div class="market-row">
+      <span class="market-avatar">${playerAvatarMarkup(player, index)}</span>
+      <span class="market-info">
+        <strong>${flag}<span>${player.name}</span></strong>
+        <small><img src="${player.crest}" alt="${player.club}" loading="lazy">${player.position} · ${player.age} años${foot}</small>
+      </span>
+      <span class="market-value">${formatEuroCompact(player.value)}</span>
+      <span class="market-rating">${player.rating}</span>
+    </div>`;
+  }
+
+  function renderMarketList(gameData) {
+    const list = document.getElementById("marketList");
+    const pager = document.getElementById("marketPager");
+    if (!list || !pager) return;
+    const query = marketText(marketQuery.trim());
+    const found = buildMarketPool(gameData).filter((player) => (!marketFoot || player.foot === marketFoot) && (!query || marketText(player.name).includes(query)));
+    const pages = Math.max(1, Math.ceil(found.length / MARKET_PAGE_SIZE));
+    marketPage = Math.min(marketPage, pages - 1);
+    const start = marketPage * MARKET_PAGE_SIZE;
+    list.innerHTML = found.length
+      ? found.slice(start, start + MARKET_PAGE_SIZE).map((player, index) => marketRowMarkup(player, start + index)).join("")
+      : '<div class="squad-empty">Sin jugadores para mostrar.</div>';
+    // Alto estable: una página corta no desplaza la pantalla
+    list.style.minHeight = !query && pages > 1 ? `${MARKET_PAGE_SIZE * 52}px` : "";
+    pager.hidden = pages < 2;
+    document.getElementById("marketPageLabel").textContent = `Página ${marketPage + 1} de ${pages}`;
+    document.getElementById("marketPrev").disabled = marketPage === 0;
+    document.getElementById("marketNext").disabled = marketPage >= pages - 1;
+    document.getElementById("marketCount").textContent = String(found.length);
+  }
+
+  function renderMarketScreen(gameData) {
+    const status = marketStatus(gameData);
+    const banner = document.getElementById("marketBanner");
+    banner.textContent = status.open
+      ? `Mercado abierto: cierra en ${status.days} ${status.days === 1 ? "día" : "días"}`
+      : `Mercado cerrado: abre en ${status.days} ${status.days === 1 ? "día" : "días"}. Puedes mirar, pero no fichar.`;
+    banner.classList.toggle("is-closed", !status.open);
+    renderMarketList(gameData);
+  }
+
   function showGameSection(section, options = {}) {
     const isSquad = section === "Plantilla";
     const isLeague = section === "Liga";
@@ -7792,6 +7876,11 @@
     if (club) club.hidden = !isClub;
     if (isClub && currentGameData) renderClubScreen(currentGameData);
     if (squad) squad.hidden = !isSquad;
+    const market = document.getElementById("marketContent");
+    const isMarket = section === "Mercado";
+    if (market) market.hidden = !isMarket;
+    if (isMarket && dashboard) dashboard.hidden = true;
+    if (isMarket && currentGameData) renderMarketScreen(currentGameData);
     if (league) league.hidden = !isLeague;
     gameScreen.classList.toggle("is-league-section", isLeague);
     gameScreen.classList.toggle("is-squad-section", isSquad);
@@ -7803,11 +7892,11 @@
       if (isActive) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
     });
-    [dashboard, squad, league, club].forEach((element) => {
+    [dashboard, squad, market, league, club].forEach((element) => {
       if (element) element.classList.remove("section-enter-left", "section-enter-right");
     });
     if (animate) {
-      const incoming = isSquad ? squad : isLeague ? league : isClub ? club : dashboard;
+      const incoming = isMarket ? market : isSquad ? squad : isLeague ? league : isClub ? club : dashboard;
       if (incoming) {
         const direction = sectionOrder.indexOf(section) > sectionOrder.indexOf(previousSection)
           ? "right"
@@ -7853,9 +7942,11 @@
 
     // El aviso de plantilla usa el mismo recuento real que la pantalla Plantilla.
     const squadCount = buildSquadEntries(data).length;
+    updateMarketBadge(data);
+    const marketLabel = marketStatus(data).open ? "Mercado abierto" : "Mercado cerrado";
     data.notices = (data.notices || []).map((notice) => (
       notice && notice.kind === "squad"
-        ? { ...notice, title: `Plantilla: ${squadCount} jugadores · Mercado abierto` }
+        ? { ...notice, title: `Plantilla: ${squadCount} jugadores · ${marketLabel}` }
         : notice
     ));
     const injuredCount = absenceEntries(data, "injury").length;
@@ -10067,11 +10158,32 @@
   document.querySelectorAll(".game-nav-item").forEach((item) => {
     item.addEventListener("click", () => {
       const section = item.dataset.gameNav;
-      if (section !== "Mercado") {
-        showGameSection(section);
-      } else {
-        showToast(`${section} · próximamente`);
-      }
+      showGameSection(section);
+    });
+  });
+
+  const marketSearch = document.getElementById("marketSearch");
+  if (marketSearch) {
+    marketSearch.addEventListener("input", () => {
+      marketQuery = marketSearch.value;
+      marketPage = 0;
+      if (currentGameData) renderMarketList(currentGameData);
+    });
+  }
+  const marketFeet = document.getElementById("marketFeet");
+  if (marketFeet) marketFeet.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-market-foot]");
+    if (!chip) return;
+    marketFoot = chip.dataset.marketFoot;
+    marketPage = 0;
+    marketFeet.querySelectorAll("[data-market-foot]").forEach((button) => button.setAttribute("aria-pressed", String(button === chip)));
+    if (currentGameData) renderMarketList(currentGameData);
+  });
+  [["marketPrev", -1], ["marketNext", 1]].forEach(([id, step]) => {
+    const button = document.getElementById(id);
+    if (button) button.addEventListener("click", () => {
+      marketPage = Math.max(0, marketPage + step);
+      if (currentGameData) renderMarketList(currentGameData);
     });
   });
 
@@ -10293,7 +10405,7 @@
     playerContent.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-player-tab]");
       if (tab) {
-        setPlayerTab(tab.dataset.playerTab, true);
+        setPlayerTab(tab.dataset.playerTab);
         return;
       }
       if (event.target.closest("[data-player-contract]")) {

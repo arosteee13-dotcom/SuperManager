@@ -710,6 +710,24 @@
             <div class="squad-list" id="squadList"></div>
           </section>
 
+          <section class="market-content" id="marketContent" aria-label="Mercado" hidden>
+            <p class="market-banner" id="marketBanner"></p>
+            <div class="market-title"><h2>Mercado</h2><small><span id="marketCount">0</span> jugadores</small></div>
+            <input class="market-search" id="marketSearch" type="search" placeholder="Buscar por nombre" aria-label="Buscar jugador por nombre" autocomplete="off">
+            <div class="market-feet" id="marketFeet" role="group" aria-label="Pie dominante">
+              <button type="button" data-market-foot="" aria-pressed="true">Todos</button>
+              <button type="button" data-market-foot="Der" aria-pressed="false">Diestros</button>
+              <button type="button" data-market-foot="Izq" aria-pressed="false">Zurdos</button>
+              <button type="button" data-market-foot="Amb" aria-pressed="false">Ambidiestros</button>
+            </div>
+            <div class="squad-list" id="marketList"></div>
+            <div class="market-pager" id="marketPager">
+              <button type="button" id="marketPrev">Anterior</button>
+              <span id="marketPageLabel"></span>
+              <button type="button" id="marketNext">Siguiente</button>
+            </div>
+          </section>
+
           <section class="league-content" id="leagueContent" aria-label="Liga" hidden>
             <header class="league-top">
               <button class="league-top-btn" id="leagueMenu" type="button" aria-label="Opciones de partida">
@@ -760,6 +778,7 @@
             <span>Plantilla</span>
           </button>
           <button class="game-nav-item" type="button" data-game-nav="Mercado">
+            <em class="market-badge" id="marketBadge" aria-label="Días del mercado"></em>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4" /><path d="M3 8h18" /><path d="m17 20 4-4-4-4" /><path d="M21 16H3" /></svg>
             <span>Mercado</span>
           </button>
