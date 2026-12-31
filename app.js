@@ -1270,6 +1270,7 @@
       if (!key.startsWith(`${team.name}|`) || !playerStates[key]) return;
       delete playerStates[key].injuryMatches;
       delete playerStates[key].suspensionMatches;
+      delete playerStates[key].stats;
       delete playerStates[key].loanOffer;
       delete playerStates[key].loanIncome;
       if (playerStates[key].loanedByUser) delete playerStates[key].loanedOutTo;
@@ -1847,28 +1848,14 @@
       if (["LI", "EI", "MI"].includes(position)) foot = "Izq";
       if (["LD", "ED", "MD"].includes(position)) foot = "Der";
     }
-    let goals = 0;
-    let assists = 0;
-    if (!isSeasonStart(gameData)) {
-      if (positionGroup === "goalkeeper") {
-        goals = 0;
-        assists = seed % 2;
-      } else if (positionGroup === "defender") {
-        goals = seed % 4;
-        assists = seed % 3;
-      } else if (positionGroup === "midfielder") {
-        goals = 1 + (seed % 6);
-        assists = 1 + (seed % 7);
-      } else {
-        goals = 3 + (seed % 13);
-        assists = 1 + (seed % 7);
-      }
-    }
+    const seasonStats = playerSeasonStats({ name: player.name, rating, position }, gameData);
+    const { goals, assists } = seasonStats;
     const country = typeof player.country === "string" && player.country
       ? player.country
       : pickPlayerCountry(seed, gameData);
     return {
       name: player.name,
+      seasonStats,
       number: player.number,
       position,
       positionGroup,
@@ -1995,7 +1982,9 @@
   function getCurrentSquadEntries(gameData) {
     return squadListView === "loans"
       ? buildLoanedOutEntries(gameData)
-      : buildSquadEntries(gameData);
+      : squadListView === "absences"
+        ? [...absenceEntries(gameData, "injury"), ...absenceEntries(gameData, "suspension")]
+        : buildSquadEntries(gameData);
   }
 
   function formatCompactValue(value) {
@@ -2369,28 +2358,9 @@
   }
 
   function buildPlayerSeasonSummary(profile, seed, seasonStart) {
-    if (seasonStart) return emptyPlayerSeason();
-    const appearances = Math.max(6, Math.min(13, 8 + Math.round((profile.rating - 40) / 8) + (seed % 3)));
-    const starts = Math.max(1, appearances - (1 + (seed % 4)));
-    const substitute = appearances - starts;
-    const unused = seed % 3;
-    const average = playerRatingAverage(profile.rating, seed);
-    const seasonMvp = Math.min(
-      appearances,
-      Math.max(0, Math.round(profile.goals * 0.12 + profile.assists * 0.2 + Math.max(0, profile.rating - 60) * 0.06 + (seed % 2)))
-    );
-    return {
-      matches: appearances,
-      starts,
-      substitute,
-      unused,
-      goals: profile.goals,
-      assists: profile.assists,
-      mvp: seasonMvp,
-      yellow: seed % 6,
-      red: seed % 53 === 0 ? 1 : 0,
-      rating: average
-    };
+    const stats = profile.seasonStats;
+    if (seasonStart || !stats?.matches) return emptyPlayerSeason();
+    return { ...emptyPlayerSeason(), ...stats, rating: playerRatingAverage(profile.rating, seed) };
   }
 
   function buildPlayerDetail(profile, gameData) {
@@ -3966,6 +3936,7 @@
       if (rng() < goalChance) {
         ourScore += 1;
         addEvent(minute, "goal", "our", `Penalti transformado por <strong>${taker.name}</strong>.`, {
+          scorer: taker.name,
           goal: true,
           traitId: hasTrait(taker, "serenidad") ? "serenidad" : null
         });
@@ -4048,6 +4019,8 @@
       if (rng() < goalChance) {
         ourScore += 1;
         addEvent(minute, "goal", "our", `Gol de <strong>${shooter.name}</strong> ${goalPhrase(scenario, creator)}.`, {
+          scorer: shooter.name,
+          assist: creator && creator !== shooter ? creator.name : "",
           goal: true,
           traitId: eventTraitId
         });
@@ -4143,10 +4116,12 @@
           fouler.sentOff = true;
           fouler.suspensionMatches = 1;
           addEvent(minute, "red-card", "our", `Tarjeta roja para <strong>${fouler.name}</strong>.`, {
+            player: fouler.name,
             traitId: hasTrait(fouler, "agresividad") ? "agresividad" : null
           });
         } else if (fouler && rng() < cardChance) {
           addEvent(minute, "card", "our", `Tarjeta amarilla para <strong>${fouler.name}</strong>.`, {
+            player: fouler.name,
             traitId: hasTrait(fouler, "agresividad") ? "agresividad" : null
           });
         }
@@ -4206,6 +4181,7 @@
       ourRating: effectiveOurRating,
       opponentRating,
       events,
+      playedPlayers: profiles.map((player) => player.name),
       injuredPlayers: profiles
         .filter((player) => player.injured)
         .map((player) => ({ name: player.name, matches: player.injuryMatches || 1 })),
@@ -4355,6 +4331,43 @@
     saveAutosave();
   }
 
+  // Cifras reales de tu plantilla: solo cuenta lo ocurrido en tus partidos.
+  function recordPlayerStats(simulation) {
+    if (!simulation || !currentGameData) return;
+    const statsFor = (name) => {
+      const key = `${currentGameData.club}|${name}`;
+      const state = playerStates[key] || (playerStates[key] = {});
+      return state.stats || (state.stats = { matches: 0, starts: 0, goals: 0, assists: 0, yellow: 0, red: 0 });
+    };
+    (simulation.playedPlayers || []).forEach((name) => {
+      const stats = statsFor(name);
+      stats.matches += 1;
+      stats.starts += 1;
+    });
+    (simulation.events || []).forEach((event) => {
+      if (event.scorer) statsFor(event.scorer).goals += 1;
+      if (event.assist) statsFor(event.assist).assists += 1;
+      if (event.player) statsFor(event.player)[event.kind === "red-card" ? "red" : "yellow"] += 1;
+    });
+  }
+
+  function playedRounds(gameData) {
+    const round = String(gameData.matchday || gameData.matchdayShort || "").match(/\d+/);
+    return isSeasonStart(gameData) || !round ? 0 : Math.max(0, Number(round[0]) - 1);
+  }
+
+  // Tu club usa lo jugado de verdad; los rivales, las mismas cifras que la tabla de líderes.
+  function playerSeasonStats(player, gameData) {
+    const zero = { matches: 0, starts: 0, goals: 0, assists: 0, yellow: 0, red: 0, mvp: 0 };
+    if (gameData.club === currentGameData?.club) {
+      return { ...zero, ...playerStates[`${gameData.club}|${player.name}`]?.stats };
+    }
+    const rounds = playedRounds(gameData);
+    if (!rounds) return zero;
+    const numbers = leagueLeaderNumbers({ ...player, teamName: gameData.club }, rounds, leagueMetaFor(gameData));
+    return { ...zero, ...numbers, matches: rounds, starts: rounds };
+  }
+
   function finishMatchSimulation() {
     if (!matchState || matchState.finished) return;
     matchState.finished = true;
@@ -4363,6 +4376,7 @@
     clearInterval(matchTimer);
     matchTimer = null;
     updateMatchBoard();
+    recordPlayerStats(matchState.simulation);
     applyMatchAvailability(matchState.simulation);
     recordSeasonMatchResult(matchState.homeScore, matchState.awayScore);
     maybeCreateLoanOffer(currentGameData);
@@ -4483,7 +4497,7 @@
   }
 
   function setSquadView(view) {
-    const next = view === "loans" ? "loans" : "squad";
+    const next = view === "loans" || view === "absences" ? view : "squad";
     if (squadListView === next) return;
     const direction = next === "loans" ? "right" : "left";
     squadListView = next;
@@ -4547,6 +4561,13 @@
       button.setAttribute("aria-pressed", String(active));
     });
     renderSquadSortHeaders();
+    document.getElementById("teamPageColumns").hidden = view === "absences";
+    if (view === "absences") {
+      const count = absenceEntries(data, "injury").length + absenceEntries(data, "suspension").length;
+      document.getElementById("teamPageCount").textContent = `${count} bajas`;
+      document.getElementById("teamPageList").innerHTML = absencesMarkup(data, today, false);
+      return;
+    }
     document.getElementById("teamPageList").innerHTML = entries.length
       ? entries.map((player, index) => buildSquadRowMarkup(player, index, today, loansView, false)).join("")
       : `<div class="squad-empty">${loansView ? "Este club no tiene jugadores cedidos." : "Plantilla no disponible para este club."}</div>`;
@@ -4596,7 +4617,7 @@
     const loanCountEl = document.getElementById("squadLoanCount");
     const list = document.getElementById("squadList");
     if (count) count.textContent = String(entries.length);
-    if (countLabel) countLabel.textContent = loansView ? "cedidos" : "jugadores";
+    if (countLabel) countLabel.textContent = loansView ? "cedidos" : squadListView === "absences" ? "bajas" : "jugadores";
     if (loanCountEl) loanCountEl.textContent = String(loanCount);
     document.querySelectorAll("[data-squad-view]").forEach((button) => {
       const active = button.dataset.squadView === squadListView;
@@ -4604,17 +4625,22 @@
       button.setAttribute("aria-pressed", active ? "true" : "false");
     });
     renderSquadSortHeaders();
+    document.getElementById("squadColumns").hidden = squadListView === "absences";
     const stats = document.getElementById("gameClubStats");
     if (stats) stats.innerHTML = clubStatsMarkup(buildSquadEntries(gameData));
     if (!list) return;
     list.classList.toggle("is-loans-view", loansView);
+    const today = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 7, 15));
+    if (squadListView === "absences") {
+      list.innerHTML = absencesMarkup(gameData, today, true);
+      return;
+    }
     if (!entries.length) {
       list.innerHTML = `<div class="squad-empty">${loansView
         ? "No tienes jugadores cedidos en este momento."
         : "No hay jugadores disponibles en la plantilla."}</div>`;
       return;
     }
-    const today = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 7, 15));
     list.innerHTML = entries
       .map((player, index) => buildSquadRowMarkup(player, index, today, loansView, true))
       .join("");
@@ -5005,7 +5031,9 @@
       };
     }
     const players = leaguePlayersFor(gameData, teamEntries).map((player) => {
-      const numbers = leagueLeaderNumbers(player, round, meta);
+      const numbers = player.teamName === gameData.club
+        ? playerSeasonStats(player, gameData)
+        : leagueLeaderNumbers(player, round, meta);
       return { ...player, ...numbers };
     });
     const scorerRanking = players
@@ -7048,8 +7076,8 @@
         ? { ...notice, title: `Plantilla: ${squadCount} jugadores · Mercado abierto` }
         : notice
     ));
-    const injuredCount = medicalEntries(data, "injury").length;
-    const suspendedCount = medicalEntries(data, "suspension").length;
+    const injuredCount = absenceEntries(data, "injury").length;
+    const suspendedCount = absenceEntries(data, "suspension").length;
     data.notices = data.notices.map((notice) => (
       notice && notice.kind === "injury"
         ? { ...notice, title: `Parte médico: ${injuredCount} lesionado${injuredCount === 1 ? "" : "s"} · ${suspendedCount} sancionado${suspendedCount === 1 ? "" : "s"}`, subtitle: "Ver informe médico y sanciones" }
@@ -7341,7 +7369,7 @@
     const first = new Date(Date.UTC(year, month, 1));
     const startDay = first.getUTCDay();
     const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    const cells = Math.ceil((startDay + daysInMonth) / 7) * 7;
+    const cells = 42; // siempre 6 semanas, para que el modal no cambie de alto
     let markup = "";
     for (let index = 0; index < cells; index += 1) {
       const dayNumber = index - startDay + 1;
@@ -8226,6 +8254,7 @@
       if (!key.startsWith(`${currentGameData.club}|`) || !playerStates[key]) return;
       delete playerStates[key].injuryMatches;
       delete playerStates[key].suspensionMatches;
+      delete playerStates[key].stats;
       delete playerStates[key].loanOffer;
       if (playerStates[key].loanedByUser) delete playerStates[key].loanedOutTo;
       delete playerStates[key].loanedByUser;
@@ -8656,52 +8685,69 @@
     ["Doble amonestación", "Segunda tarjeta amarilla en el mismo partido."],
     ["Ocasión manifiesta de gol", "Falta que impide una ocasión clara del rival."]
   ];
-  let medicalTab = "injury";
-
   const CROSS_ICON = '<svg class="medical-icon is-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
   const RED_CARD_ICON = '<svg class="medical-icon is-red" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>';
   const YELLOW_CARDS_ICON = '<svg class="medical-icon is-yellow" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="11" height="16" rx="2" opacity=".6"/><rect x="9" y="6" width="11" height="16" rx="2"/></svg>';
 
-  function medicalEntries(gameData, kind) {
+  function absenceEntries(gameData, kind) {
     return buildSquadEntries(gameData)
-      .map((player) => ({ player, state: playerStates[`${gameData.club}|${player.name}`] || {} }))
-      .filter((entry) => Number(entry.state[`${kind}Matches`]) > 0);
+      .map((player) => {
+        const state = playerStates[`${gameData.club}|${player.name}`] || {};
+        const left = Number(state[`${kind}Matches`]) || 0;
+        return left > 0 ? { ...player, absenceLeft: left, absenceTotal: Math.max(left, Number(state[`${kind}Total`]) || left) } : null;
+      })
+      .filter(Boolean)
+      .sort(compareSquadEntries);
   }
 
-  let medicalData = null;
+  function formatAbsenceDays(days) {
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const months = Math.floor(days / 30);
+    const weeks = Math.floor((days % 30) / 7);
+    const rest = (days % 30) % 7;
+    const parts = [
+      months && plural(months, "mes", "meses"),
+      weeks && plural(weeks, "semana", "semanas"),
+      rest && plural(rest, "día", "días")
+    ].filter(Boolean);
+    const last = parts.pop();
+    const text = parts.length ? `${parts.join(", ")} y ${last}` : last;
+    return months || weeks ? `${text} (${plural(days, "día", "días")})` : text;
+  }
 
-  function openMedicalReport(kind, gameData = currentGameData) {
-    if (!gameData) return;
-    medicalData = gameData;
-    const injured = medicalEntries(gameData, "injury");
-    const suspended = medicalEntries(gameData, "suspension");
-    medicalTab = kind || (!injured.length && suspended.length ? "suspension" : "injury");
-    const isInjury = medicalTab === "injury";
-    const reasons = isInjury ? INJURY_REASONS : SUSPENSION_REASONS;
-    const cards = (isInjury ? injured : suspended).map(({ player, state }, index) => {
-      const left = Number(state[`${medicalTab}Matches`]);
-      const total = Math.max(left, Number(state[`${medicalTab}Total`]) || left);
-      const [reason, text] = reasons[hashText(player.name) % reasons.length];
-      const severity = total >= 3 ? "Grave" : total === 2 ? "Moderada" : "Leve";
-      return `
-        <article class="medical-card">
-          <header>
-            <span class="medical-avatar">${playerAvatarMarkup(player, index)}</span>
-            <span class="medical-name">
+  function absencesMarkup(gameData, today, clickable) {
+    const upcoming = buildCalendarEvents(gameData).filter((event) => !event.played && event.date >= today);
+    let index = 0;
+    return [["injury", "Lesionados", CROSS_ICON], ["suspension", "Sancionados", RED_CARD_ICON]].map(([kind, label, icon]) => {
+      const reasons = kind === "injury" ? INJURY_REASONS : SUSPENSION_REASONS;
+      const cards = absenceEntries(gameData, kind).map((player) => {
+        const { absenceLeft: left, absenceTotal: total } = player;
+        const [reason, text] = reasons[hashText(player.name) % reasons.length];
+        const reasonIcon = kind === "injury" ? CROSS_ICON : reason === "Doble amonestación" ? YELLOW_CARDS_ICON : RED_CARD_ICON;
+        // Alta: el primer partido que ya no se pierde.
+        const comeback = upcoming[left];
+        const days = comeback ? Math.round((comeback.date - today) / 86400000) : left * 7;
+        const remaining = kind === "injury"
+          ? `Baja: ${formatAbsenceDays(days)}`
+          : `${left} partido${left === 1 ? "" : "s"} de sanción`;
+        return `
+          <article class="absence-card">
+            ${clickable ? `<button class="squad-row-link" type="button" data-squad-player="${index++}" aria-label="Ver ficha de ${player.name}"></button>` : ""}
+            <header>
+              <span class="lineup-avatar-wrap squad-avatar-wrap">
+                <span class="lineup-avatar">${playerAvatarMarkup(player)}</span>
+                <span class="squad-number" aria-label="Dorsal ${player.number}">${player.number}</span>
+              </span>
               <strong>${player.name}</strong>
-              <span><em class="is-severity">${severity}</em><em>${state[`${medicalTab}Competition`] || gameData.matchLeague}</em></span>
-            </span>
-          </header>
-          <h4>${isInjury ? CROSS_ICON : reason === "Doble amonestación" ? YELLOW_CARDS_ICON : RED_CARD_ICON}${reason}</h4>
-          <p>${text}</p>
-          <div class="medical-progress-copy"><strong>${left} partido${left === 1 ? " restante" : "s restantes"}</strong><span>${total - left} de ${total} partidos</span></div>
-          <progress value="${total - left}" max="${total}" aria-label="Recuperación"></progress>
-        </article>`;
+            </header>
+            <h5>${reasonIcon}${reason}</h5>
+            <p>${text}</p>
+            <span class="absence-time">${remaining}</span>
+            <progress value="${total - left}" max="${total}" aria-label="Recuperación"></progress>
+          </article>`;
+      }).join("");
+      return `<h4 class="squad-group">${icon}${label}</h4>${cards || `<div class="squad-empty">Sin jugadores ${label.toLowerCase()}</div>`}`;
     }).join("");
-    const tab = (id, label, count) => `<button type="button" data-medical="${id}" class="${medicalTab === id ? "is-active" : ""}" aria-pressed="${medicalTab === id}">${id === "injury" ? CROSS_ICON : RED_CARD_ICON}${label} <span>${count}</span></button>`;
-    openInfoModal("Informe médico y sanciones", `
-      <div class="medical-tabs">${tab("injury", "Lesionados", injured.length)}${tab("suspension", "Sancionados", suspended.length)}</div>
-      ${cards || `<div class="medical-empty">${isInjury ? CROSS_ICON : RED_CARD_ICON}<p>Sin jugadores ${isInjury ? "lesionados" : "sancionados"}</p></div>`}`);
   }
 
   const LOAN_MIN_SQUAD = 16;
@@ -8778,19 +8824,20 @@
     showToast(accept ? `${player.name} se marcha cedido al ${offer.from}` : "Oferta rechazada");
   }
 
+  function openAbsences() {
+    showGameSection("Plantilla");
+    setSquadView("absences");
+  }
+
   document.addEventListener("click", (event) => {
-    const medical = event.target.closest("[data-medical]");
-    if (medical) {
-      const data = medical.closest("#infoBody") ? medicalData : medical.closest("#teamPageModal") ? teamPage.data : currentGameData;
-      openMedicalReport(medical.dataset.medical, data);
-    }
+    if (event.target.closest("[data-medical]")) openAbsences();
     const loan = event.target.closest("[data-loan]");
     if (loan) resolveLoanOffer(loan.dataset.loan === "accept");
   });
   document.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && event.target.matches("div[data-medical]")) {
       event.preventDefault();
-      openMedicalReport("");
+      openAbsences();
     }
   });
   document.getElementById("infoClose").addEventListener("click", closeInfoModal);

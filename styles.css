@@ -7004,36 +7004,19 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 
 /* ---------- Informe médico y oferta de cesión ---------- */
 .game-notice[data-medical] { cursor: pointer; }
-.medical-tabs, .loan-offer-actions { display: flex; gap: 8px; margin: 6px 0 12px; }
-.medical-tabs button, .loan-offer-actions button {
+.loan-offer-actions { display: flex; gap: 8px; margin: 6px 0 12px; }
+.loan-offer-actions button {
   flex: 1; padding: 11px; border: 1px solid #dfe7e3; border-radius: 12px;
   background: #fff; color: #26352e; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
-.medical-tabs button.is-active, .loan-offer-actions .is-accept { border-color: var(--green); background: var(--green); color: #fff; }
+.loan-offer-actions .is-accept { border-color: var(--green); background: var(--green); color: #fff; }
 .loan-offer-actions .is-reject { border-color: #e5484d; background: #e5484d; color: #fff; }
-.medical-card { margin-bottom: 10px; padding: 12px; border: 1px solid #e3e9e6; border-radius: 16px; }
-.medical-card header { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #edf1ef; }
 .medical-avatar { display: block; width: 52px; height: 52px; flex: none; overflow: hidden; border-radius: 50%; }
 .medical-avatar img, .medical-avatar svg, .loan-offer-crest img, .loan-offer-crest svg { width: 100%; height: 100%; object-fit: contain; }
-.medical-name strong { display: block; font-size: 14px; }
-.medical-name em { display: inline-block; margin: 3px 4px 0 0; padding: 2px 8px; border-radius: 999px; background: #e7f0ec; font-size: 10px; font-style: normal; }
-.medical-name em.is-severity { background: #ffeee4; color: #d9540f; }
-.medical-card h4 { margin: 10px 0 4px; font-size: 13px; }
-.medical-card p, .medical-empty, .loan-offer p { margin: 0; color: #6d7873; font-size: 11.5px; line-height: 1.5; }
-.medical-empty { padding: 72px 0; text-align: center; }
-#infoModal .calendar-sheet:has(.medical-tabs) { height: 78%; }
 .medical-icon { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; fill: currentColor; }
 .medical-icon.is-cross { color: #e0453a; }
 .medical-icon.is-red { color: #d92d20; }
 .medical-icon.is-yellow { color: #f2b705; }
-.medical-tabs .is-active .medical-icon { color: #fff; }
-.medical-empty .medical-icon { width: 46px; height: 46px; margin: 0 0 10px; opacity: .35; }
-.medical-progress-copy { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #8a948f; }
-.medical-progress-copy strong { color: #f0641e; }
-.medical-card progress { display: block; width: 100%; height: 5px; margin-top: 4px; border: 0; appearance: none; -webkit-appearance: none; }
-.medical-card progress::-webkit-progress-bar { border-radius: 999px; background: #ffe0d4; }
-.medical-card progress::-webkit-progress-value { border-radius: 999px; background: #f0641e; }
-.medical-card progress::-moz-progress-bar { background: #f0641e; }
 .loan-offer { text-align: center; }
 .loan-offer-move { display: flex; align-items: center; justify-content: space-around; margin: 8px 0 16px; font-size: 22px; }
 .loan-offer-move figure { display: grid; justify-items: center; gap: 8px; width: 40%; margin: 0; }
@@ -7044,3 +7027,17 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .loan-offer dt { color: #9aa39e; font-size: 11px; }
 .loan-offer dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; }
 .loan-offer-actions { margin: 16px 0 0; }
+
+#teamPageModal .calendar-sheet { height: 88%; }
+.squad-group { margin: 12px 4px 4px; font-size: 12px; }
+.loan-offer p { margin: 0; color: #6d7873; font-size: 11.5px; line-height: 1.5; }
+.squad-columns[hidden] { display: none; }
+.absence-card { position: relative; margin: 6px 0; padding: 12px; border: 1px solid #e3e9e6; border-radius: 16px; }
+.absence-card header { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #edf1ef; font-size: 14px; }
+.absence-card h5 { margin: 10px 0 4px; font-size: 12.5px; }
+.absence-card p { margin: 0 0 8px; color: #6d7873; font-size: 11.5px; line-height: 1.45; }
+.absence-time { color: #f0641e; font-size: 11.5px; font-weight: 700; }
+.absence-card progress { display: block; width: 100%; height: 5px; margin-top: 6px; border: 0; appearance: none; -webkit-appearance: none; }
+.absence-card progress::-webkit-progress-bar { border-radius: 999px; background: #ffe0d4; }
+.absence-card progress::-webkit-progress-value { border-radius: 999px; background: #f0641e; }
+.absence-card progress::-moz-progress-bar { background: #f0641e; }
