@@ -4459,7 +4459,10 @@
     setHtml(
       "lineupReservesList",
       (data.reservePlayers || [])
-        .map((player, index) => `<div class="lineup-bench-player lineup-reserve-player" aria-label="${player.name}, media ${player.rating}">${lineupPlayerInner(player, index + 18)}</div>`)
+        .map((player, index) => {
+          const isSelected = lineupSelection && lineupSelection.kind === "reserve" && lineupSelection.index === index;
+          return `<button class="lineup-bench-player lineup-reserve-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="reserve" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${player.name}, media ${player.rating}">${lineupPlayerInner(player, index + 18)}</button>`;
+        })
         .join("")
     );
 
@@ -4592,42 +4595,60 @@
     });
   }
 
+  function lineupPlayersByKind(kind) {
+    if (!currentLineupData) return null;
+    if (kind === "starter") return currentLineupData.starters;
+    if (kind === "bench") return currentLineupData.bench;
+    if (kind === "reserve") {
+      if (!Array.isArray(currentLineupData.reservePlayers)) currentLineupData.reservePlayers = [];
+      return currentLineupData.reservePlayers;
+    }
+    return null;
+  }
+
   function swapLineupPlayers(selected, target) {
     if (!currentLineupData) return;
     const data = currentLineupData;
+    const selectedList = lineupPlayersByKind(selected.kind);
+    const targetList = lineupPlayersByKind(target.kind);
+    if (!selectedList || !targetList) return;
+    const first = selectedList[selected.index];
+    const second = targetList[target.index];
+    if (!first || !second) return;
 
     if (selected.kind === "starter" && target.kind === "starter") {
-      const first = data.starters[selected.index];
-      const second = data.starters[target.index];
-      if (!first || !second) return;
       [first.x, second.x] = [second.x, first.x];
       [first.y, second.y] = [second.y, first.y];
-    } else if (selected.kind === "bench" && target.kind === "bench") {
-      const first = data.bench[selected.index];
-      const second = data.bench[target.index];
-      if (!first || !second) return;
-      data.bench[selected.index] = second;
-      data.bench[target.index] = first;
+    } else if (selected.kind !== "starter" && target.kind !== "starter") {
+      selectedList[selected.index] = second;
+      targetList[target.index] = first;
+      [first, second].forEach((player) => {
+        player.captain = false;
+        delete player.x;
+        delete player.y;
+      });
     } else {
       const starterIndex = selected.kind === "starter" ? selected.index : target.index;
-      const benchIndex = selected.kind === "bench" ? selected.index : target.index;
+      const otherList = selected.kind === "starter" ? targetList : selectedList;
+      const otherIndex = selected.kind === "starter" ? target.index : selected.index;
       const starter = data.starters[starterIndex];
-      const benchPlayer = data.bench[benchIndex];
-      if (!starter || !benchPlayer) return;
+      const otherPlayer = otherList[otherIndex];
+      if (!starter || !otherPlayer) return;
 
-      benchPlayer.x = starter.x;
-      benchPlayer.y = starter.y;
+      otherPlayer.x = starter.x;
+      otherPlayer.y = starter.y;
       if (starter.captain) {
         starter.captain = false;
-        benchPlayer.captain = true;
-        data.captainName = benchPlayer.name;
+        otherPlayer.captain = true;
+        data.captainName = otherPlayer.name;
       } else {
-        benchPlayer.captain = false;
+        otherPlayer.captain = false;
       }
       delete starter.x;
       delete starter.y;
-      data.starters[starterIndex] = benchPlayer;
-      data.bench[benchIndex] = starter;
+      starter.captain = false;
+      data.starters[starterIndex] = otherPlayer;
+      otherList[otherIndex] = starter;
     }
 
     lineupSelection = null;
@@ -4637,7 +4658,8 @@
 
   function handleLineupPlayerClick(kind, index) {
     if (!currentLineupData) return;
-    const list = kind === "starter" ? currentLineupData.starters : currentLineupData.bench;
+    const list = lineupPlayersByKind(kind);
+    if (!list) return;
     const player = list[index];
     if (!player) return;
 
@@ -4661,7 +4683,7 @@
     const eventTarget = event.target;
     if (!eventTarget || !eventTarget.closest) return null;
     const player = eventTarget.closest("[data-lineup-player]");
-    if (!player || !player.closest("#lineupPitchPlayers, #lineupBenchRow")) return null;
+    if (!player || !player.closest("#lineupPitchPlayers, #lineupBenchRow, #lineupReservesList")) return null;
     return player;
   }
 
@@ -4676,7 +4698,7 @@
     if (!lineupDrag) return;
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const target = hit && hit.closest ? hit.closest("[data-lineup-player]") : null;
-    if (!target || target === lineupDrag.source || !target.closest("#lineupPitchPlayers, #lineupBenchRow")) {
+    if (!target || target === lineupDrag.source || !target.closest("#lineupPitchPlayers, #lineupBenchRow, #lineupReservesList")) {
       setLineupDropTarget(null);
       return;
     }
@@ -5343,7 +5365,7 @@
     });
   }
   lineupScreen.addEventListener("pointerdown", beginLineupDrag);
-  ["lineupPitchPlayers", "lineupBenchRow"].forEach((id) => {
+  ["lineupPitchPlayers", "lineupBenchRow", "lineupReservesList"].forEach((id) => {
     document.getElementById(id).addEventListener("click", (event) => {
       if (performance.now() < suppressLineupClickUntil) return;
       const player = event.target.closest("[data-lineup-player]");

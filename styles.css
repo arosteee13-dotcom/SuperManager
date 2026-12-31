@@ -5258,7 +5258,8 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 }
 .lineup-reserves-section { margin-top: 12px; }
 .lineup-reserves-grid {
-  max-height: 120px;
+  max-height: 126px;
+  padding: 6px 3px 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
