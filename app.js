@@ -6325,6 +6325,7 @@
     if (!Number.isInteger(selected) || selected < 0 || selected >= cup.rounds.length) selected = currentRound;
     leagueCupRound = selected;
     const round = cup.rounds[selected];
+    ensureCupRoundTies(cup, selected, context.season);
     const champion = cup.champ ? context.teamByName.get(cup.champ) : null;
     const buttons = cup.rounds.map((item, index) => `<button class="league-cup-round-btn${index === selected ? " is-active" : ""}${index === currentRound && !cup.champ ? " is-current" : ""}" type="button" data-cup-round="${index}" aria-pressed="${index === selected}">${leagueCupShortRound(item.name)}</button>`).join("");
     const status = cupRoundStatus(round, context.season, "Ronda jugada");
