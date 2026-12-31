@@ -2360,7 +2360,7 @@
     return { ...emptyPlayerSeason(), ...stats };
   }
 
-  function buildPlayerDetail(profile, gameData) {
+  function buildPlayerDetail(profile, gameData, market) {
     const seed = hashText(`${gameData.club}|${profile.name}|detail`);
     const state = playerStates[`${gameData.club}|${profile.name}`] || {};
     const season = buildPlayerSeasonSummary(profile);
@@ -2388,7 +2388,7 @@
       assists: total.assists + (row.assists || 0)
     }), { matches: 0, goals: 0, assists: 0 });
     const clubTitles = [
-      ...(season.matches ? seasonTrophies(engine, gameData) : []),
+      ...(season.matches && !market ? seasonTrophies(engine, gameData) : []),
       ...(Array.isArray(state.titles) ? state.titles : [])
     ];
     career.titles = clubTitles.length;
@@ -2398,11 +2398,12 @@
       })),
       { year: current.year, club: gameData.club, clubCrest: crest, value: profile.value, current: true }
     ];
-    const defaultRole = playerRoleInSquad(profile, buildSquadEntries(gameData));
+    const defaultRole = playerRoleInSquad(profile, market ? market.squad : buildSquadEntries(gameData));
     const currentRole = normalizePlayerRole(profile.role) || defaultRole;
     const worldRank = worldRankForPlayer(profile, gameData, season);
     return {
       ...profile,
+      marketData: market ? gameData : null,
       defaultRole,
       currentRole,
       worldRank,
@@ -3017,7 +3018,7 @@
   }
 
   function renderPlayerDetail(detail) {
-    const gameData = currentGameData;
+    const gameData = detail.marketData || currentGameData;
     if (!gameData) return;
     const tabs = [
       { key: "resumen", label: "Resumen" },
@@ -3047,6 +3048,10 @@
 
   function renderPlayerActions(detail) {
     if (!playerActions) return;
+    // Jugador de otro club: sin acciones de plantilla (fichar aún no existe)
+    playerActions.hidden = Boolean(detail.marketData);
+    playerSheet.classList.toggle("is-market-player", Boolean(detail.marketData));
+    if (detail.marketData) { playerActions.innerHTML = ""; return; }
     const transferTitle = detail.transferListed
       ? "Quitar de la lista de transferibles"
       : "Añadir a la lista de transferibles";
@@ -3540,7 +3545,7 @@
   }
 
   function openContractView() {
-    if (!currentPlayerDetail || !currentGameData) return;
+    if (!currentPlayerDetail || !currentGameData || currentPlayerDetail.marketData) return;
     hideTraitTooltip();
     playerReturnScroll = playerScroll ? playerScroll.scrollTop : 0;
     contractDraft = buildContractDraft(currentPlayerDetail);
@@ -3582,14 +3587,16 @@
 
   function openPlayerModal(index, opener) {
     if (!currentGameData || !playerModal) return;
+    const profile = getCurrentSquadEntries(currentGameData)[index];
+    if (profile) showPlayerDetail(buildPlayerDetail(profile, currentGameData), opener);
+  }
+
+  function showPlayerDetail(detail, opener) {
     hideTraitTooltip();
-    const entries = getCurrentSquadEntries(currentGameData);
-    const profile = entries[index];
-    if (!profile) return;
     const active = document.activeElement;
     playerReturnFocus = opener || (active && active !== document.body ? active : null);
     playerActiveTab = "resumen";
-    currentPlayerDetail = buildPlayerDetail(profile, currentGameData);
+    currentPlayerDetail = detail;
     renderPlayerDetail(currentPlayerDetail);
     if (playerScroll) playerScroll.scrollTop = 0;
     clearTimeout(playerSheetAnimationTimer);
@@ -3626,7 +3633,7 @@
 
   function togglePlayerPreselect() {
     if (!currentPlayerDetail || !currentGameData) return;
-    const key = `${currentGameData.club}|${currentPlayerDetail.name}`;
+    const key = `${(currentPlayerDetail.marketData || currentGameData).club}|${currentPlayerDetail.name}`;
     const state = playerStates[key] || (playerStates[key] = {});
     state.preselected = !currentPlayerDetail.preselected;
     delete state.favorite;
@@ -5099,7 +5106,7 @@
     return !month || !year || months > 12 ? "" : months <= 6 ? "is-expiring" : "is-ending";
   }
 
-  function buildSquadRowMarkup(player, index, today, loansView, clickable) {
+  function buildSquadRowMarkup(player, index, today, loansView, clickable, clubLine = "") {
         const ratingClass = lineupRatingClass(player.rating);
         const flag = typeof flagSVG === "function" ? flagSVG(player.country, 14) : "";
         const traitPills = getPlayerTraits(player.traits)
@@ -5125,6 +5132,7 @@
                   <span class="squad-traits">${traitPills}</span>
                 </span>
                 ${loanDestination}
+                ${clubLine}
                 ${buildSquadListingTags(player, { hideLoanOut: loansView })}
               </span>
             </span>
@@ -7771,7 +7779,103 @@
   const MARKET_PAGE_SIZE = 20;
   let marketPage = 0;
   let marketQuery = "";
-  let marketFoot = "";
+  // El valor se mueve por saltos (en millones) para afinar en los precios bajos
+  const MARKET_VALUES = [0, 0.5, 1, 2, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200];
+  const MARKET_RANGES = {
+    rating: { title: "Media", min: 40, max: 99, label: (a, b) => `${a} - ${b}` },
+    value: { title: "Valor", min: 0, max: MARKET_VALUES.length - 1, label: (a, b) => `€${MARKET_VALUES[a]}M - €${MARKET_VALUES[b]}M` },
+    age: { title: "Edad", min: 16, max: 40, label: (a, b) => `${a} - ${b}` }
+  };
+  const MARKET_POSITIONS = ["P", "DFC", "LI", "LD", "MCD", "MC", "MCO", "MI", "MD", "EI", "ED", "DC"];
+  const MARKET_NO_FILTERS = { group: "", foot: "", ratingMin: 40, ratingMax: 99, ageMin: 16, ageMax: 40, valueMin: 0, valueMax: MARKET_VALUES.length - 1, country: "", traits: [], followed: false };
+  let marketFilters = { ...MARKET_NO_FILTERS };
+  let marketDraft = { ...MARKET_NO_FILTERS };
+  let marketShown = [];
+  const MARKET_GLOBE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+
+  function marketActiveCount() {
+    const f = marketFilters;
+    return [f.group, f.foot, f.country, f.traits.length, f.followed,
+      ...Object.keys(MARKET_RANGES).map((key) => f[`${key}Min`] > MARKET_RANGES[key].min || f[`${key}Max`] < MARKET_RANGES[key].max)].filter(Boolean).length;
+  }
+
+  function marketFlag(code, size) {
+    return typeof flagSVG === "function" ? flagSVG(code, size) : "";
+  }
+
+  function renderMarketFilters() {
+    const d = marketDraft;
+    const segment = (key, options, extra = "") => `<div class="market-segment ${extra}">${options.map(([value, label]) => `<button type="button" data-filter="${key}" data-value="${value}" aria-pressed="${d[key] === value}">${label}</button>`).join("")}</div>`;
+    const range = (key) => {
+      const r = MARKET_RANGES[key];
+      const input = (end) => `<input type="range" min="${r.min}" max="${r.max}" step="1" value="${d[key + end]}" data-range="${key}" data-end="${end}" aria-label="${r.title} ${end === "Min" ? "mínima" : "máxima"}">`;
+      return `<div class="market-slider"><p><span>${r.title}</span><small id="marketLabel-${key}"></small></p>
+        <div class="market-track"><i id="marketFill-${key}"></i>${input("Min")}${input("Max")}</div></div>`;
+    };
+    const chosen = d.traits.map(getPlayerTrait).filter(Boolean).map((trait) => trait.name).join(", ");
+    document.getElementById("marketFilterBody").innerHTML = `
+      <h3>Posición</h3>${segment("group", [["", "Todos"], ...MARKET_POSITIONS.map((code) => [code, code])], "is-grid")}
+      <div class="market-row3">
+        <div><h3>Perfil</h3>${segment("foot", [["Izq", "I"], ["", "Ambos"], ["Der", "D"]])}</div>
+        <div><h3>País</h3><button type="button" class="market-globe" id="marketCountryOpen" aria-label="${d.country ? playerCountryName(d.country) : "Todos los países"}">${d.country ? marketFlag(d.country, 28) : MARKET_GLOBE}</button></div>
+        <div><h3>Estrella</h3><button type="button" class="market-switch" role="switch" aria-checked="${d.followed}" aria-label="Solo preseleccionados" id="marketStar"><i></i></button></div>
+      </div>
+      ${range("rating")}${range("value")}${range("age")}
+      <button type="button" class="market-trait-open" id="marketTraitOpen"><span>Filtrar por habilidad${chosen ? `<small>${chosen}</small>` : ""}</span><b>+</b></button>`;
+    Object.keys(MARKET_RANGES).forEach(paintMarketRange);
+  }
+
+  function paintMarketRange(key) {
+    const r = MARKET_RANGES[key];
+    const low = marketDraft[`${key}Min`];
+    const high = marketDraft[`${key}Max`];
+    const percent = (n) => ((n - r.min) / (r.max - r.min)) * 100;
+    document.getElementById(`marketLabel-${key}`).textContent = r.label(low, high);
+    const fill = document.getElementById(`marketFill-${key}`);
+    fill.style.left = `${percent(low)}%`;
+    fill.style.right = `${100 - percent(high)}%`;
+    // Con las dos bolas pegadas al final, que se pueda coger la de la izquierda
+    fill.parentElement.querySelector('[data-end="Min"]').style.zIndex = percent(low) > 50 ? 3 : 1;
+  }
+
+  function renderMarketTraits() {
+    const traits = [...new Set(buildMarketPool(currentGameData).flatMap((player) => player.traits || []))]
+      .map(getPlayerTrait).filter(Boolean)
+      .sort((first, second) => first.name.localeCompare(second.name, "es"));
+    document.getElementById("marketTraitList").innerHTML = traits
+      .map((trait) => `<button type="button" data-trait-filter="${trait.id}" aria-pressed="${marketDraft.traits.includes(trait.id)}">${trait.name}${trait.id === "juego-aereo-portero" ? " (portero)" : ""}</button>`)
+      .join("");
+  }
+
+  function renderMarketCountries() {
+    const query = marketText(document.getElementById("marketCountrySearch").value.trim());
+    const codes = [...new Set(buildMarketPool(currentGameData).map((player) => player.country))]
+      .map((code) => [code, playerCountryName(code)])
+      .sort((first, second) => first[1].localeCompare(second[1], "es"))
+      .filter(([, name]) => !query || marketText(name).includes(query));
+    document.getElementById("marketCountryList").innerHTML = [["", "Todos los países"], ...(codes)]
+      .map(([code, name]) => `<button type="button" data-country="${code}" aria-pressed="${marketDraft.country === code}">${code ? marketFlag(code, 24) : ""}<span>${name}</span></button>`)
+      .join("");
+  }
+
+  // Hojas inferiores sobre el panel: "country", "trait" o ninguna
+  function showMarketSheet(name) {
+    document.getElementById("marketCountryView").hidden = name !== "country";
+    document.getElementById("marketTraitView").hidden = name !== "trait";
+    if (name === "country") renderMarketCountries();
+    if (name === "trait") renderMarketTraits();
+  }
+
+  function setMarketFilters(open) {
+    const modal = document.getElementById("marketFilterModal");
+    if (open) {
+      marketDraft = { ...marketFilters };
+      showMarketSheet("");
+      renderMarketFilters();
+    }
+    modal.classList.toggle("is-visible", open);
+    modal.setAttribute("aria-hidden", String(!open));
+  }
   let marketPool = { club: "", list: [] };
 
   // Ventanas del juego: verano (1 jul - 31 ago) e invierno (enero)
@@ -7808,7 +7912,7 @@
         if (own.has(raw.id) || seen.has(raw.id)) return;
         seen.add(raw.id);
         // El pie solo se muestra si consta en los datos
-        list.push({ ...normalizeRealPlayer(raw), foot: raw.foot || "", club: clubName, crest: club.crest });
+        list.push({ ...normalizeRealPlayer(raw), foot: raw.foot || "", club: clubName, key: club.key, crest: club.crest });
       });
     });
     list.sort((first, second) => second.rating - first.rating || second.value - first.value);
@@ -7816,18 +7920,43 @@
     return list;
   }
 
-  function marketRowMarkup(player, index) {
-    const flag = typeof flagSVG === "function" ? flagSVG(player.country, 14) : "";
-    const foot = player.foot ? ` · ${player.foot}` : "";
-    return `<div class="market-row">
-      <span class="market-avatar">${playerAvatarMarkup(player, index)}</span>
-      <span class="market-info">
-        <strong>${flag}<span>${player.name}</span></strong>
-        <small><img src="${player.crest}" alt="${player.club}" loading="lazy">${player.position} · ${player.age} años${foot}</small>
-      </span>
-      <span class="market-value">${formatEuroCompact(player.value)}</span>
-      <span class="market-rating">${player.rating}</span>
-    </div>`;
+  const marketGameData = (player) => ({ ...currentGameData, club: player.club, crestHtml: `<img src="${player.crest}" alt="">` });
+
+  function marketProfile(player) {
+    const profile = buildSquadProfile(player, marketGameData(player));
+    profile.number = profile.number ?? "S/D";
+    return profile;
+  }
+
+  function marketRowMarkup(player, index, today) {
+    const club = `<span class="market-club"><img src="${player.crest}" alt="" loading="lazy">${player.club}</span>`;
+    return buildSquadRowMarkup(marketProfile(player), index, today, false, true, club);
+  }
+
+  function openMarketPlayer(index, opener) {
+    const player = marketShown[index];
+    if (!player || !playerModal) return;
+    const data = marketGameData(player);
+    const squad = (getLaLigaSquadByKey(player.key) || []).map((raw) => buildSquadProfile(normalizeRealPlayer(raw), data));
+    showPlayerDetail(buildPlayerDetail(marketProfile(player), data, { squad }), opener);
+  }
+
+  function marketMatches(player, filters) {
+    // Posición principal, la misma que se ve en la lista
+    const inGroup = !filters.group || normalizePositionCode(player.position) === filters.group;
+    // En los extremos de la barra no hay límite
+    const within = (key, amount, scale = (n) => n) => {
+      const range = MARKET_RANGES[key];
+      return (filters[`${key}Min`] <= range.min || amount >= scale(filters[`${key}Min`]))
+        && (filters[`${key}Max`] >= range.max || amount <= scale(filters[`${key}Max`]));
+    };
+    return inGroup
+      && (!filters.foot || player.foot === filters.foot || player.foot === "Amb")
+      && within("rating", player.rating) && within("age", player.age)
+      && within("value", player.value / 1000000, (n) => MARKET_VALUES[n])
+      && (!filters.country || player.country === filters.country)
+      && (!filters.traits.length || filters.traits.some((id) => (player.traits || []).includes(id)))
+      && (!filters.followed || Boolean(playerStates[`${player.club}|${player.name}`]?.preselected));
   }
 
   function renderMarketList(gameData) {
@@ -7835,20 +7964,25 @@
     const pager = document.getElementById("marketPager");
     if (!list || !pager) return;
     const query = marketText(marketQuery.trim());
-    const found = buildMarketPool(gameData).filter((player) => (!marketFoot || player.foot === marketFoot) && (!query || marketText(player.name).includes(query)));
+    const found = buildMarketPool(gameData).filter((player) => marketMatches(player, marketFilters) && (!query || marketText(player.name).includes(query)));
     const pages = Math.max(1, Math.ceil(found.length / MARKET_PAGE_SIZE));
     marketPage = Math.min(marketPage, pages - 1);
     const start = marketPage * MARKET_PAGE_SIZE;
+    const today = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 7, 15));
+    marketShown = found.slice(start, start + MARKET_PAGE_SIZE);
+    // La última página, más corta, conserva el alto para que la pantalla no suba
+    const keep = marketPage > 0 && marketPage === pages - 1 ? list.offsetHeight : 0;
+    list.style.minHeight = keep ? `${keep}px` : "";
     list.innerHTML = found.length
-      ? found.slice(start, start + MARKET_PAGE_SIZE).map((player, index) => marketRowMarkup(player, start + index)).join("")
+      ? marketShown.map((player, index) => marketRowMarkup(player, index, today)).join("")
       : '<div class="squad-empty">Sin jugadores para mostrar.</div>';
-    // Alto estable: una página corta no desplaza la pantalla
-    list.style.minHeight = !query && pages > 1 ? `${MARKET_PAGE_SIZE * 52}px` : "";
     pager.hidden = pages < 2;
     document.getElementById("marketPageLabel").textContent = `Página ${marketPage + 1} de ${pages}`;
     document.getElementById("marketPrev").disabled = marketPage === 0;
     document.getElementById("marketNext").disabled = marketPage >= pages - 1;
     document.getElementById("marketCount").textContent = String(found.length);
+    const active = marketActiveCount();
+    document.getElementById("marketFilterCount").textContent = active ? ` (${active})` : "";
   }
 
   function renderMarketScreen(gameData) {
@@ -10170,15 +10304,60 @@
       if (currentGameData) renderMarketList(currentGameData);
     });
   }
-  const marketFeet = document.getElementById("marketFeet");
-  if (marketFeet) marketFeet.addEventListener("click", (event) => {
-    const chip = event.target.closest("[data-market-foot]");
-    if (!chip) return;
-    marketFoot = chip.dataset.marketFoot;
-    marketPage = 0;
-    marketFeet.querySelectorAll("[data-market-foot]").forEach((button) => button.setAttribute("aria-pressed", String(button === chip)));
-    if (currentGameData) renderMarketList(currentGameData);
+  const marketListEl = document.getElementById("marketList");
+  if (marketListEl) marketListEl.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-squad-player]");
+    if (row) openMarketPlayer(Number(row.dataset.squadPlayer), row);
   });
+  const marketFilterModal = document.getElementById("marketFilterModal");
+  if (marketFilterModal) {
+    marketFilterModal.addEventListener("click", (event) => {
+      const target = event.target.closest("button, .captain-backdrop, .market-sheet");
+      if (!target) return;
+      if (target.matches(".market-sheet")) {
+        if (event.target === target) { showMarketSheet(""); renderMarketFilters(); }
+      } else if (target.matches(".captain-backdrop") || target.id === "marketFilterClose") setMarketFilters(false);
+      else if (target.id === "marketCountryOpen") showMarketSheet("country");
+      else if (target.id === "marketTraitOpen") showMarketSheet("trait");
+      else if (target.hasAttribute("data-sheet-close")) { showMarketSheet(""); renderMarketFilters(); }
+      else if (target.hasAttribute("data-country")) {
+        marketDraft.country = target.dataset.country;
+        showMarketSheet("");
+        renderMarketFilters();
+      } else if (target.hasAttribute("data-trait-filter")) {
+        const id = target.dataset.traitFilter;
+        const on = !marketDraft.traits.includes(id);
+        marketDraft.traits = on ? [...marketDraft.traits, id] : marketDraft.traits.filter((item) => item !== id);
+        target.setAttribute("aria-pressed", String(on));
+      } else if (target.id === "marketStar") {
+        marketDraft.followed = !marketDraft.followed;
+        target.setAttribute("aria-checked", String(marketDraft.followed));
+      } else if (target.id === "marketFilterReset") {
+        marketDraft = { ...MARKET_NO_FILTERS };
+        renderMarketFilters();
+      } else if (target.id === "marketFilterApply") {
+        marketFilters = { ...marketDraft };
+        marketPage = 0;
+        setMarketFilters(false);
+        renderMarketList(currentGameData);
+      } else if (target.dataset.filter) {
+        marketDraft[target.dataset.filter] = target.dataset.value;
+        target.parentElement.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button === target)));
+      }
+    });
+    marketFilterModal.addEventListener("input", (event) => {
+      const { range, end } = event.target.dataset;
+      if (!range) return;
+      const other = marketDraft[range + (end === "Min" ? "Max" : "Min")];
+      const value = end === "Min" ? Math.min(Number(event.target.value), other) : Math.max(Number(event.target.value), other);
+      event.target.value = value;
+      marketDraft[range + end] = value;
+      paintMarketRange(range);
+    });
+    document.getElementById("marketCountrySearch").addEventListener("input", renderMarketCountries);
+  }
+  const marketFilterOpen = document.getElementById("marketFilterOpen");
+  if (marketFilterOpen) marketFilterOpen.addEventListener("click", () => setMarketFilters(true));
   [["marketPrev", -1], ["marketNext", 1]].forEach(([id, step]) => {
     const button = document.getElementById(id);
     if (button) button.addEventListener("click", () => {
