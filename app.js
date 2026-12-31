@@ -1065,6 +1065,12 @@
         if (current.loanedInFrom) player.loanedInFrom = current.loanedInFrom;
       });
     }
+    [...(lineup.starters || []), ...lineup.bench, ...lineup.reservePlayers].forEach((player) => {
+      if (!player) return;
+      const availability = playerStates[`${gameData.club}|${player.name}`] || {};
+      player.injuryMatches = Math.max(0, Number(availability.injuryMatches) || 0);
+      player.suspensionMatches = Math.max(0, Number(availability.suspensionMatches) || 0);
+    });
     if (isSeasonStart(gameData)) {
       [...(lineup.starters || []), ...lineup.bench, ...lineup.reservePlayers].forEach((player) => {
         if (player) player.stamina = 100;
@@ -1174,6 +1180,11 @@
       source: "new"
     };
     delete seasonStates[team.name];
+    Object.keys(playerStates).forEach((key) => {
+      if (!key.startsWith(`${team.name}|`) || !playerStates[key]) return;
+      delete playerStates[key].injuryMatches;
+      delete playerStates[key].suspensionMatches;
+    });
     let index = saves.findIndex((item) => item.club === team.name && item.source === "new");
     if (index >= 0) {
       saves[index] = { ...saves[index], ...save };
@@ -3602,12 +3613,12 @@
     let opponentScore = 0;
     let ourMoraleUntil = 0;
     const hasTrait = (player, traitId) => Boolean(player && Array.isArray(player.traits) && player.traits.includes(traitId));
-    const findHolder = (traitId) => profiles.find((player) => !player.injured && hasTrait(player, traitId)) || null;
+    const findHolder = (traitId) => profiles.find((player) => !player.injured && !player.sentOff && hasTrait(player, traitId)) || null;
     const captain = profiles.find((player) => player.captain) || profiles[0] || null;
-    const leadershipActive = () => Boolean(captain && !captain.injured && hasTrait(captain, "liderazgo"));
+    const leadershipActive = () => Boolean(captain && !captain.injured && !captain.sentOff && hasTrait(captain, "liderazgo"));
     const activeProfiles = (pool) => {
-      const active = (pool || []).filter((player) => player && !player.injured);
-      return active.length ? active : (pool || []).filter(Boolean);
+      const active = (pool || []).filter((player) => player && !player.injured && !player.sentOff);
+      return active.length ? active : (pool || []).filter((player) => player && !player.sentOff);
     };
     const longShotHolder = findHolder("tiro-lejano");
     const gkHasPies = ourGk && hasTrait(ourGk, "juego-con-los-pies");
@@ -3620,6 +3631,9 @@
     profiles.forEach((player) => {
       player.energy = 100;
       player.injured = false;
+      player.sentOff = false;
+      player.injuryMatches = 0;
+      player.suspensionMatches = 0;
     });
     const addEvent = (minute, kind, side, text, extra = {}) => {
       events.push({ minute, kind, side, text, ...extra });
@@ -3776,7 +3790,7 @@
       const anticipacionHolder = findHolder("anticipacion");
       const agresividadHolder = findHolder("agresividad");
       const aerialDefender = profiles.find((player) => (
-        !player.injured && player.positionGroup !== "goalkeeper" && hasTrait(player, "juego-aereo")
+        !player.injured && !player.sentOff && player.positionGroup !== "goalkeeper" && hasTrait(player, "juego-aereo")
       ));
       if (scenario === "build" && anticipacionHolder && rng() < 0.32) {
         addEvent(minute, "steal", "our", `<strong>${anticipacionHolder.name}</strong> se anticipa y corta un pase filtrado.`, { traitId: "anticipacion" });
@@ -3827,10 +3841,11 @@
     for (let minute = 1; minute <= 90; minute += 1) {
       profiles.forEach((player) => {
         player.energy -= hasTrait(player, "resistencia") ? 0.3375 : 0.45;
-        if (!player.injured && player.energy < 70) {
+        if (!player.injured && !player.sentOff && player.energy < 70) {
           const injuryChance = 0.0012 * (hasTrait(player, "propenso-a-lesiones") ? 2 : 1);
           if (rng() < injuryChance) {
             player.injured = true;
+            player.injuryMatches = 1 + Math.floor(rng() * 3);
             player.energy = Math.min(player.energy, 35);
             const injuryTrait = hasTrait(player, "propenso-a-lesiones") ? "propenso-a-lesiones" : null;
             addEvent(minute, "injury", "our", `<strong>${player.name}</strong> sufre una lesión por fatiga y no puede rendir al mismo nivel.`, injuryTrait ? { traitId: injuryTrait } : {});
@@ -3842,7 +3857,13 @@
       if (rng() < 0.012) {
         const fouler = matchPick(activeProfiles(ourAttackers.length ? ourAttackers : profiles), rng);
         const cardChance = fouler && hasTrait(fouler, "agresividad") ? 0.11 : 0.1;
-        if (fouler && rng() < cardChance) {
+        if (fouler && rng() < 0.025) {
+          fouler.sentOff = true;
+          fouler.suspensionMatches = 1;
+          addEvent(minute, "red-card", "our", `Tarjeta roja para <strong>${fouler.name}</strong>.`, {
+            traitId: hasTrait(fouler, "agresividad") ? "agresividad" : null
+          });
+        } else if (fouler && rng() < cardChance) {
           addEvent(minute, "card", "our", `Tarjeta amarilla para <strong>${fouler.name}</strong>.`, {
             traitId: hasTrait(fouler, "agresividad") ? "agresividad" : null
           });
@@ -3903,6 +3924,12 @@
       ourRating: effectiveOurRating,
       opponentRating,
       events,
+      injuredPlayers: profiles
+        .filter((player) => player.injured)
+        .map((player) => ({ name: player.name, matches: player.injuryMatches || 1 })),
+      suspendedPlayers: profiles
+        .filter((player) => player.sentOff)
+        .map((player) => ({ name: player.name, matches: 1 })),
       ourScore,
       opponentScore,
       homeScore: ourIsHome ? ourScore : opponentScore,
@@ -3918,6 +3945,7 @@
     steal: "ROB",
     clearance: "DES",
     card: "TAR",
+    "red-card": "ROJ",
     injury: "LES",
     info: "···",
     final: "FIN"
@@ -4009,6 +4037,37 @@
     updateMatchBoard();
   }
 
+  function applyMatchAvailability(simulation) {
+    if (!simulation || !currentGameData) return;
+    const club = currentGameData.club;
+    const prefix = `${club}|`;
+    Object.keys(playerStates).forEach((key) => {
+      if (!key.startsWith(prefix)) return;
+      const state = playerStates[key];
+      if (!state) return;
+      if (Number(state.injuryMatches) > 0) {
+        state.injuryMatches = Math.max(0, Number(state.injuryMatches) - 1);
+      }
+      if (Number(state.suspensionMatches) > 0) {
+        state.suspensionMatches = Math.max(0, Number(state.suspensionMatches) - 1);
+      }
+    });
+    const applyStatuses = (players, field) => {
+      (players || []).forEach((entry) => {
+        const name = entry && typeof entry === "object" ? entry.name : entry;
+        if (!name) return;
+        const matches = entry && typeof entry === "object" ? Number(entry.matches) || 1 : 1;
+        const key = `${club}|${name}`;
+        const state = playerStates[key] || {};
+        state[field] = Math.max(Number(state[field]) || 0, matches);
+        playerStates[key] = state;
+      });
+    };
+    applyStatuses(simulation.injuredPlayers, "injuryMatches");
+    applyStatuses(simulation.suspendedPlayers, "suspensionMatches");
+    saveAutosave();
+  }
+
   function finishMatchSimulation() {
     if (!matchState || matchState.finished) return;
     matchState.finished = true;
@@ -4017,6 +4076,7 @@
     clearInterval(matchTimer);
     matchTimer = null;
     updateMatchBoard();
+    applyMatchAvailability(matchState.simulation);
     recordSeasonMatchResult(matchState.homeScore, matchState.awayScore);
     if (matchPause) matchPause.hidden = true;
     if (matchSkip) matchSkip.textContent = "Cerrar";
@@ -5985,12 +6045,45 @@
     return `<span class="lineup-stamina-battery" aria-hidden="true"><i style="height: ${value}%"></i></span>`;
   }
 
+  function lineupPlayerStatus(player) {
+    if (!player) return null;
+    const suspensionMatches = Math.max(0, Number(player.suspensionMatches) || 0);
+    const injuryMatches = Math.max(0, Number(player.injuryMatches) || 0);
+    const makeStatus = (kind, label, remaining) => {
+      const detail = remaining > 0
+        ? ` · ${remaining} partido${remaining === 1 ? "" : "s"}`
+        : "";
+      return { kind, label, title: `${label}${detail}` };
+    };
+    if (player.suspended || suspensionMatches > 0) {
+      return makeStatus("suspension", "Sancionado", suspensionMatches);
+    }
+    if (player.injured || injuryMatches > 0) {
+      return makeStatus("injury", "Lesionado", injuryMatches);
+    }
+    return null;
+  }
+
+  function lineupPlayerAriaLabel(player) {
+    const status = lineupPlayerStatus(player);
+    return `${player.name}, media ${player.rating}${status ? `, ${status.label.toLowerCase()}` : ""}`;
+  }
+
+  function lineupStatusIcon(kind) {
+    if (kind === "suspension") {
+      return '<svg viewBox="0 0 12 16" aria-hidden="true"><rect x="2" y="1" width="8" height="14" rx="1.2" fill="currentColor" /></svg>';
+    }
+    return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>';
+  }
+
   function lineupPlayerInner(player, index) {
+    const status = lineupPlayerStatus(player);
     return `
-      <span class="lineup-avatar-wrap">
+      <span class="lineup-avatar-wrap${status ? " has-status" : ""}">
         <span class="lineup-avatar">${playerAvatarMarkup(player, index)}</span>
         ${lineupStaminaBattery(player.stamina)}
         <span class="lineup-rating ${lineupRatingClass(player.rating)}">${player.rating}</span>
+        ${status ? `<span class="lineup-status is-${status.kind}" title="${status.title}" aria-label="${status.title}">${lineupStatusIcon(status.kind)}</span>` : ""}
         ${player.captain ? '<span class="lineup-captain">C</span>' : ""}
       </span>
       <span class="lineup-player-name">${formatSquadDisplayName(player.name, LINEUP_NAME_MAX_TOTAL, LINEUP_NAME_MAX_NON_SPACE)}</span>`;
@@ -6039,7 +6132,7 @@
           // referencia central del campo.
           const isRaisedCenter = player.y === 50
             && [10.5, 43.5, 84].some((x) => Math.abs(player.x - x) < 0.05);
-          return `<button class="lineup-player${isSelected ? " is-selected" : ""}${isRaisedCenter ? " is-raised-center" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="starter" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${player.name}, media ${player.rating}" style="left: ${player.x}%; top: ${player.y}%">${lineupPlayerInner(player, index)}</button>`;
+          return `<button class="lineup-player${isSelected ? " is-selected" : ""}${isRaisedCenter ? " is-raised-center" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="starter" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${lineupPlayerAriaLabel(player)}" style="left: ${player.x}%; top: ${player.y}%">${lineupPlayerInner(player, index)}</button>`;
         })
         .join("")
     );
@@ -6048,7 +6141,7 @@
       data.bench
         .map((player, index) => {
           const isSelected = lineupSelection && lineupSelection.kind === "bench" && lineupSelection.index === index;
-          return `<button class="lineup-bench-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="bench" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${player.name}, media ${player.rating}">${lineupPlayerInner(player, index + 4)}</button>`;
+          return `<button class="lineup-bench-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="bench" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${lineupPlayerAriaLabel(player)}">${lineupPlayerInner(player, index + 4)}</button>`;
         })
         .join("")
     );
@@ -6057,7 +6150,7 @@
       (data.reservePlayers || [])
         .map((player, index) => {
           const isSelected = lineupSelection && lineupSelection.kind === "reserve" && lineupSelection.index === index;
-          return `<button class="lineup-bench-player lineup-reserve-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="reserve" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${player.name}, media ${player.rating}">${lineupPlayerInner(player, index + 18)}</button>`;
+          return `<button class="lineup-bench-player lineup-reserve-player${isSelected ? " is-selected" : ""}" type="button" data-lineup-player="${player.name}" data-rating="${player.rating}" data-lineup-kind="reserve" data-lineup-index="${index}" aria-pressed="${isSelected}" aria-label="${lineupPlayerAriaLabel(player)}">${lineupPlayerInner(player, index + 18)}</button>`;
         })
         .join("")
     );
@@ -6617,6 +6710,13 @@
       return;
     }
     if (matchModal && matchModal.classList.contains("is-visible")) return;
+    const lineup = buildLineupData(currentGameData);
+    const unavailable = (lineup.starters || []).find((player) => lineupPlayerStatus(player));
+    if (unavailable) {
+      const status = lineupPlayerStatus(unavailable);
+      showToast(`${unavailable.name} está ${status.label.toLowerCase()} y no puede jugar`);
+      return;
+    }
     if (lineupScreen.classList.contains("is-open")) closeLineupScreen(false);
     openMatchSimulation();
   }

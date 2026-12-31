@@ -3649,6 +3649,7 @@ button:focus-visible, .cards:focus-visible {
 .match-event.is-goal { border-color: #c5e2d2; border-left-color: var(--green); background: #f3fbf7; }
 .match-event.is-goal.is-opponent { border-color: #eadbdd; border-left-color: #d58b8f; background: #fdf9f9; }
 .match-event.is-card { background: #fffaf0; border-left-color: #e4bf45; }
+.match-event.is-red-card { background: #fdf1f0; border-left-color: #d63c3c; }
 .match-event.is-injury { background: #fdf3f1; border-left-color: #d8736a; }
 .match-event.is-final,
 .match-event.is-info { border-left-color: #cfdad4; background: #f7f9f8; }
@@ -3681,6 +3682,7 @@ button:focus-visible, .cards:focus-visible {
 .match-event.is-steal .match-event-badge,
 .match-event.is-clearance .match-event-badge { background: #e6f3eb; color: #0b7a55; }
 .match-event.is-card .match-event-badge { background: #f6e7ad; color: #86660a; }
+.match-event.is-red-card .match-event-badge { background: #f6d3d1; color: #a61f1f; }
 .match-event.is-injury .match-event-badge { background: #f8dfdb; color: #b33d32; }
 .match-event.is-final .match-event-badge { background: #dfeae4; color: #426152; }
 .match-event-copy { min-width: 0; }
@@ -6178,6 +6180,29 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
   font-weight: 800;
   box-shadow: 0 0 0 1px rgba(20, 40, 30, 0.12);
 }
+.lineup-avatar-wrap.has-status .lineup-captain {
+  top: -4px;
+  right: auto;
+  bottom: auto;
+  left: -8px;
+}
+.lineup-status {
+  position: absolute;
+  right: -9px;
+  bottom: -5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 5px rgba(20, 40, 30, 0.22), 0 0 0 1px rgba(20, 40, 30, 0.08);
+}
+.lineup-status svg { display: block; width: 10px; height: 10px; }
+.lineup-status.is-injury { color: #c04a3f; }
+.lineup-status.is-suspension { color: #c62828; }
 .lineup-stamina-battery {
   position: absolute;
   top: 50%;

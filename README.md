@@ -17,7 +17,7 @@ python3 -m http.server 5173
 - LaLiga con clasificación, jornadas, Copa del Rey y Supercopa de España funcionando con resultados y eliminatorias, además de rankings de goleadores, asistentes, tarjetas y MVP.
 - Renovación de contrato con salario exacto, duración, roles y bonus.
 - **18 rasgos** (5 de portero y 13 de campo), con efectos en la simulación y menciones cuando influyen.
-- Alineación 4-3-3, auto-elección, selector de capitán y simulación minuto a minuto.
+- Alineación 4-3-3, auto-elección, selector de capitán y simulación minuto a minuto. Las lesiones y sanciones se muestran sobre la ficha táctica del jugador.
 - Autoguardado en `localStorage`.
 
 ## Datos
@@ -31,7 +31,7 @@ python3 -m http.server 5173
 ## Limitaciones
 
 - Mercado, Club, tienda, editor y nube son todavía de prototipo. La temporada arranca con las 10 primeras jornadas ya simuladas y avanza con los partidos; la Copa del Rey y la Supercopa se juegan en sus semanas correspondientes. Las estadísticas individuales de jugadores siguen siendo simuladas.
-- El resto de ligas usan datos de ejemplo. En el selector de país solo España y Polonia tienen competiciones cargadas; las eliminatorias completas están implementadas para España. Las lesiones de partido no se guardan y no hay entrenamientos.
+- El resto de ligas usan datos de ejemplo. En el selector de país solo España y Polonia tienen competiciones cargadas; las eliminatorias completas están implementadas para España. Las lesiones y las tarjetas rojas de un partido generan bajas de 1 a 3 partidos; no hay entrenamientos.
 - Avatares, escudos y logos se cargan directamente desde URLs externas; la app necesita conexión y depende de esos servidores.
 
 ## Créditos
