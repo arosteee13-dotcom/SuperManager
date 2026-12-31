@@ -248,6 +248,15 @@
   const gameScreen = document.getElementById("gameScreen");
   const gamePlayButton = document.getElementById("gamePlay");
   const gamePlayDefaultMarkup = gamePlayButton ? gamePlayButton.innerHTML : "";
+  const gameCalendarButton = document.getElementById("gameCalendarButton");
+  const calendarModal = document.getElementById("calendarModal");
+  const calendarBackdrop = document.getElementById("calendarBackdrop");
+  const calendarClose = document.getElementById("calendarClose");
+  const calendarPrev = document.getElementById("calendarPrev");
+  const calendarNext = document.getElementById("calendarNext");
+  const calendarMonth = document.getElementById("calendarMonth");
+  const calendarGrid = document.getElementById("calendarGrid");
+  const calendarDetail = document.getElementById("calendarDetail");
   const lineupScreen = document.getElementById("lineupScreen");
   const gameMenuModal = document.getElementById("gameMenuModal");
   const gameMenuStay = document.getElementById("gameMenuStay");
@@ -325,6 +334,8 @@
   let currentGameData = null;
   let gameReturnFocus = null;
   let gameMenuReturnFocus = null;
+  let calendarReturnFocus = null;
+  let calendarState = null;
   let lineupReturnFocus = null;
   let h2hReturnFocus = null;
   let currentLineupData = null;
@@ -4916,12 +4927,37 @@
     return gameData.club || "local";
   }
 
-  function seasonDateForWeek(week, season) {
+  const CALENDAR_MONTH_NAMES = [
+    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+  ];
+  const CALENDAR_MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+  function seasonDateForWeekValue(week, season) {
     const seasonYear = String(season && season.season || "").match(/(\d{4})/);
     const start = Date.UTC(seasonYear ? Number(seasonYear[1]) : 2026, 7, 15);
-    const date = new Date(start + Math.max(0, Number(week) || 0) * 7 * 86400000);
-    const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-    return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+    return new Date(start + Math.max(0, Number(week) || 0) * 7 * 86400000);
+  }
+
+  function formatShortSpanishDate(date) {
+    return `${date.getUTCDate()} ${CALENDAR_MONTH_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  }
+
+  function parseShortSpanishDate(label) {
+    const match = String(label || "").trim().match(/^(\d{1,2})\s+([A-Za-zÁÉÍÓÚáéíóú.]+)\s+(\d{4})$/);
+    if (!match) return null;
+    const month = match[2].replace(".", "").toLowerCase();
+    const monthIndex = CALENDAR_MONTH_SHORT.findIndex((name) => name.toLowerCase() === month);
+    if (monthIndex < 0) return null;
+    return new Date(Date.UTC(Number(match[3]), monthIndex, Number(match[1])));
+  }
+
+  function calendarDateKey(date) {
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+  }
+
+  function seasonDateForWeek(week, season) {
+    return formatShortSpanishDate(seasonDateForWeekValue(week, season));
   }
 
   function spanishLowerTeamEntries(gameData) {
@@ -5945,8 +5981,12 @@
       if (!home || !away) return "";
       const isCurrent = gameData.leagueShowUser !== false
         && (home.name === gameData.club || away.name === gameData.club);
-      const homeScore = Number.isFinite(fixture.homeGoals) ? fixture.homeGoals : "-";
-      const awayScore = Number.isFinite(fixture.awayGoals) ? fixture.awayGoals : "-";
+      const homeScore = Number.isFinite(fixture.homeGoals)
+        ? fixture.homeGoals
+        : Number.isFinite(fixture.hg) ? fixture.hg : "-";
+      const awayScore = Number.isFinite(fixture.awayGoals)
+        ? fixture.awayGoals
+        : Number.isFinite(fixture.ag) ? fixture.ag : "-";
       return `<div class="league-fixture${isCurrent ? " is-current" : ""}">
         <span class="league-fixture-team is-home">
           <span class="league-fixture-name">${home.shortName}</span>
@@ -6546,6 +6586,322 @@
     gameMenuReturnFocus = null;
     if (restoreFocus && target && target.isConnected && target.getClientRects().length) {
       target.focus();
+    }
+  }
+
+  function calendarLongDate(date) {
+    const weekdays = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    return `${weekdays[date.getUTCDay()]} ${date.getUTCDate()} de ${CALENDAR_MONTH_NAMES[date.getUTCMonth()].toLowerCase()} de ${date.getUTCFullYear()}`;
+  }
+
+  function formatCalendarDetailDate(date) {
+    return `${date.getUTCDate()} ${CALENDAR_MONTH_NAMES[date.getUTCMonth()].toLowerCase()} ${date.getUTCFullYear()}`;
+  }
+
+  function calendarMonthOrdinal(date) {
+    return date.getUTCFullYear() * 12 + date.getUTCMonth();
+  }
+
+  function calendarDateFromKey(key) {
+    const parts = String(key || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return new Date();
+    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  }
+
+  function buildCalendarEvents(gameData) {
+    const events = [];
+    const club = gameData.club;
+    const teamByName = new Map();
+    const addMatch = (options) => {
+      const homeTeam = teamByName.get(options.home) || { name: options.home, shortName: options.home, crestHtml: "" };
+      const awayTeam = teamByName.get(options.away) || { name: options.away, shortName: options.away, crestHtml: "" };
+      const homeGoals = Number.isFinite(Number(options.homeGoals)) && options.homeGoals !== null ? Number(options.homeGoals) : null;
+      const awayGoals = Number.isFinite(Number(options.awayGoals)) && options.awayGoals !== null ? Number(options.awayGoals) : null;
+      const played = Boolean(options.played) && homeGoals !== null && awayGoals !== null;
+      const userIsHome = options.home === club;
+      const userGoals = userIsHome ? homeGoals : awayGoals;
+      const opponentGoals = userIsHome ? awayGoals : homeGoals;
+      const resultClass = !played
+        ? "is-upcoming"
+        : userGoals > opponentGoals
+          ? "is-win"
+          : userGoals === opponentGoals
+            ? "is-draw"
+            : "is-loss";
+      const opponent = userIsHome ? awayTeam : homeTeam;
+      events.push({
+        date: options.date,
+        dateKey: calendarDateKey(options.date),
+        dateLabel: formatShortSpanishDate(options.date),
+        competition: options.competition,
+        stage: options.stage,
+        home: options.home,
+        away: options.away,
+        homeShort: homeTeam.shortName || homeTeam.name,
+        awayShort: awayTeam.shortName || awayTeam.name,
+        homeCrestHtml: homeTeam.crestHtml || "",
+        awayCrestHtml: awayTeam.crestHtml || "",
+        homeGoals,
+        awayGoals,
+        played,
+        venue: userIsHome ? "Local" : "Visitante",
+        opponentCrestHtml: opponent.crestHtml || "",
+        opponentName: opponent.shortName || opponent.name,
+        resultClass,
+        resultLabel: played ? `${homeGoals}-${awayGoals}` : "vs",
+        kind: options.kind
+      });
+    };
+
+    if (gameData.league === "LaLiga EA Sports") {
+      const season = ensureLeagueSeason(gameData);
+      const meta = leagueMetaFor(gameData);
+      [...leagueTeamsFor(gameData, meta), ...cupTeamEntriesFor(gameData, meta)]
+        .forEach((team) => teamByName.set(team.name, team));
+      season.fixtures.forEach((round, week) => {
+        if (!Array.isArray(round)) return;
+        const fixture = round.find((match) => match.home === club || match.away === club);
+        if (!fixture) return;
+        const homeGoals = fixture.homeGoals !== undefined ? fixture.homeGoals : fixture.hg;
+        const awayGoals = fixture.awayGoals !== undefined ? fixture.awayGoals : fixture.ag;
+        addMatch({
+          date: seasonDateForWeekValue(week, season),
+          competition: meta.id,
+          stage: `Jornada ${week + 1}`,
+          home: fixture.home,
+          away: fixture.away,
+          homeGoals,
+          awayGoals,
+          played: homeGoals !== undefined && awayGoals !== undefined,
+          kind: "league"
+        });
+      });
+      Object.values(season.cups || {}).forEach((cup) => {
+        cup.rounds.forEach((round, roundIndex) => {
+          if (!ensureCupRoundTies(cup, roundIndex, season)) return;
+          const tie = (round.ties || []).find((item) => item.home === club || item.away === club);
+          if (!tie) return;
+          const legs = Array.isArray(tie.legs)
+            ? tie.legs.map((leg, legIndex) => ({ leg, legIndex }))
+            : [{ leg: tie, legIndex: null }];
+          legs.forEach(({ leg, legIndex }) => {
+            if (!leg) return;
+            const week = legIndex === 1 ? round.secondLegWeek : round.week;
+            if (!Number.isInteger(week)) return;
+            const legLabel = round.twoLegged ? (legIndex === 1 ? "Vuelta" : "Ida") : "";
+            addMatch({
+              date: seasonDateForWeekValue(week, season),
+              competition: cup.name,
+              stage: `${round.name}${legLabel ? ` · ${legLabel}` : ""}`,
+              home: leg.home,
+              away: leg.away,
+              homeGoals: leg.hg,
+              awayGoals: leg.ag,
+              played: leg.hg !== undefined && leg.ag !== undefined,
+              kind: "cup"
+            });
+          });
+        });
+      });
+    } else {
+      const context = buildLeagueContext(gameData);
+      context.teamEntries.forEach((team) => teamByName.set(team.name, team));
+      const anchor = parseShortSpanishDate(gameData.date) || new Date(Date.UTC(2026, 9, 17));
+      context.schedule.forEach((round, index) => {
+        if (!Array.isArray(round)) return;
+        const fixture = round.find((match) => match.home === club || match.away === club);
+        if (!fixture) return;
+        const homeGoals = fixture.homeGoals !== undefined ? fixture.homeGoals : fixture.hg;
+        const awayGoals = fixture.awayGoals !== undefined ? fixture.awayGoals : fixture.ag;
+        addMatch({
+          date: new Date(anchor.getTime() + (index + 1 - context.round) * 7 * 86400000),
+          competition: context.meta.id,
+          stage: `Jornada ${index + 1}`,
+          home: fixture.home,
+          away: fixture.away,
+          homeGoals,
+          awayGoals,
+          played: homeGoals !== undefined && awayGoals !== undefined,
+          kind: "league"
+        });
+      });
+    }
+
+    return events.sort((first, second) => (
+      first.date - second.date
+      || (first.kind === second.kind ? 0 : first.kind === "cup" ? -1 : 1)
+      || first.stage.localeCompare(second.stage, "es")
+    ));
+  }
+
+  function renderCalendarMonth() {
+    if (!calendarState) return;
+    const { monthDate, eventsByDate, selectedDateKey, currentDate } = calendarState;
+    const year = monthDate.getUTCFullYear();
+    const month = monthDate.getUTCMonth();
+    if (calendarMonth) calendarMonth.textContent = `${CALENDAR_MONTH_NAMES[month]} ${year}`;
+    const monthIndex = calendarMonthOrdinal(monthDate);
+    if (calendarPrev) calendarPrev.disabled = monthIndex <= calendarState.minMonth;
+    if (calendarNext) calendarNext.disabled = monthIndex >= calendarState.maxMonth;
+
+    const first = new Date(Date.UTC(year, month, 1));
+    const startDay = first.getUTCDay();
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const cells = Math.ceil((startDay + daysInMonth) / 7) * 7;
+    let markup = "";
+    for (let index = 0; index < cells; index += 1) {
+      const dayNumber = index - startDay + 1;
+      if (dayNumber < 1 || dayNumber > daysInMonth) {
+        markup += '<span class="calendar-day is-outside" aria-hidden="true"></span>';
+        continue;
+      }
+      const date = new Date(Date.UTC(year, month, dayNumber));
+      const dateKey = calendarDateKey(date);
+      const dayEvents = eventsByDate.get(dateKey) || [];
+      const isSelected = dateKey === selectedDateKey;
+      const isPast = date < currentDate;
+      const classes = [
+        "calendar-day",
+        dayEvents.length ? "has-match" : "",
+        isSelected ? "is-selected" : "",
+        isPast ? "is-past" : ""
+      ].filter(Boolean).join(" ");
+      if (!dayEvents.length) {
+        markup += `<span class="${classes}" aria-hidden="true"><span class="calendar-day-number">${dayNumber}</span></span>`;
+        continue;
+      }
+      const firstEvent = dayEvents[0];
+      const countBadge = dayEvents.length > 1 ? `<span class="calendar-day-count">${dayEvents.length}</span>` : "";
+      const matchChip = `<span class="calendar-day-events"><span class="calendar-event-chip ${firstEvent.resultClass}"><span class="calendar-event-crest">${firstEvent.opponentCrestHtml}</span><strong>${firstEvent.resultLabel}</strong></span></span>`;
+      markup += `
+        <button class="${classes}" type="button" data-calendar-date="${dateKey}" aria-label="${calendarLongDate(date)}. ${dayEvents.length} partido${dayEvents.length === 1 ? "" : "s"}." aria-pressed="${isSelected ? "true" : "false"}">
+          <span class="calendar-day-number">${dayNumber}</span>
+          ${countBadge}
+          ${matchChip}
+        </button>`;
+    }
+    if (calendarGrid) calendarGrid.innerHTML = markup;
+  }
+
+  function renderCalendarMatchDetail(event) {
+    const score = event.played ? `${event.homeGoals} - ${event.awayGoals}` : "VS";
+    const scoreLabel = event.played ? "Final" : "Próximo";
+    return `<article class="calendar-match-detail">
+      <div class="calendar-match-detail-top">
+        <span class="calendar-detail-date">${formatCalendarDetailDate(event.date)}</span>
+        <span class="calendar-detail-meta"><strong>${event.competition}</strong><span>${event.stage}</span></span>
+      </div>
+      <div class="calendar-detail-teams">
+        <span class="calendar-detail-team is-home">
+          <span class="calendar-detail-crest">${event.homeCrestHtml}</span>
+          <strong>${event.homeShort}</strong>
+        </span>
+        <span class="calendar-detail-score">${score}<small>${scoreLabel}</small></span>
+        <span class="calendar-detail-team is-away">
+          <span class="calendar-detail-crest">${event.awayCrestHtml}</span>
+          <strong>${event.awayShort}</strong>
+        </span>
+      </div>
+      <div class="calendar-detail-foot">${event.venue}</div>
+    </article>`;
+  }
+
+  function renderCalendarDetail() {
+    if (!calendarDetail) return;
+    if (!calendarState || !calendarState.selectedDateKey) {
+      calendarDetail.innerHTML = '<div class="calendar-detail-empty">Selecciona un día con partido para ver los detalles.</div>';
+      return;
+    }
+    const events = calendarState.eventsByDate.get(calendarState.selectedDateKey) || [];
+    if (!events.length) {
+      calendarDetail.innerHTML = '<div class="calendar-detail-empty">No hay partidos seleccionados.</div>';
+      return;
+    }
+    calendarDetail.innerHTML = events.map(renderCalendarMatchDetail).join("");
+  }
+
+  function selectCalendarDate(dateKey) {
+    if (!calendarState || !calendarState.eventsByDate.has(dateKey)) return;
+    calendarState.selectedDateKey = dateKey;
+    if (calendarGrid) {
+      calendarGrid.querySelectorAll("[data-calendar-date]").forEach((button) => {
+        const selected = button.dataset.calendarDate === dateKey;
+        button.classList.toggle("is-selected", selected);
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+      });
+    }
+    renderCalendarDetail();
+  }
+
+  function changeCalendarMonth(delta) {
+    if (!calendarState) return;
+    const monthIndex = calendarMonthOrdinal(calendarState.monthDate) + delta;
+    if (monthIndex < calendarState.minMonth || monthIndex > calendarState.maxMonth) return;
+    calendarState.monthDate = new Date(Date.UTC(Math.floor(monthIndex / 12), monthIndex % 12, 1));
+    const selectedDate = calendarState.selectedDateKey
+      ? calendarDateFromKey(calendarState.selectedDateKey)
+      : null;
+    if (!selectedDate || calendarMonthOrdinal(selectedDate) !== monthIndex) {
+      const firstEvent = calendarState.events.find((event) => calendarMonthOrdinal(event.date) === monthIndex);
+      calendarState.selectedDateKey = firstEvent ? firstEvent.dateKey : null;
+    }
+    renderCalendarMonth();
+    renderCalendarDetail();
+  }
+
+  function openCalendarModal() {
+    if (!currentGameData || !calendarModal) return;
+    calendarReturnFocus = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement
+      : gameCalendarButton;
+    const events = buildCalendarEvents(currentGameData);
+    const eventsByDate = new Map();
+    events.forEach((event) => {
+      const list = eventsByDate.get(event.dateKey) || [];
+      list.push(event);
+      eventsByDate.set(event.dateKey, list);
+    });
+    const currentDate = parseShortSpanishDate(currentGameData.date) || new Date();
+    let selectedDateKey = null;
+    if (events.length) {
+      const currentKey = calendarDateKey(currentDate);
+      const upcoming = events.find((event) => event.date >= currentDate) || events[events.length - 1];
+      selectedDateKey = eventsByDate.has(currentKey) ? currentKey : upcoming.dateKey;
+    }
+    const anchorDate = selectedDateKey ? calendarDateFromKey(selectedDateKey) : currentDate;
+    const monthOrdinals = events.map((event) => calendarMonthOrdinal(event.date));
+    const anchorMonth = calendarMonthOrdinal(anchorDate);
+    calendarState = {
+      events,
+      eventsByDate,
+      selectedDateKey,
+      monthDate: new Date(Date.UTC(anchorDate.getUTCFullYear(), anchorDate.getUTCMonth(), 1)),
+      currentDate,
+      minMonth: monthOrdinals.length ? Math.min(...monthOrdinals) : anchorMonth,
+      maxMonth: monthOrdinals.length ? Math.max(...monthOrdinals) : anchorMonth
+    };
+    renderCalendarMonth();
+    renderCalendarDetail();
+    gameScreen.inert = true;
+    calendarModal.classList.add("is-visible");
+    calendarModal.setAttribute("aria-hidden", "false");
+    if (gameCalendarButton) gameCalendarButton.setAttribute("aria-expanded", "true");
+    setTimeout(() => {
+      if (calendarClose) calendarClose.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function closeCalendarModal(restoreFocus = true) {
+    if (!calendarModal) return;
+    calendarModal.classList.remove("is-visible");
+    calendarModal.setAttribute("aria-hidden", "true");
+    if (gameCalendarButton) gameCalendarButton.setAttribute("aria-expanded", "false");
+    if (gameScreen.classList.contains("is-open")) gameScreen.inert = false;
+    calendarState = null;
+    const target = calendarReturnFocus;
+    calendarReturnFocus = null;
+    if (restoreFocus && target && target.isConnected && target.getClientRects().length) {
+      target.focus({ preventScroll: true });
     }
   }
 
@@ -7527,6 +7883,11 @@
       event.stopImmediatePropagation();
       return;
     }
+    if (calendarModal && calendarModal.classList.contains("is-visible")) {
+      closeCalendarModal();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (leagueCountryModal && leagueCountryModal.classList.contains("is-visible")) {
       closeLeagueCountryModal();
       event.stopImmediatePropagation();
@@ -7672,6 +8033,18 @@
       handleLineupPlayerClick(player.dataset.lineupKind, Number(player.dataset.lineupIndex));
     });
   });
+  if (gameCalendarButton) gameCalendarButton.addEventListener("click", openCalendarModal);
+  if (calendarClose) calendarClose.addEventListener("click", () => closeCalendarModal());
+  if (calendarBackdrop) calendarBackdrop.addEventListener("click", () => closeCalendarModal());
+  if (calendarPrev) calendarPrev.addEventListener("click", () => changeCalendarMonth(-1));
+  if (calendarNext) calendarNext.addEventListener("click", () => changeCalendarMonth(1));
+  if (calendarGrid) {
+    calendarGrid.addEventListener("click", (event) => {
+      const dayButton = event.target.closest ? event.target.closest("[data-calendar-date]") : null;
+      if (!dayButton) return;
+      selectCalendarDate(dayButton.dataset.calendarDate);
+    });
+  }
   document.getElementById("gameOptions").addEventListener("click", openGameMenuModal);
   gameMenuStay.addEventListener("click", () => closeGameMenuModal());
   gameMenuBackdrop.addEventListener("click", () => closeGameMenuModal());

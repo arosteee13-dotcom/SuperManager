@@ -18,6 +18,7 @@ python3 -m http.server 5173
 - Renovación de contrato con salario exacto, duración, roles y bonus.
 - **18 rasgos** (5 de portero y 13 de campo), con efectos en la simulación y menciones cuando influyen.
 - Alineación 4-3-3, auto-elección, selector de capitán y simulación minuto a minuto. Las lesiones y sanciones se muestran sobre la ficha táctica del jugador.
+- Calendario desplegable desde la fecha del encabezado, con navegación por meses, partidos de liga y copa y detalle del partido seleccionado.
 - Autoguardado en `localStorage`. Al terminar una temporada, el botón **Nueva temporada** reinicia Liga, Copa y Supercopa desde cero.
 
 ## Datos
