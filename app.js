@@ -357,6 +357,7 @@
   let leagueRoundView = null;
   let leagueRankingMode = "scorers";
   let currentLeagueContext = null;
+  let worldRankingCache = null;
   let leagueCountryReturnFocus = null;
   let leagueRankReturnFocus = null;
   let sectionTransitionTimer = null;
@@ -1664,12 +1665,9 @@
     return Math.max(1, Math.min(999999, rank));
   }
 
-  // El GRL es la base del ranking. El rendimiento de la temporada solo desempata
-  // y puede mover la nota como máximo 0,35 puntos, sin adelantar a un GRL superior.
-  function playerWorldRankingScore(profile, season) {
-    const base = Math.max(35, Math.min(110, Number(profile.rating) || 50));
+  function playerWorldRankingPerformance(profile, season) {
     const matches = Math.max(0, Number(season && season.matches) || 0);
-    if (!matches) return base;
+    if (!matches) return 0;
     const group = profile.positionGroup || positionGroupFromCode(profile.position);
     const expectedInvolvement = group === "goalkeeper"
       ? 0.02
@@ -1684,8 +1682,28 @@
     const ratingBonus = Math.max(-2.5, Math.min(4, (averageRating - 6.8) * 1.6));
     const mvpRate = (Number(season.mvp) || 0) / matches;
     const mvpBonus = Math.max(-0.5, Math.min(2, (mvpRate - 0.08) * 4));
-    const performanceAdjustment = Math.max(-0.35, Math.min(0.35, (involvementBonus + ratingBonus + mvpBonus) * 0.035));
+    return involvementBonus + ratingBonus + mvpBonus;
+  }
+
+  // El GRL es la base del ranking. El rendimiento de la temporada solo desempata
+  // y puede mover la nota como máximo 0,35 puntos, sin adelantar a un GRL superior.
+  function playerWorldRankingScore(profile, season) {
+    const base = Math.max(35, Math.min(110, Number(profile.rating) || 50));
+    const performanceAdjustment = Math.max(-0.35, Math.min(0.35, playerWorldRankingPerformance(profile, season) * 0.035));
     return base + performanceAdjustment;
+  }
+
+  function playerWorldRankingTiebreak(profile, season) {
+    const rating = Number(profile.rating) || 50;
+    const potential = Number(profile.potential) || rating;
+    const age = Number(profile.age) || 30;
+    const value = Number(profile.value) || 0;
+    const performance = playerWorldRankingPerformance(profile, season);
+    const potentialBonus = Math.max(0, potential - rating) * 0.2;
+    const youthBonus = Math.max(0, 25 - age) * 0.05;
+    const agePenalty = Math.max(0, age - 31) * 0.08;
+    const valueBonus = value > 0 ? Math.log10(value) * 0.25 : 0;
+    return performance + potentialBonus + youthBonus - agePenalty + valueBonus;
   }
 
   function isSeasonStart(gameData) {
@@ -2244,10 +2262,8 @@
     return rows.reverse();
   }
 
-  function buildPlayerDetail(profile, gameData) {
-    const seed = hashText(`${gameData.club}|${profile.name}|detail`);
-    const seasonStart = isSeasonStart(gameData);
-    const emptySeason = {
+  function emptyPlayerSeason() {
+    return {
       matches: 0,
       starts: 0,
       substitute: 0,
@@ -2259,13 +2275,10 @@
       red: 0,
       rating: 0
     };
-    const currentClubHistory = [{
-      year: 2026,
-      season: "2026/27",
-      club: gameData.club,
-      clubCrest: gameData.crestHtml || "",
-      current: true
-    }];
+  }
+
+  function buildPlayerSeasonSummary(profile, seed, seasonStart) {
+    if (seasonStart) return emptyPlayerSeason();
     const appearances = Math.max(6, Math.min(13, 8 + Math.round((profile.rating - 40) / 8) + (seed % 3)));
     const starts = Math.max(1, appearances - (1 + (seed % 4)));
     const substitute = appearances - starts;
@@ -2275,9 +2288,7 @@
       appearances,
       Math.max(0, Math.round(profile.goals * 0.12 + profile.assists * 0.2 + Math.max(0, profile.rating - 60) * 0.06 + (seed % 2)))
     );
-    const yellow = seed % 6;
-    const red = seed % 53 === 0 ? 1 : 0;
-    const season = {
+    return {
       matches: appearances,
       starts,
       substitute,
@@ -2285,10 +2296,25 @@
       goals: profile.goals,
       assists: profile.assists,
       mvp: seasonMvp,
-      yellow,
-      red,
+      yellow: seed % 6,
+      red: seed % 53 === 0 ? 1 : 0,
       rating: average
     };
+  }
+
+  function buildPlayerDetail(profile, gameData) {
+    const seed = hashText(`${gameData.club}|${profile.name}|detail`);
+    const seasonStart = isSeasonStart(gameData);
+    const currentClubHistory = [{
+      year: 2026,
+      season: "2026/27",
+      club: gameData.club,
+      clubCrest: gameData.crestHtml || "",
+      current: true
+    }];
+    const season = buildPlayerSeasonSummary(profile, seed, seasonStart);
+    const appearances = season.matches;
+    const seasonMvp = season.mvp;
     const clubTitles = buildPlayerClubTitles(profile, gameData, seed);
     const careerMatches = Math.max(appearances, Math.round((profile.age - 16) * 23 + (seed % 110)));
     const careerRate = profile.positionGroup === "goalkeeper"
@@ -2316,19 +2342,15 @@
     const joinMonth = String(1 + (seed % 12)).padStart(2, "0");
     const joinYear = 2026 - (3 + (seed % 4));
     const clubHistory = buildPlayerClubHistory(profile, gameData, seed);
-    const visibleSeason = seasonStart ? emptySeason : season;
     const defaultRole = playerRoleInSquad(profile, buildSquadEntries(gameData));
     const currentRole = normalizePlayerRole(profile.role) || defaultRole;
-    const worldRank = buildPlayerWorldRank(playerWorldRankingScore(profile, visibleSeason));
-    const worldRankBaseline = buildPlayerWorldRank(profile.rating);
+    const worldRank = worldRankForPlayer(profile, gameData, season);
     return {
       ...profile,
       defaultRole,
       currentRole,
       worldRank,
-      worldRankBaseline,
-      worldRankGain: worldRankBaseline - worldRank,
-      season: visibleSeason,
+      season,
       career: seasonStart
         ? { matches: 0, goals: 0, assists: 0, mvp: 0, titles: 0 }
         : career,
@@ -2356,6 +2378,73 @@
       contractRemaining: contractRemainingLabel(profile.contract),
       seed
     };
+  }
+
+  function buildWorldRanking(gameData) {
+    const seasonStart = isSeasonStart(gameData);
+    const cacheKey = `${gameData.club}|${gameData.league}|${seasonStart ? "start" : "live"}`;
+    if (worldRankingCache && worldRankingCache.key === cacheKey) return worldRankingCache;
+
+    const teamByPlayer = new Map();
+    teams.forEach((team) => {
+      const squad = getLaLigaSquadByKey(team.dbKey) || [];
+      squad.forEach((player) => {
+        if (player && player.name && !teamByPlayer.has(player.name)) teamByPlayer.set(player.name, team);
+      });
+    });
+
+    const entries = new Map();
+    const addEntry = (profile, club) => {
+      if (!profile || !profile.name) return;
+      const seed = hashText(`${club}|${profile.name}|detail`);
+      const season = buildPlayerSeasonSummary(profile, seed, seasonStart);
+      entries.set(profile.name, {
+        name: profile.name,
+        rating: Number(profile.rating) || 50,
+        tiebreak: playerWorldRankingTiebreak(profile, season),
+        hash: hashText(profile.name)
+      });
+    };
+
+    Object.values(playerDatabase).forEach((raw) => {
+      if (!raw) return;
+      const player = normalizeRealPlayer(raw);
+      const team = teamByPlayer.get(player.name) || { name: gameData.club, dbKey: gameData.dbKey || "" };
+      const profile = buildSquadProfile(player, { ...gameData, club: team.name, dbKey: team.dbKey || "" });
+      addEntry(profile, team.name);
+    });
+
+    // Cubre plantillas generadas (Pogoń y ligas de ejemplo) que no están en la base LaLiga.
+    buildSquadEntries(gameData).forEach((profile) => addEntry(profile, gameData.club));
+
+    const groups = new Map();
+    entries.forEach((entry) => {
+      const rating = Math.round(entry.rating);
+      if (!groups.has(rating)) groups.set(rating, []);
+      groups.get(rating).push(entry);
+    });
+    const ranked = new Map();
+    let previousEnd = 0;
+    Array.from(groups.keys()).sort((first, second) => second - first).forEach((rating) => {
+      const group = groups.get(rating).sort((first, second) => (
+        second.tiebreak - first.tiebreak
+        || first.hash - second.hash
+        || first.name.localeCompare(second.name, "es")
+      ));
+      const start = Math.max(buildPlayerWorldRank(rating), previousEnd + 1);
+      group.forEach((entry, index) => ranked.set(entry.name, start + index));
+      previousEnd = start + group.length - 1;
+    });
+
+    worldRankingCache = { key: cacheKey, ranked };
+    return worldRankingCache;
+  }
+
+  function worldRankForPlayer(profile, gameData, season) {
+    const ranking = buildWorldRanking(gameData);
+    const rank = ranking.ranked.get(profile.name);
+    if (Number.isFinite(rank)) return rank;
+    return buildPlayerWorldRank(playerWorldRankingScore(profile, season));
   }
 
   function buildPlayerDonut(starts, substitute, unused) {
@@ -2553,14 +2642,7 @@
   function renderPlayerResumen(detail) {
     const season = detail.season;
     const rank = detail.worldRank.toLocaleString("es-ES");
-    const rankGain = Number(detail.worldRankGain) || 0;
-    const rankMovement = Math.abs(rankGain);
-    const rankPlaces = `${rankMovement.toLocaleString("es-ES")} ${rankMovement === 1 ? "puesto" : "puestos"}`;
-    const rankTrend = rankGain > 0
-      ? `<span class="player-rank-trend is-up" title="Puesto calculado por media y rendimiento">↗ ${rankPlaces}</span>`
-      : rankGain < 0
-        ? `<span class="player-rank-trend is-down" title="Puesto calculado por media y rendimiento">↘ ${rankPlaces}</span>`
-        : `<span class="player-rank-trend is-flat" title="Puesto calculado por media y rendimiento">Según media y rendimiento</span>`;
+    const rankTrend = `<span class="player-rank-trend is-flat" title="Desempate: rendimiento, potencial, edad y valor de mercado">GRL ${detail.rating} · desempate por rendimiento</span>`;
     const donut = buildPlayerDonut(season.starts, season.substitute, season.unused);
     return `
       <section class="player-panel" data-player-panel="resumen" id="player-panel-resumen" role="tabpanel" aria-labelledby="player-tab-resumen">

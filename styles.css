@@ -2651,7 +2651,6 @@ button:focus-visible, .cards:focus-visible {
   font-weight: 700;
   line-height: 1;
 }
-.player-rank-trend.is-down { color: #b33d32; }
 .player-rank-trend.is-flat { color: #8a948f; }
 .player-rank-visual {
   display: flex;
