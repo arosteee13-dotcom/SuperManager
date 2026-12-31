@@ -2222,7 +2222,8 @@ button:focus-visible, .cards:focus-visible {
   align-items: stretch;
   justify-content: space-between;
   min-width: 0;
-  height: clamp(60px, 8.8dvh, 76px);
+  aspect-ratio: 1 / 1.15;
+  height: auto;
   padding: 6px 4px 5px;
   border: 0;
   border-radius: 7px;
@@ -7041,3 +7042,36 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .absence-card progress::-webkit-progress-bar { border-radius: 999px; background: #ffe0d4; }
 .absence-card progress::-webkit-progress-value { border-radius: 999px; background: #f0641e; }
 .absence-card progress::-moz-progress-bar { background: #f0641e; }
+
+/* Celdas casi cuadradas: escudos y tarjeta del día más compactos */
+.calendar-event-crest { top: 16px; width: 27px; height: 27px; }
+.calendar-day:has(.calendar-day-score) .calendar-event-crest { top: 8px; width: 22px; height: 22px; }
+.calendar-day-competition { width: 13px; height: 13px; right: 3px; bottom: 3px; }
+.calendar-match-detail { min-height: var(--calendar-card-h, 115px); padding: 10px 16px 6px; }
+.calendar-detail-teams { margin-top: 8px; }
+.calendar-detail-crest { width: 36px; height: 36px; }
+.calendar-detail-foot { margin-top: 6px; }
+.calendar-detail-none { min-height: 80px; }
+.calendar-grid { aspect-ratio: 7 / 6; align-content: start; }
+.calendar-grid.is-six-weeks .calendar-day { aspect-ratio: 1; }
+.calendar-day:not(.has-match) { align-items: center; justify-content: center; gap: 4px; }
+
+/* Apartado Club */
+.club-content { display: grid; gap: 12px; padding: 12px 0 16px; }
+.club-content[hidden] { display: none; }
+.club-panel { padding: 14px; border: 1px solid #e3e9e6; border-radius: 16px; background: #fff; }
+.club-panel header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.club-panel h3 { margin: 0; font-size: 14px; }
+.club-panel em { padding: 3px 9px; border-radius: 999px; background: #eef2f0; font-size: 11px; font-style: normal; font-weight: 700; white-space: nowrap; }
+.club-panel em.is-good { background: #e7f5ed; color: var(--green); }
+.club-bar { height: 6px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: #e3e9e6; }
+.club-bar i { display: block; height: 100%; background: var(--green); }
+.club-panel ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.club-panel li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0 0; font-size: 12px; }
+.club-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.club-figures div { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: #f5f8f6; }
+.club-figures small { color: #6d7873; font-size: 10.5px; }
+.club-figures strong { font-size: 19px; }
+.club-panel li > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.club-goal-logo { display: grid; place-items: center; width: 22px; height: 22px; flex: none; color: #b8860b; }
+.club-goal-logo img, .club-goal-logo svg { width: 100%; height: 100%; object-fit: contain; }

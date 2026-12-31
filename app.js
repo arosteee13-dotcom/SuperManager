@@ -6999,16 +6999,104 @@
     }
   }
 
+  // Solo datos que el juego tiene de verdad: nada de ingresos, aforo o mejoras inventadas.
+  // Competiciones europeas 2026/27: el juego aún no las simula, solo se muestra el objetivo.
+  const EUROPE_2026 = {
+    "Champions League": ["FC Barcelona", "Real Madrid", "Villarreal", "Atlético de Madrid", "Real Betis"],
+    "Europa League": ["Real Sociedad", "Celta de Vigo"],
+    "Conference League": ["Getafe"]
+  };
+
+  // Puesto del club por media dentro de la liga: fija lo que pide la directiva.
+  function clubStrengthRank(data) {
+    const teamsByMedia = [...leagueTeamsFor(data, leagueMetaFor(data))].sort((first, second) => second.media - first.media);
+    return { rank: teamsByMedia.findIndex((team) => team.name === data.club) + 1, size: teamsByMedia.length };
+  }
+
+  function leagueObjective(data) {
+    const { rank, size } = clubStrengthRank(data);
+    if (!rank) return data.objective;
+    if (rank <= 2) return "Ganar el título";
+    if (rank <= 5) return "Clasificar a Champions";
+    if (rank <= 8) return "Clasificar a Europa";
+    return rank > size - 6 ? "Evitar el descenso" : "Terminar a mitad de tabla";
+  }
+
+  function clubGoals(data, events) {
+    const { rank } = clubStrengthRank(data);
+    const meta = leagueMetaFor(data);
+    const goals = [{ competition: meta.id, target: leagueObjective(data), status: `Vas ${data.standing}` }];
+    const season = data.seasonEngine ? ensureLeagueSeason(data) : null;
+    Object.values(season?.cups || {}).forEach((cup) => {
+      const next = events.find((event) => event.competition === cup.name && !event.played);
+      if (!next && !cup.seeds?.includes(data.club)) return;
+      const target = cup.name === "Supercopa de España" ? "Ganar el título"
+        : rank && rank <= 3 ? "Ganar el título"
+          : rank && rank <= 8 ? "Llegar a semifinales" : "Superar dos rondas";
+      goals.push({ competition: cup.name, target, status: next ? next.stage : "Pendiente" });
+    });
+    if (!season || season.season === "2026/27") {
+      Object.entries(EUROPE_2026).forEach(([competition, clubs]) => {
+        if (!clubs.includes(data.club)) return;
+        const target = competition === "Champions League" && rank <= 2 ? "Ganar el título" : "Llegar a cuartos";
+        goals.push({ competition, target, status: "Sin simular" });
+      });
+    }
+    return goals;
+  }
+
+  function renderClubScreen(data) {
+    const euros = (value) => `€${formatCompactValue(value)}`;
+    const squad = buildSquadEntries(data);
+    const wages = squad.reduce((sum, player) => sum + player.salary, 0);
+    const budget = Number(String(data.budget || "").replace(/[^\d]/g, "")) || 0;
+    const loanIncome = Object.entries(playerStates)
+      .filter(([key]) => key.startsWith(`${data.club}|`))
+      .reduce((sum, [, state]) => sum + (Number(state && state.loanIncome) || 0), 0);
+    const events = buildCalendarEvents(data);
+    const nextHome = events.find((event) => !event.played && event.home === data.club);
+    const trust = Math.max(0, Math.min(100, Number(data.trust) || 0));
+    const trustLabel = trust >= 80 ? "Muy alta" : trust >= 65 ? "Alta" : trust >= 45 ? "Media" : "Baja";
+    const goal = (title, status) => `<li><span>${title}</span><em>${status}</em></li>`;
+    const figure = (label, value, note) => `<div><small>${label}</small><strong>${value}</strong><small>${note}</small></div>`;
+    document.getElementById("clubContent").innerHTML = `
+      <article class="club-panel">
+        <header><h3>Directiva y objetivos</h3><em class="is-good">Confianza ${trust}% · ${trustLabel}</em></header>
+        <div class="club-bar" role="progressbar" aria-label="Confianza de la directiva" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${trust}"><i style="width:${trust}%"></i></div>
+        <ul>
+          ${clubGoals(data, events).map((item) => goal(`<i class="club-goal-logo">${competitionDatabase[item.competition] ? seasonCompetitionLogo(item.competition) : trophyIcon}</i>${item.competition}: ${item.target}`, item.status)).join("")}
+        </ul>
+      </article>
+      <article class="club-panel">
+        <header><h3>Economía</h3>${loanIncome ? `<em class="is-good">+${euros(loanIncome)} por cesiones</em>` : ""}</header>
+        <div class="club-figures">
+          ${figure("Presupuesto de fichajes", euros(budget), "Disponible")}
+          ${figure("Masa salarial", euros(wages), "A la semana")}
+        </div>
+      </article>
+      <article class="club-panel">
+        <header><h3>Estadio</h3></header>
+        <ul>
+          ${goal("🏟 Campo", CLUB_STADIUMS[data.club] || "Sin nombre")}
+          ${nextHome ? goal(`Próximo en casa: ${nextHome.awayShort}`, nextHome.dateLabel) : ""}
+        </ul>
+      </article>`;
+  }
+
   function showGameSection(section, options = {}) {
     const isSquad = section === "Plantilla";
     const isLeague = section === "Liga";
+    const isClub = section === "Club";
+    const club = document.getElementById("clubContent");
     const dashboard = document.getElementById("gameContent");
     const squad = document.getElementById("squadContent");
     const league = document.getElementById("leagueContent");
     const previousSection = currentGameSection;
     const animate = options.animate !== false && previousSection !== section;
     const sectionOrder = ["Inicio", "Plantilla", "Mercado", "Liga", "Club"];
-    if (dashboard) dashboard.hidden = isSquad || isLeague;
+    if (dashboard) dashboard.hidden = isSquad || isLeague || isClub;
+    if (club) club.hidden = !isClub;
+    if (isClub && currentGameData) renderClubScreen(currentGameData);
     if (squad) squad.hidden = !isSquad;
     if (league) league.hidden = !isLeague;
     gameScreen.classList.toggle("is-league-section", isLeague);
@@ -7021,11 +7109,11 @@
       if (isActive) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
     });
-    [dashboard, squad, league].forEach((element) => {
+    [dashboard, squad, league, club].forEach((element) => {
       if (element) element.classList.remove("section-enter-left", "section-enter-right");
     });
     if (animate) {
-      const incoming = isSquad ? squad : isLeague ? league : dashboard;
+      const incoming = isSquad ? squad : isLeague ? league : isClub ? club : dashboard;
       if (incoming) {
         const direction = sectionOrder.indexOf(section) > sectionOrder.indexOf(previousSection)
           ? "right"
@@ -7065,7 +7153,7 @@
     setText("gameMatchCompetition", data.matchLeague);
     setText("gameMatchMeta", `${data.venue} · ${data.time}`);
     setText("gameTrust", `${data.trust}%`);
-    setText("gameObjective", data.objective);
+    setText("gameObjective", leagueObjective(data));
     setText("gameBudget", data.budget);
     setText("gameBudgetNote", data.budgetNote);
 
@@ -7369,7 +7457,9 @@
     const first = new Date(Date.UTC(year, month, 1));
     const startDay = first.getUTCDay();
     const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    const cells = 42; // siempre 6 semanas, para que el modal no cambie de alto
+    const cells = Math.ceil((startDay + daysInMonth) / 7) * 7;
+    // Con 6 semanas las celdas son cuadradas, para que todos los meses midan igual.
+    if (calendarGrid) calendarGrid.classList.toggle("is-six-weeks", cells > 35);
     let markup = "";
     for (let index = 0; index < cells; index += 1) {
       const dayNumber = index - startDay + 1;
@@ -8971,7 +9061,7 @@
   document.querySelectorAll(".game-nav-item").forEach((item) => {
     item.addEventListener("click", () => {
       const section = item.dataset.gameNav;
-      if (section === "Inicio" || section === "Plantilla" || section === "Liga") {
+      if (section !== "Mercado") {
         showGameSection(section);
       } else {
         showToast(`${section} · próximamente`);
