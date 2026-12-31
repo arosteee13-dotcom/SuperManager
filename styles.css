@@ -4278,7 +4278,7 @@ button:focus-visible, .cards:focus-visible {
 .league-table-head,
 .league-standing-row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 24px 20px 20px 20px 30px 32px;
+  grid-template-columns: 26px minmax(0, 1fr) 24px 20px 20px 20px 30px 32px;
   align-items: center;
 }
 .league-table-head {
@@ -4313,15 +4313,15 @@ button:focus-visible, .cards:focus-visible {
   font-weight: 750;
   text-align: center;
 }
-.league-pos-dot {
+.league-pos-bar {
   display: block;
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 11px;
   flex: none;
-  border-radius: 50%;
+  border-radius: 999px;
   background: transparent;
 }
-.league-pos-dot.is-visible { box-shadow: 0 0 0 1px rgba(20, 40, 30, 0.05); }
+.league-pos-bar.is-visible { box-shadow: 0 0 0 1px rgba(20, 40, 30, 0.04); }
 .league-team {
   display: flex;
   align-items: center;

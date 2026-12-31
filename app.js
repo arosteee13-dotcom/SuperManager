@@ -5689,7 +5689,7 @@
         const zone = leagueZoneFor(position, meta);
         return `<div class="league-standing-row${isCurrent ? " is-current" : ""}">
           <span class="league-pos">
-            <i class="league-pos-dot${zone ? " is-visible" : ""}"${zone ? ` style="background: ${zone.color}" title="${zone.label}"` : ""} aria-hidden="true"></i>
+            <i class="league-pos-bar${zone ? " is-visible" : ""}"${zone ? ` style="background: ${zone.color}" title="${zone.label}"` : ""} aria-hidden="true"></i>
             <span>${position}</span>
           </span>
           <span class="league-team">
