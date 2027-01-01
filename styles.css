@@ -2944,8 +2944,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 .player-season-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px 0 10px;
+  gap: 14px 3px;
+  padding: 3px 0 2px;
 }
 .player-season-stat {
   display: flex;
@@ -2957,6 +2957,7 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   text-align: center;
 }
 .player-season-stat strong {
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2990,19 +2991,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   font-weight: 800;
   line-height: 1;
 }
-.player-season-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding-top: 8px;
-  border-top: 1px solid #edf1ee;
-  color: #66716b;
-  font-size: 8.1px;
-  font-weight: 600;
-}
-.player-season-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.player-season-meta strong { color: #28332e; font-weight: 800; }
+.player-nota.is-mid { background: #f5edcb; color: #8e6c0c; }
+.player-nota.is-low { background: #f2e4e5; color: #a15257; }
 .player-card-shape {
   display: inline-block;
   width: 8px;
@@ -3272,7 +3262,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   background: #fff7df;
   color: #c3941c;
 }
-.player-honor-icon svg { width: 24px; height: 24px; }
+.player-honor-icon svg,
+.player-honor-icon img { width: 24px; height: 24px; object-fit: contain; }
 .player-honor-crest {
   display: flex;
   align-items: center;
@@ -5581,6 +5572,15 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 .squad-listing-tag.is-cedible { background: #e6f4ec; color: #087a55; }
 .squad-listing-tag.is-loan-out { background: #e8edff; color: #3a4f9a; }
 .squad-listing-tag.is-loan-in { background: #f1e8fb; color: #6b3fa0; }
+.squad-listing-tag.is-injury { background: #e5484d; color: #ffffff; }
+.squad-listing-tag.is-suspension { background: #2f3834; color: #ffffff; }
+.player-identity .player-absence { color: #d93f44; font-weight: 700; }
+.absence-warning { margin: 10px 0 16px; padding: 0; list-style: none; }
+.absence-warning li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #dfe5e2; }
+.absence-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; }
+.absence-badge .medical-icon { width: 16px; height: 16px; }
+.absence-badge.is-injury { color: #e5484d; }
+.absence-badge.is-suspension { color: #2f3834; }
 .squad-name-meta {
   display: flex;
   align-items: center;

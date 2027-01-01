@@ -2481,6 +2481,38 @@
     return won.map((name) => ({ name, season: season.season, club: season.club, count: 1, icon: "trophy" }));
   }
 
+  const resfuTrophy = (kind, id, size) => `https://cdn.resfu.com/img_data/${kind}/${id}.png?size=${size}x&lossy=1`;
+  const AWARD_TROPHIES = {
+    bota: ["Bota de Oro", resfuTrophy("trophies/icon", 7, 60)],
+    balon: ["Balón de Oro", resfuTrophy("trophies/icon", 3, 60)],
+    golden: ["Golden Boy", resfuTrophy("trophies/icon", 12, 60)],
+    yashin: ["Trofeo Yashin", "trofeo-yashin.png"]
+  };
+  const CLUB_TROPHY_IDS = {
+    "LaLiga EA Sports": 1, "LaLiga Hypermotion": 2, "Primera Federación": 2468, "Copa del Rey": 129,
+    "Supercopa de España": 132, "Champions League": 107, "Europa League": 117, "Conference League": 2492,
+    "Supercopa de Europa": 133, "Mundial de Clubes": 1722
+  };
+  const trophyImage = (src) => `<img src="${src}" alt="" loading="lazy">`;
+
+  // Ganadores de los premios individuales de la liga. Bota: más goles. Balón y Golden Boy (sub-21):
+  // goles, asistencias, MVP y +15 al campeón. Yashin: portero titular del equipo menos goleado,
+  // porque los rivales no guardan paradas ni goles encajados por jugador.
+  function seasonAwardWinners(players, rows) {
+    const champion = rows[0]?.name;
+    const best = (list, score) => list.reduce((top, player) => (!top || score(player) > score(top) ? player : top), null);
+    const score = (player) => player.goals * 2 + player.assists * 1.2 + player.mvp * 2 + (player.teamName === champion ? 15 : 0);
+    const active = players.filter((player) => player.goals + player.assists + player.mvp > 0);
+    const wall = best(rows.filter((row) => row.pj > 0), (row) => -row.ga);
+    const keepers = players.filter((player) => player.teamName === wall?.name && player.position === "P");
+    return {
+      bota: best(active.filter((player) => player.goals > 0), (player) => player.goals * 1000 + player.assists),
+      balon: best(active, score),
+      golden: best(active.filter((player) => player.age <= 21), score),
+      yashin: best(keepers, (player) => player.matches * 1000 + player.rating)
+    };
+  }
+
   function emptyPlayerSeason() {
     return {
       matches: 0,
@@ -2553,7 +2585,10 @@
       seasonLabel,
       career,
       clubTitles,
-      individualAwards: [],
+      individualAwards: Object.entries(AWARD_TROPHIES).map(([key, [title, image]]) => {
+        const seasonsWon = (state.awards || []).filter((award) => award.key === key).map((award) => award.season);
+        return { title, image, meta: seasonsWon.join(" · "), count: seasonsWon.length };
+      }).filter((award) => award.count),
       valueHistory,
       seasons,
       matches: buildPlayerMatches(profile, gameData),
@@ -2729,8 +2764,17 @@
     return chips.join("");
   }
 
+  // Lesión o sanción pendiente de un jugador de tu club.
+  function squadAbsence(name) {
+    return lineupPlayerStatus(playerStates[`${currentGameData?.club}|${name}`] || {});
+  }
+
   function buildSquadListingTags(player, options = {}) {
     const tags = [];
+    const absence = squadAbsence(player.name);
+    if (absence) {
+      tags.push(`<span class="squad-listing-tag is-${absence.kind}" title="${absence.title}" aria-label="${absence.title}">${absence.kind === "injury" ? "LES" : "SAN"}</span>`);
+    }
     if (player.transferListed) {
       tags.push('<span class="squad-listing-tag is-transfer" title="En la lista de transferibles" aria-label="En la lista de transferibles">LT</span>');
     }
@@ -2772,6 +2816,7 @@
     const loanClubRow = loanClubName
       ? `<p class="player-loan-club is-${loanOut ? "loan-out" : "loan-in"}"><span class="player-club-crest">${clubCrestMarkup(loanClubName)}</span><span>${loanClubLabel}</span></p>`
       : "";
+    const absence = gameData.club === currentGameData?.club ? squadAbsence(detail.name) : null;
     const secondaryPositions = Array.from(new Set(
       (Array.isArray(detail.positions) && detail.positions.length ? detail.positions : [detail.position])
         .filter((position) => position && position !== detail.position)
@@ -2793,6 +2838,7 @@
             <h3>${detail.name}</h3>
             <p><span class="player-club-crest">${crest}</span><span>${gameData.club}</span></p>
             ${loanClubRow}
+            ${absence ? `<p class="player-absence">${absence.title}</p>` : ""}
             ${detail.retiring ? '<p class="retiring-note">Se retira a final de temporada</p>' : ""}
             <p><span class="player-flag">${flag}</span><span>${detail.countryName}</span></p>
           </div>
@@ -2832,6 +2878,39 @@
       </section>`;
   }
 
+  // Ocho casillas iguales: las de portero cambian goles y asistencias por goles encajados y paradas.
+  function playerSeasonTiles(detail) {
+    const season = detail.season;
+    const decimal = (value) => value.toFixed(2).replace(".", ",");
+    const perMatch = (value) => season.matches ? decimal((value || 0) / season.matches) : "-";
+    const tile = (label, title, value, icon = "") => `<span class="player-season-stat" title="${title}">
+      <strong>${value}${icon}</strong>
+      <small aria-label="${title}">${label}</small>
+    </span>`;
+    const shots = (season.saves || 0) + (season.conceded || 0);
+    const average = season.rated ? season.ratingSum / season.rated : 0;
+    const middle = detail.positionGroup === "goalkeeper"
+      ? [
+        tile("GE", "Goles encajados", season.conceded || 0, ballIcon),
+        tile("PAR", "Paradas", season.saves || 0),
+        tile("GE/PJ", "Goles encajados por partido", perMatch(season.conceded)),
+        tile("%PAR", "Porcentaje de paradas", shots ? `${Math.round((season.saves || 0) / shots * 100)}%` : "-")
+      ]
+      : [
+        tile("G", "Goles", season.goals, ballIcon),
+        tile("A", "Asistencias", season.assists, bootIcon),
+        tile("G/PJ", "Goles por partido", perMatch(season.goals)),
+        tile("A/PJ", "Asistencias por partido", perMatch(season.assists))
+      ];
+    return [
+      tile("PJ", "Partidos jugados", season.matches),
+      ...middle,
+      tile("NOTA", "Nota media", average ? `<span class="player-nota ${playerMatchRatingClass(average)}">${average.toFixed(1).replace(".", ",")}</span>` : "-"),
+      tile("TA", "Tarjetas amarillas", season.yellow, '<i class="player-card-shape is-yellow"></i>'),
+      tile("TR", "Tarjetas rojas", season.red, '<i class="player-card-shape is-red"></i>')
+    ].join("");
+  }
+
   function renderPlayerResumen(detail) {
     const season = detail.season;
     const rank = detail.worldRank.toLocaleString("es-ES");
@@ -2856,29 +2935,7 @@
         </article>
         <article class="player-card">
           <h3>Estadísticas Temporada Actual</h3>
-          <div class="player-season-stats">
-            <span class="player-season-stat">
-              <span class="player-nota">-</span>
-              <small>Nota media</small>
-            </span>
-            <span class="player-season-stat">
-              <strong>${season.goals}${ballIcon}</strong>
-              <small>Goles</small>
-            </span>
-            <span class="player-season-stat">
-              <strong>${season.assists}${bootIcon}</strong>
-              <small>Asistencias</small>
-            </span>
-            <span class="player-season-stat">
-              <strong>-<span class="player-award-icon">${trophyIcon}</span></strong>
-              <small>MVP</small>
-            </span>
-          </div>
-          <div class="player-season-meta">
-            <span><strong>${season.matches}</strong> Partidos</span>
-            <span><i class="player-card-shape is-yellow"></i>${season.yellow} Amarilla${season.yellow === 1 ? "" : "s"}</span>
-            <span><i class="player-card-shape is-red"></i>${season.red} Roja${season.red === 1 ? "" : "s"}</span>
-          </div>
+          <div class="player-season-stats">${playerSeasonTiles(detail)}</div>
         </article>
         <article class="player-card">
           <h3>Histórico en tu partida</h3>
@@ -3126,7 +3183,7 @@
     const clubRows = detail.clubTitles
       .map((title) => `
         <div class="player-honor-row">
-          <span class="player-honor-icon">${trophyIcon}</span>
+          <span class="player-honor-icon">${CLUB_TROPHY_IDS[title.name] ? trophyImage(resfuTrophy("competiciones/copa", CLUB_TROPHY_IDS[title.name], 120)) : trophyIcon}</span>
           <span class="player-honor-crest">${gameData.crestHtml || ""}</span>
           <span class="player-honor-copy">
             <strong>${title.name}</strong>
@@ -3137,10 +3194,9 @@
       .join("");
     const awardRows = detail.individualAwards
       .map((award) => {
-        const icon = award.icon === "boot" ? bootIcon : award.icon === "medal" ? medalIcon : trophyIcon;
         return `
           <div class="player-honor-row">
-            <span class="player-honor-icon">${icon}</span>
+            <span class="player-honor-icon">${trophyImage(award.image)}</span>
             <span class="player-honor-crest is-empty"></span>
             <span class="player-honor-copy">
               <strong>${award.title}</strong>
@@ -4159,11 +4215,12 @@
       const goalChance = 0.76 * (ourGk && hasTrait(ourGk, "parapenaltis") ? 0.75 : 1);
       if (rng() < goalChance) {
         opponentScore += 1;
-        addEvent(minute, "goal", "opponent", `Penalti transformado por <strong>${taker.name}</strong>.`, { goal: true, penalty: true });
+        addEvent(minute, "goal", "opponent", `Penalti transformado por <strong>${taker.name}</strong>.`, { goal: true, penalty: true, keeper: ourGk?.name });
         noteOpponentGoal(minute);
       } else {
         addEvent(minute, "save", "our", `<strong>${ourGk.name}</strong> adivina el penalti y detiene el lanzamiento de <strong>${taker.name}</strong>.`, {
           penalty: true,
+          keeper: ourGk.name,
           traitId: ourGk && hasTrait(ourGk, "parapenaltis") ? "parapenaltis" : null
         });
       }
@@ -4284,7 +4341,7 @@
         opponentScore += 1;
         const mates = opponentAttackers.filter((player) => player.name !== shooter.name);
         const creator = scenario === "build" && mates.length ? mates[(minute * 7) % mates.length] : null;
-        addEvent(minute, "goal", "opponent", `Gol de <strong>${shooter.name}</strong> ${goalPhrase(scenario, creator)}.`, { goal: true, rivalAssist: creator ? creator.name : "" });
+        addEvent(minute, "goal", "opponent", `Gol de <strong>${shooter.name}</strong> ${goalPhrase(scenario, creator)}.`, { goal: true, rivalAssist: creator ? creator.name : "", keeper: ourGk?.name });
         noteOpponentGoal(minute);
         return;
       }
@@ -4294,7 +4351,7 @@
         if ((scenario === "counter" || scenario === "clear") && ourGk && hasTrait(ourGk, "mano-a-mano")) traitId = "mano-a-mano";
         if ((scenario === "header" || scenario === "setpiece") && ourGk && hasTrait(ourGk, "juego-aereo-portero")) traitId = "juego-aereo-portero";
         if (!traitId && ["clear", "dribble", "header"].includes(scenario) && ourGk && hasTrait(ourGk, "reflejos")) traitId = "reflejos";
-        addEvent(minute, "save", "our", `Parada de <strong>${ourGk.name}</strong> a remate de <strong>${shooter.name}</strong>.`, traitId ? { traitId } : {});
+        addEvent(minute, "save", "our", `Parada de <strong>${ourGk.name}</strong> a remate de <strong>${shooter.name}</strong>.`, { keeper: ourGk.name, ...(traitId ? { traitId } : {}) });
       } else if (outcome < 0.85) {
         addEvent(minute, "chance", "opponent", `<strong>${shooter.name}</strong> finaliza fuera.`);
       } else {
@@ -5252,6 +5309,11 @@
     (simulation.events || []).forEach((event) => {
       if (event.scorer) statsFor(event.scorer).goals += 1;
       if (event.assist) statsFor(event.assist).assists += 1;
+      if (event.keeper) {
+        const stats = statsFor(event.keeper);
+        const field = event.kind === "goal" ? "conceded" : "saves";
+        stats[field] = (stats[field] || 0) + 1;
+      }
       if (event.player && event.kind === "card") statsFor(event.player).yellow += 1;
       if (event.player && event.kind === "red-card") statsFor(event.player).red += 1;
       if (event.player && event.kind === "injury") {
@@ -5271,10 +5333,39 @@
         red: count((event) => event.kind === "red-card" && event.player === name)
       }].slice(-70);
     });
+    rateMatch(simulation, events, fixture, statsFor);
     if (currentGameData.seasonEngine) {
       const season = ensureLeagueSeason(currentGameData);
       season.matchLog = [...(season.matchLog || []), fixture];
     }
+  }
+
+  // Nota de cada jugador que ha jugado, según sus acciones y el resultado.
+  // El MVP es tu mejor nota, salvo que hayáis perdido (se lo lleva el rival).
+  function rateMatch(simulation, events, fixture, statsFor) {
+    const ourGoals = simulation.ourIsHome ? fixture.homeScore : fixture.awayScore;
+    const theirGoals = simulation.ourIsHome ? fixture.awayScore : fixture.homeScore;
+    const result = Math.sign(ourGoals - theirGoals);
+    let best = null;
+    (simulation.playedPlayers || []).forEach((name) => {
+      const count = (test) => events.filter(test).length;
+      const saves = count((event) => event.keeper === name && event.kind === "save");
+      const conceded = count((event) => event.keeper === name && event.kind === "goal");
+      const noise = (hashText(`${name}|${fixture.dateLabel}|${fixture.awayName}`) % 11 - 5) / 10;
+      const raw = 6.4 + noise + result * 0.4
+        + count((event) => event.scorer === name) * 1.1
+        + count((event) => event.assist === name) * 0.6
+        - count((event) => event.kind === "card" && event.player === name) * 0.4
+        - count((event) => event.kind === "red-card" && event.player === name) * 1.5
+        + saves * 0.3 - conceded * 0.3
+        + (saves && !theirGoals ? 0.5 : 0);
+      const rating = Math.round(Math.max(3, Math.min(10, raw)) * 10) / 10;
+      const stats = statsFor(name);
+      stats.ratingSum = (stats.ratingSum || 0) + rating;
+      stats.rated = (stats.rated || 0) + 1;
+      if (!best || rating > best.rating) best = { stats, rating };
+    });
+    if (best && result >= 0) best.stats.mvp = (best.stats.mvp || 0) + 1;
   }
 
   // Cifras jugadas de verdad en tu partida, tanto tuyas como de los rivales.
@@ -5918,6 +6009,7 @@
           name: player.name,
           photo: player.photo || "",
           rating: Number(player.rating) || 60,
+          age: Number(player.age) || 99,
           position: normalizePositionCode(player.position || "MC"),
           teamName: team.name,
           teamShortName: team.shortName,
@@ -9988,6 +10080,16 @@
     nextSeason.inboxSeq = inbox.inboxSeq || 0;
     nextSeason.matchLog = previousSeason.matchLog || [];
     const trophies = seasonTrophies(previousSeason, currentGameData);
+    const awardTeams = leagueTeamsFor(currentGameData, leagueMetaFor(currentGameData));
+    const winners = seasonAwardWinners(
+      leaguePlayersFor(currentGameData, awardTeams).map((player) => ({ ...player, ...playerSeasonStats(player, { ...currentGameData, club: player.teamName }), rating: player.rating })),
+      seasonTableRows(previousSeason, awardTeams)
+    );
+    Object.entries(winners).forEach(([key, winner]) => {
+      if (winner?.teamName !== currentGameData.club) return;
+      const state = playerStates[`${currentGameData.club}|${winner.name}`] ||= {};
+      state.awards = [...(state.awards || []), { key, season: previousSeason.season }];
+    });
     const squadValues = new Map((getLaLigaSquad(currentGameData) || []).map((player) => [player.name, Number(player.value) || 0]));
     Object.entries(playerStates).forEach(([key, state]) => {
       if (!key.startsWith(`${currentGameData.club}|`) || !state?.stats?.matches) return;
@@ -10041,10 +10143,10 @@
     }
     if (matchModal && matchModal.classList.contains("is-visible")) return;
     const lineup = buildLineupData(currentGameData);
-    const unavailable = (lineup.starters || []).find((player) => lineupPlayerStatus(player));
-    if (unavailable) {
-      // Se abre la alineación, donde se ve quién está lesionado o sancionado.
-      if (!lineupScreen.classList.contains("is-open")) openLineupScreen();
+    const unavailable = (lineup.starters || []).filter((player) => lineupPlayerStatus(player));
+    if (unavailable.length) {
+      const rows = unavailable.map((player) => { const status = lineupPlayerStatus(player); const left = status.kind === "injury" ? player.injuryMatches : player.suspensionMatches; return `<li><strong>${player.name}</strong><span class="absence-badge is-${status.kind}" aria-label="${status.label} · ${left} partidos">${status.kind === "injury" ? CROSS_ICON : RED_CARD_ICON}${Number(left) || 1}</span></li>`; }).join("");
+      openInfoModal("No puedes jugar", `<p>Cambia a estos titulares antes del partido:</p><ul class="absence-warning">${rows}</ul><div class="modal-actions"><button type="button" class="modal-btn modal-primary" data-open-lineup>Ir a la alineación</button></div>`);
       return;
     }
     if (lineupScreen.classList.contains("is-open")) closeLineupScreen(false);
@@ -10416,6 +10518,11 @@
   const infoModal = document.getElementById("infoModal");
   const infoTitle = document.getElementById("infoTitle");
   const infoBody = document.getElementById("infoBody");
+  infoBody?.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-open-lineup]")) return;
+    closeInfoModal();
+    if (!lineupScreen.classList.contains("is-open")) openLineupScreen();
+  });
 
   function openInfoModal(title, html) {
     if (title !== "Bandeja de entrada") infoModal.classList.remove("is-inbox");
