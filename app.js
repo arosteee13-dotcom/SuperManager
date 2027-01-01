@@ -393,6 +393,17 @@
       players.push({ ...incoming });
     });
     const own = clubDatabase[userClub] && clubDatabase[userClub].key;
+    // Mercado de los rivales: id -> club donde está ahora ("" si dejó la liga).
+    const moves = careerWorld().moves || {};
+    Object.entries(moves).forEach(([id, key]) => {
+      if (key === teamKey && playerDatabase[id] && !players.some((player) => player.id === id)) {
+        players.push({ ...playerDatabase[id], number: undefined });
+      }
+    });
+    for (let i = players.length - 1; i >= 0; i -= 1) {
+      const destination = moves[players[i].id];
+      if (destination !== undefined && destination !== teamKey) players.splice(i, 1);
+    }
     const signings = userSignings();
     let squad = players;
     if (teamKey === own) {
@@ -409,9 +420,26 @@
       if (!squad.some((player) => player.id === incoming.id)) squad.push(incoming);
     });
     // El desarrollo solo cambia a los jugadores del usuario; la edad avanza para todos.
-    const retired = careerWorld().retired;
-    return squad.filter((player) => !retired[player.id])
-      .map((player) => (teamKey === own && !player.movedIn ? developedPlayer(player) : worldPlayer(player)));
+    const { retired, contracts = {} } = careerWorld();
+    return assignFreeNumbers(squad.filter((player) => !retired[player.id])
+      .map((player) => (teamKey === own && !player.movedIn ? developedPlayer(player)
+        : worldPlayer(contracts[player.id] ? { ...player, contract: contracts[player.id] } : player))));
+  }
+
+  // Quien no tiene dorsal recibe uno libre; 1, 13 y 25 quedan para porteros.
+  function assignFreeNumbers(squad) {
+    const used = new Set(squad.map((player) => player.number));
+    squad.forEach((player) => {
+      if (Number.isInteger(player.number)) return;
+      const keeper = player.position === "P";
+      let number = (keeper ? [1, 13, 25] : []).find((n) => !used.has(n));
+      for (let n = 2; !number; n += 1) {
+        if (!used.has(n) && (n > 25 || (n !== 13 && n !== 25))) number = n;
+      }
+      player.number = number;
+      used.add(number);
+    });
+    return squad;
   }
 
   function migrateSavedTeamNames() {
@@ -1004,6 +1032,7 @@
       countryName: playerCountryName(raw.country || "ES"),
       value: Number(raw.value) || 0,
       salary: Number(raw.salary) || 0,
+      contract: raw.contract,
       foot,
       trend: Number(raw.trend) || 0,
       retiring: Boolean(raw.retiring),
@@ -2202,8 +2231,9 @@
       : Number.isFinite(sourceSalary) && sourceSalary > 0
         ? Math.round(sourceSalary)
         : generatedSalary;
-    const contract = typeof override.contract === "string" && /^\d{2}\/\d{4}$/.test(override.contract)
-      ? override.contract
+    const signedContract = override.contract || player.contract;
+    const contract = typeof signedContract === "string" && /^\d{2}\/\d{4}$/.test(signedContract)
+      ? signedContract
       : `${String(contractMonth).padStart(2, "0")}/${contractYear}`;
     const sourceFoot = typeof player.foot === "string" && player.foot ? player.foot : "";
     let foot = sourceFoot || (seed % 3 === 0 ? "Izq" : "Der");
@@ -2333,12 +2363,14 @@
     const records = [...getLaLigaLoanRecords(gameData.dbKey)
       .filter((record) => record && record.player && !retired[record.player.id])
       .map((record) => ({ ...record, player: worldPlayer(record.player) })), ...ownLoans];
-    return records
-      .map((record, index) => {
-        if (!record || !record.player) return null;
+    const loaned = records.map((record) => (
+      record && record.player ? { ...record, player: { ...record.player } } : null
+    )).filter(Boolean);
+    assignFreeNumbers([...squad, ...loaned.map((record) => record.player)]);
+    return loaned
+      .map((record) => {
         return buildSquadProfile({
           ...normalizeRealPlayer(record.player),
-          number: record.player.number === undefined ? index + 1 : record.player.number,
           loanedOutTo: record.toName || ""
         }, gameData);
       })
@@ -2512,7 +2544,8 @@
   const CLUB_TROPHY_IDS = {
     "LaLiga EA Sports": 1, "LaLiga Hypermotion": 2, "Primera Federación": 2468, "Copa del Rey": 129,
     "Supercopa de España": 132, "Champions League": 107, "Europa League": 117, "Conference League": 2492,
-    "Supercopa de Europa": 133, "Mundial de Clubes": 1722
+    "Supercopa de Europa": 133,
+    "Copa Intercontinental": 2976
   };
   const trophyImage = (src) => `<img src="${src}" alt="" loading="lazy">`;
 
@@ -5374,7 +5407,7 @@
     rateMatch(simulation, events, fixture, statsFor);
     if (currentGameData.seasonEngine) {
       const season = ensureLeagueSeason(currentGameData);
-      season.matchLog = [...(season.matchLog || []), fixture];
+      season.matchLog = [...(season.matchLog || []), { ...fixture, season: season.season }];
     }
   }
 
@@ -5606,6 +5639,76 @@
     return stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
   }
 
+  // [ciudad, fundación, rivales, palmarés]. Palmarés: Wikipedia en español (clubes ganadores y campeones de Segunda), enero 2027.
+  const CLUB_INFO = {
+    "Real Madrid": ["Madrid", 1902, ["FC Barcelona", "Atlético de Madrid"], { liga: 36, copa: 20, sc: 13, ucl: 15, uel: 2, sce: 6, ic: 9 }],
+    "FC Barcelona": ["Barcelona", 1899, ["Real Madrid", "Espanyol"], { liga: 29, copa: 32, sc: 16, ucl: 5, sce: 5, ic: 3 }],
+    "Atlético de Madrid": ["Madrid", 1903, ["Real Madrid"], { liga: 11, copa: 10, sc: 2, uel: 3, sce: 3, ic: 1, d2: 1 }],
+    "Athletic Club": ["Bilbao", 1898, ["Real Sociedad"], { liga: 8, copa: 24, sc: 3 }],
+    "Real Sociedad": ["San Sebastián", 1909, ["Athletic Club"], { liga: 2, copa: 4, sc: 1, d2: 3 }],
+    "Rayo Vallecano": ["Madrid", 1924, ["Getafe"], { d2: 1 }],
+    "Getafe": ["Getafe", 1983, ["Rayo Vallecano"], {}],
+    "Espanyol": ["Barcelona", 1900, ["FC Barcelona"], { copa: 4, d2: 2 }],
+    "Sevilla": ["Sevilla", 1890, ["Real Betis"], { liga: 1, copa: 5, sc: 1, uel: 7, sce: 1, d2: 4 }],
+    "Real Betis": ["Sevilla", 1907, ["Sevilla"], { liga: 1, copa: 3, d2: 7 }],
+    "Valencia": ["Valencia", 1919, ["Levante", "Villarreal"], { liga: 6, copa: 8, sc: 1, uel: 1, sce: 2, d2: 2 }],
+    "Levante": ["Valencia", 1909, ["Valencia"], { d2: 3 }],
+    "Elche": ["Elche", 1923, ["Valencia", "Levante"], { d2: 2 }],
+    "Villarreal": ["Villarreal", 1923, ["Valencia"], { uel: 1 }],
+    "Deportivo Alavés": ["Vitoria", 1921, ["Athletic Club", "Real Sociedad"], { d2: 4 }],
+    "Osasuna": ["Pamplona", 1920, ["Deportivo Alavés"], { d2: 4 }],
+    "Racing de Santander": ["Santander", 1913, [], { d2: 3 }],
+    "Celta de Vigo": ["Vigo", 1923, ["RC Deportivo"], { d2: 3 }],
+    "RC Deportivo": ["A Coruña", 1906, ["Celta de Vigo"], { liga: 1, copa: 2, sc: 3, d2: 5 }],
+    "Málaga": ["Málaga", 1904, ["Sevilla", "Real Betis"], { d2: 1 }]
+  };
+  // [clave, nombre de la competición, nombre visible]
+  const PALMARES_TITLES = [
+    ["liga", "LaLiga EA Sports", "Primera División"], ["copa", "Copa del Rey", "Copa del Rey"],
+    ["sc", "Supercopa de España", "Supercopa de España"], ["ucl", "Champions League", "Champions League"],
+    ["uel", "Europa League", "UEFA / Europa League"], ["conf", "Conference League", "Conference League"],
+    ["sce", "Supercopa de Europa", "Supercopa de Europa"],
+    ["ic", "Copa Intercontinental", "Copa Intercontinental"], ["d2", "LaLiga Hypermotion", "Segunda División"]
+  ];
+  const DERBY_TRUST = 4;
+  const isDerby = (club, opponent) => Boolean(CLUB_INFO[club]?.[2].includes(opponent));
+
+  // Aforo real; en tu club se suman los asientos que hayas ampliado.
+  function clubCapacity(clubName) {
+    const base = CLUB_CAPACITY[clubName];
+    if (!base || clubName !== currentGameData?.club) return base;
+    const stadium = stadiumFor(ensureLeagueSeason(currentGameData), clubName);
+    return base + stadium.seats.reduce((sum, seats, i) => sum + seats - Math.round(base * STADIUM_ZONES[i][1]), 0);
+  }
+
+  function clubFactsMarkup(clubName) {
+    const info = CLUB_INFO[clubName];
+    const stadium = CLUB_STADIUMS[clubName];
+    const capacity = clubCapacity(clubName);
+    return `${info ? `<small>${info[0]} · ${info[1]}</small>` : ""}
+      ${stadium ? `<small>${stadiumIcon} ${stadium}${capacity ? ` · ${capacity.toLocaleString("es-ES", { useGrouping: "always" })} espectadores` : ""}</small>` : ""}
+      ${info ? `<small>${info[2].length ? `Rival: ${info[2].join(" y ")}` : "Sin derbi en esta liga"}</small>` : ""}`;
+  }
+
+  function clubPalmaresMarkup(clubName) {
+    const info = CLUB_INFO[clubName];
+    if (!info) return "";
+    // Los títulos que ganas en la partida se suman a los históricos.
+    let won = [];
+    if (clubName === currentGameData.club) {
+      const season = ensureLeagueSeason(currentGameData);
+      won = [...(season.career || []).filter((record) => record.club === clubName).flatMap((record) => record.titles),
+        ...seasonTrophies(season, currentGameData).map((title) => title.name)];
+    }
+    const figures = PALMARES_TITLES.map(([key, competition, label]) => {
+      const count = (info[3][key] || 0) + won.filter((name) => name === competition).length;
+      if (!count) return "";
+      const image = CLUB_TROPHY_IDS[competition] ? trophyImage(resfuTrophy("competiciones/copa", CLUB_TROPHY_IDS[competition], 120)) : trophyIcon;
+      return `<figure>${image}<figcaption>${label} <b>${count}</b></figcaption></figure>`;
+    }).join("");
+    return `<h4 class="career-title">Palmarés</h4>${figures ? `<div class="career-cabinet club-palmares">${figures}</div>` : '<p class="training-note">Sin títulos todavía.</p>'}`;
+  }
+
   function buildClubHeaderMarkup(clubName, players, gameData) {
     const meta = leagueMetaFor(gameData);
     const teamEntries = leagueTeamsFor(gameData, meta);
@@ -5613,17 +5716,17 @@
     const season = ensureLeagueSeason(gameData);
     const position = seasonTableRows(season, teamEntries).findIndex((row) => row.name === clubName) + 1;
     const crest = clubName === gameData.club ? gameData.crestHtml || "" : team ? team.crestHtml : "";
-    const stadium = CLUB_STADIUMS[clubName];
     return `
       <div class="club-card-top">
         <span class="club-card-crest" aria-hidden="true">${crest}</span>
         <span class="club-card-title">
           <strong>${clubName}</strong>
           <small>${position ? `${position}º · ` : ""}${meta.id}</small>
-          ${stadium ? `<small>${stadiumIcon} ${stadium}</small>` : ""}
+          ${clubFactsMarkup(clubName)}
         </span>
       </div>
-      <dl class="club-card-stats">${clubStatsMarkup(players)}</dl>`;
+      <dl class="club-card-stats">${clubStatsMarkup(players)}</dl>
+      ${clubPalmaresMarkup(clubName)}`;
   }
 
   let teamPage = null;
@@ -7413,6 +7516,18 @@
     });
   }
 
+  function applyDerbyTrust(season, homeScore, awayScore) {
+    const home = currentGameData.homeName === currentGameData.club;
+    const opponent = home ? currentGameData.awayName : currentGameData.homeName;
+    const margin = home ? homeScore - awayScore : awayScore - homeScore;
+    if (!isDerby(currentGameData.club, opponent) || !margin) return;
+    const current = Number(season.trust ?? currentGameData.trust) || 0;
+    season.trust = Math.max(0, Math.min(100, current + (margin > 0 ? DERBY_TRUST : -DERBY_TRUST)));
+    inboxFor(currentGameData);
+    addMessage(season, currentGameData, { kind: "board", title: margin > 0 ? "Derbi ganado" : "Derbi perdido", from: `Directiva ${currentGameData.club}`,
+      text: `${margin > 0 ? "La afición lo celebra" : "La afición está dolida"} tras el partido contra ${opponent}. Confianza: ${current}% → ${season.trust}%.` });
+  }
+
   function recordSeasonMatchResult(homeScore, awayScore) {
     if (!currentGameData || !currentGameData.seasonEngine) return;
     const season = ensureLeagueSeason(currentGameData);
@@ -7432,6 +7547,7 @@
     } else {
       return;
     }
+    applyDerbyTrust(season, homeScore, awayScore);
     syncSeasonGameData(currentGameData, season);
     returnFinishedLoans(currentGameData, season.week);
     updateSaveSummaryFromSeason(season, currentGameData);
@@ -8469,6 +8585,103 @@
     return changes;
   }
 
+  /* ----- Mercado de los rivales ----- */
+  const RIVAL_MIN_SQUAD = 20;
+  const RIVAL_DEALS_PER_MATCH = 3;
+
+  const seasonStartYear = (season) => parseInt(String(season.season || ""), 10) || 2026;
+
+  // Jugadores que han sido tuyos: sus movimientos ya los lleva tu partida.
+  const isUserPlayer = (player) => Boolean(playerStates[`${currentGameData.club}|${player.name}`]);
+
+  function moveRival(world, player, teamKey, year) {
+    (world.moves ||= {})[player.id] = teamKey;
+    (world.contracts ||= {})[player.id] = `06/${year + 1 + Math.floor(Math.random() * 4)}`;
+  }
+
+  function rivalBuyers() {
+    return buyerProfiles({ ...currentGameData, club: "" }).filter((buyer) => buyer.name !== currentGameData.club);
+  }
+
+  // Unos pocos traspasos entre rivales; se llama tras cada partido con el mercado abierto.
+  function rivalTransfers(season, add) {
+    const date = parseShortSpanishDate(currentGameData.date);
+    if (!date || !isTransferWindowDay(date)) return;
+    const world = careerWorld(season);
+    const year = seasonStartYear(season);
+    const done = [];
+    for (let deal = 0; deal < RIVAL_DEALS_PER_MATCH; deal += 1) {
+      marketPool = { club: "", list: [] };
+      const buyers = rivalBuyers();
+      const sizes = new Map();
+      const size = (name) => sizes.get(name) ?? sizes.set(name, getLaLigaSquadByKey(clubDatabase[name].key) || []).get(name);
+      const candidates = buildMarketPool(currentGameData).filter((player) => {
+        const raw = (size(player.club)).find((item) => item.name === player.name);
+        if (!raw || player.onLoan || raw.retiring || isUserPlayer(player) || (world.moved || {})[raw.id] === season.season) return false;
+        if (size(player.club).length <= RIVAL_MIN_SQUAD) return false;
+        return player.position !== "P" || size(player.club).filter((item) => normalizeRealPlayer(item).position === "P").length > 2;
+      });
+      // Los transferibles salen antes.
+      const listed = candidates.filter((player) => player.transferListed);
+      const order = [...(Math.random() < 0.7 ? listed : []), ...candidates].map((player) => ({ player, roll: Math.random() }));
+      order.sort((a, b) => a.roll - b.roll);
+      let closed = false;
+      for (const { player } of order) {
+        const interested = transferBuyers(buyers, player)
+          .filter((buyer) => buyer.name !== player.club && !areRivals(buyer.name, player.club));
+        if (!interested.length) continue;
+        const buyer = interested[Math.floor(Math.random() * interested.length)];
+        const raw = size(player.club).find((item) => item.name === player.name);
+        moveRival(world, raw, clubDatabase[buyer.name].key, year);
+        (world.moved ||= {})[raw.id] = season.season;
+        done.push(`${player.name}: ${player.club} → ${buyer.name} (${formatEuroCompact(player.value)})`);
+        closed = true;
+        break;
+      }
+      if (!closed) break;
+    }
+    if (!done.length) return;
+    marketPool = { club: "", list: [] };
+    refreshTeamMedia();
+    add("Fichajes en la liga", `${done.join(". ")}.`);
+  }
+
+  // Al empezar temporada, los rivales renuevan o dejan libres a quienes acaban contrato.
+  function rivalContracts(season, add) {
+    const world = careerWorld(season);
+    const year = seasonStartYear(season);
+    const renewed = [];
+    const freed = [];
+    rivalSquads().forEach(({ team, squad }) => {
+      let size = squad.length;
+      squad.forEach((raw) => {
+        if (raw.movedIn || raw.loanedInFrom || isUserPlayer(raw)) return;
+        const player = normalizeRealPlayer(raw);
+        const profile = buildSquadProfile(player, { ...currentGameData, club: team.name });
+        if (Number(profile.contract.slice(3)) > year) return;
+        const keep = player.rating >= team.media ? 0.85 : player.age <= 23 ? 0.75 : player.age >= 33 ? 0.3 : 0.55;
+        // Las figuras que aún no son veteranas siempre renuevan.
+        const star = player.rating >= 80 && player.age < 33;
+        if (star || size <= RIVAL_MIN_SQUAD || player.position === "P" || Math.random() < keep) {
+          moveRival(world, raw, team.dbKey, year);
+          renewed.push(raw.id);
+          return;
+        }
+        size -= 1;
+        // Sin contrato: le ficha otro club donde tenga nivel, o se va de la liga.
+        const options = rivalBuyers().filter((buyer) => buyer.name !== team.name && player.rating >= buyer.media - 6 && player.rating <= buyer.media + 8);
+        const next = options.length && Math.random() < 0.7 ? options[Math.floor(Math.random() * options.length)] : null;
+        moveRival(world, raw, next ? clubDatabase[next.name].key : "", year);
+        freed.push(`${raw.name} (${team.name} → ${next ? next.name : "fuera de la liga"})`);
+      });
+    });
+    marketPool = { club: "", list: [] };
+    refreshTeamMedia();
+    if (renewed.length || freed.length) {
+      add("Renovaciones y bajas", `Los rivales han renovado ${renewed.length} contratos.${freed.length ? ` No siguen: ${freed.join(", ")}.` : ""}`);
+    }
+  }
+
   /* ----- Retiradas ----- */
   const RETIRE_CHANCE = { 33: 0.04, 34: 0.1, 35: 0.2, 36: 0.32, 37: 0.46, 38: 0.62, 39: 0.78, 40: 0.9 };
 
@@ -8557,6 +8770,7 @@
         add("Obras terminadas", `Las instalaciones de entrenamiento suben al nivel ${training.level}.`);
       }
     }
+    rivalTransfers(season, (title, text) => addMessage(inboxFor(currentGameData), currentGameData, { kind: "board", title, from: "Dirección deportiva", text }));
     training.matches += 1;
     if (training.matches % 3 === 0) {
       const changes = progressSquad(training.level);
@@ -8606,7 +8820,10 @@
     const trust = Math.max(0, Math.min(100, Number(data.trust) || 0));
     const trustLabel = trust >= 80 ? "Muy alta" : trust >= 65 ? "Alta" : trust >= 45 ? "Media" : "Baja";
     const goal = (title, status) => `<li><span>${title}</span><em>${status}</em></li>`;
-    document.getElementById("clubContent").innerHTML = `
+    const facts = CLUB_INFO[data.club]
+      ? `<article class="club-panel"><header><h3>Ficha del club</h3></header><div class="club-card-title">${clubFactsMarkup(data.club)}</div>${clubPalmaresMarkup(data.club)}</article>`
+      : "";
+    document.getElementById("clubContent").innerHTML = `${facts}
       <article class="club-panel">
         <header><h3>Directiva y objetivos</h3><em class="is-good">Confianza ${trust}% · ${trustLabel}</em></header>
         <div class="club-bar" role="progressbar" aria-label="Confianza de la directiva" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${trust}"><i style="width:${trust}%"></i></div>
@@ -9067,6 +9284,13 @@
   }
 
   function showGameSection(section, options = {}) {
+    // Si había una pantalla completa abierta (ranking, carrera), la barra inferior la cierra
+    if (gamePage && !gamePage.hidden) {
+      gamePage.hidden = true;
+      gamePageBody.innerHTML = "";
+      const scroll = document.querySelector("#gameScreen .game-scroll");
+      if (scroll) scroll.hidden = false;
+    }
     const isSquad = section === "Plantilla";
     const isLeague = section === "Liga";
     const isClub = section === "Club";
@@ -9138,6 +9362,13 @@
     setText("gameHomeName", data.homeName);
     setHtml("gameAwayCrest", data.awayCrestHtml);
     setText("gameAwayName", data.awayName);
+    // Cada equipo de la tarjeta abre su ficha (solo los de tu liga tienen una).
+    const leagueNames = new Set(leagueTeamsFor(data, leagueMetaFor(data)).map((team) => team.name));
+    [["gameHomeName", data.homeName], ["gameAwayName", data.awayName]].forEach(([id, name]) => {
+      const side = document.getElementById(id).closest(".match-team");
+      const attrs = { "data-team-page": name, role: "button", tabindex: "0", "aria-label": `Ver ficha de ${name}` };
+      Object.entries(attrs).forEach(([attr, value]) => (leagueNames.has(name) ? side.setAttribute(attr, value) : side.removeAttribute(attr)));
+    });
     setText("gameMatchCompetition", data.matchLeague);
     setText("gameMatchMeta", `${data.venue} · ${data.time}`);
     setText("gameTrust", `${data.trust}%`);
@@ -9264,10 +9495,13 @@
   function openGameMenuModal() {
     if (!gameScreen.classList.contains("is-open")) return;
     gameMenuReturnFocus = document.activeElement;
+    document.getElementById("gameMenuCrest").innerHTML = currentGameData.crestHtml || "";
+    document.getElementById("gameMenuClub").textContent = currentGameData.club;
     gameScreen.inert = true;
     gameMenuModal.classList.add("is-visible");
     gameMenuModal.setAttribute("aria-hidden", "false");
-    setTimeout(() => gameMenuStay.focus(), 30);
+    // Sin preventScroll el navegador desplaza la pantalla para enfocar el panel, que aún está entrando
+    setTimeout(() => gameMenuStay.focus({ preventScroll: true }), 30);
   }
 
   function closeGameMenuModal(restoreFocus = true) {
@@ -9299,6 +9533,32 @@
       .slice(0, WORLD_RANKING_SIZE);
   }
 
+  const gamePage = document.getElementById("gamePage");
+  const gamePageBody = document.getElementById("gamePageBody");
+  const gamePageTitle = document.getElementById("gamePageTitle");
+
+  // Pantallas completas dentro de la partida (no ventanas emergentes).
+  function showGamePage(title, html) {
+    ["gameContent", "clubContent", "squadContent", "leagueContent", "marketContent"].forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) element.hidden = true;
+    });
+    const scroll = document.querySelector("#gameScreen .game-scroll");
+    if (scroll) scroll.hidden = true;
+    gamePageTitle.textContent = title;
+    gamePageBody.innerHTML = html;
+    gamePageBody.scrollTop = 0;
+    gamePage.hidden = false;
+  }
+
+  function closeGamePage() {
+    gamePage.hidden = true;
+    const scroll = document.querySelector("#gameScreen .game-scroll");
+    if (scroll) scroll.hidden = false;
+    gamePageBody.innerHTML = "";
+    showGameSection(currentGameSection || "Inicio", { animate: false });
+  }
+
   function renderWorldList() {
     const ranks = buildWorldRanking(currentGameData).ranked;
     worldShown = worldRows();
@@ -9318,14 +9578,13 @@
   function openWorldRanking(position = "") {
     worldFilter = { position, query: "" };
     const pills = ["", ...MARKET_POSITIONS].map((code) => `<button type="button" class="contract-pill${code === position ? " is-active" : ""}" data-world-pos="${code}" aria-pressed="${code === position}">${code || "Todos"}</button>`).join("");
-    openInfoModal("Ranking mundial", `<div class="world-pills">${pills}</div>
+    showGamePage("Ranking mundial", `<div class="world-pills">${pills}</div>
       <label class="search-box world-search"><input id="worldSearch" type="search" placeholder="Buscar jugador..." autocomplete="off" /></label>
       <div id="worldList" class="world-list"></div>`);
     renderWorldList();
   }
 
   function openWorldPlayer(player) {
-    closeInfoModal();
     if (player.own) {
       const profile = buildSquadEntries(currentGameData).find((item) => item.name === player.name);
       if (profile) showPlayerDetail(buildPlayerDetail(profile, currentGameData), null);
@@ -9334,6 +9593,82 @@
     const data = marketGameData(player);
     const squad = (getLaLigaSquadByKey(player.key) || []).map((raw) => buildSquadProfile(normalizeRealPlayer(raw), data));
     showPlayerDetail(buildPlayerDetail(marketProfile(player), data, { squad }), null);
+  }
+
+  /* ---------- Carrera del mánager ---------- */
+  const CAREER_CABINET = [
+    ["Ligas", ["LaLiga EA Sports", "LaLiga Hypermotion", "Primera Federación"]],
+    ["Copas nacionales", ["Copa del Rey", "Supercopa de España"]],
+    ["Internacionales", ["Champions League", "Europa League", "Conference League", "Supercopa de Europa", "Copa Intercontinental"]]
+  ];
+
+  // Resumen de una temporada: partidos, puesto en liga, dinero gastado y títulos.
+  function careerRecord(season, gameData) {
+    const matches = (season.matchLog || []).filter((match) => (
+      match.season === season.season || (!match.season && !(season.career || []).length)
+    ));
+    const record = { season: season.season, club: gameData.club, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, gc: 0 };
+    matches.forEach((match) => {
+      const home = match.homeName === gameData.club;
+      const ours = home ? match.homeScore : match.awayScore;
+      const theirs = home ? match.awayScore : match.homeScore;
+      record.played += 1;
+      record[ours > theirs ? "won" : ours < theirs ? "lost" : "drawn"] += 1;
+      record.gf += ours;
+      record.gc += theirs;
+    });
+    const rows = season.week ? seasonTableRows(season, leagueTeamsFor(gameData, leagueMetaFor(gameData))) : [];
+    record.position = rows.findIndex((row) => row.name === gameData.club) + 1;
+    record.spent = ((season.finance && season.finance.ledger) || [])
+      .filter((item) => item.category === "purchases").reduce((sum, item) => sum + item.amount, 0);
+    record.titles = seasonTrophies(season, gameData).map((title) => title.name);
+    return record;
+  }
+
+  function openCareer(editName = false) {
+    const season = ensureLeagueSeason(currentGameData);
+    const save = saves.find((item) => item.club === currentGameData.club) || {};
+    const current = careerRecord(season, currentGameData);
+    const records = [...(season.career || []), current];
+    const total = (key) => records.reduce((sum, record) => sum + record[key], 0);
+    const titles = records.flatMap((record) => record.titles);
+    const points = total("won") * 3 + total("drawn");
+    const played = total("played");
+    const awards = Object.entries(playerStates)
+      .filter(([key, state]) => key.startsWith(`${currentGameData.club}|`) && state && state.awards)
+      .flatMap(([key, state]) => state.awards.map((award) => ({ ...award, name: key.slice(currentGameData.club.length + 1) })))
+      .filter((award) => AWARD_TROPHIES[award.key]);
+    const name = save.manager && !editName
+      ? `<strong>${save.manager}</strong><button type="button" class="career-name-edit" data-career-edit>Cambiar nombre</button>`
+      : `<form class="career-name-form" data-career-form><input id="careerName" maxlength="30" autocomplete="off" placeholder="Tu nombre de mánager" aria-label="Tu nombre de mánager" value="${save.manager || ""}" /><button type="submit">Guardar</button></form>`;
+    const cells = [["PJ", played], ["G", total("won")], ["E", total("drawn")], ["P", total("lost")], ["GF", total("gf")], ["GC", total("gc")], ["PTS", points]];
+    showGamePage("Carrera", `
+      <div class="career-head">
+        <span class="career-crest">${currentGameData.crestHtml || ""}</span>
+        <div>${name}<small>${currentGameData.club}</small>
+          <small>${played} PJ · ${played ? Math.round((points / (played * 3)) * 100) : 0}% de puntos · ${titles.length} ${titles.length === 1 ? "título" : "títulos"}</small></div>
+      </div>
+      <div class="career-card"><span>Dinero gastado en fichajes</span><strong>${fullEuros(total("spent"))}</strong></div>
+      <div class="career-totals">${cells.map(([label, value]) => `<div><small>${label}</small><b>${value}</b></div>`).join("")}</div>
+      <h4 class="career-title">Temporadas</h4>
+      ${[...records].reverse().map((record) => `<div class="career-season"><strong>${record.season}</strong><span>${record.position ? `${record.position}º en liga` : "Sin empezar"} · ${record.won}G ${record.drawn}E ${record.lost}P</span></div>`).join("")}
+      ${CAREER_CABINET.map(([group, names]) => `<h4 class="career-title">${group}<em>${names.filter((item) => titles.includes(item)).length}/${names.length}</em></h4>
+        <div class="career-cabinet">${names.map((item) => {
+          const count = titles.filter((title) => title === item).length;
+          return `<figure class="${count ? "" : "is-locked"}">${trophyImage(resfuTrophy("competiciones/copa", CLUB_TROPHY_IDS[item], 120))}<figcaption>${item}${count > 1 ? ` x${count}` : ""}</figcaption></figure>`;
+        }).join("")}</div>`).join("")}
+      <h4 class="career-title">Premios de tus jugadores</h4>
+      ${awards.length ? awards.map((award) => `<div class="career-award">${trophyImage(AWARD_TROPHIES[award.key][1])}<span><strong>${AWARD_TROPHIES[award.key][0]}</strong><small>${award.name} · ${award.season}</small></span></div>`).join("") : '<p class="world-empty">Todavía ninguno.</p>'}`);
+  }
+
+  function saveManagerName() {
+    const save = saves.find((item) => item.club === currentGameData.club);
+    const input = document.getElementById("careerName");
+    if (!save || !input) return;
+    // Sin marcado: el nombre se pinta como HTML y viaja en la partida exportada
+    save.manager = input.value.replace(/[<>"&]/g, "").trim();
+    saveAutosave();
+    openCareer();
   }
 
   function calendarLongDate(date) {
@@ -9381,7 +9716,8 @@
         dateKey: calendarDateKey(options.date),
         dateLabel: formatShortSpanishDate(options.date),
         competition: options.competition,
-        stage: options.stage,
+        stage: isDerby(club, opponent.name) ? `${options.stage} · Derbi` : options.stage,
+        derby: isDerby(club, opponent.name),
         home: options.home,
         away: options.away,
         homeShort: homeTeam.shortName || homeTeam.name,
@@ -9531,7 +9867,7 @@
       const isHome = match.venue === "Local";
       const countBadge = dayEvents.length > 1 ? `<span class="calendar-day-count">${dayEvents.length}</span>` : "";
       markup += `
-        <button class="${classes} ${match.resultClass}" type="button" data-calendar-date="${dateKey}" aria-label="${calendarLongDate(date)}. ${match.competition}, ${match.venue.toLowerCase()} contra ${match.opponentName}${match.played ? `, ${match.resultLabel}` : ""}.${dayEvents.length > 1 ? ` ${dayEvents.length} partidos.` : ""}" aria-pressed="${isSelected ? "true" : "false"}">
+        <button class="${classes} ${match.resultClass}${match.derby ? " is-derby" : ""}" type="button" data-calendar-date="${dateKey}" aria-label="${calendarLongDate(date)}. ${match.competition}, ${match.venue.toLowerCase()} contra ${match.opponentName}${match.derby ? " (derbi)" : ""}${match.played ? `, ${match.resultLabel}` : ""}.${dayEvents.length > 1 ? ` ${dayEvents.length} partidos.` : ""}" aria-pressed="${isSelected ? "true" : "false"}">
           ${countBadge}
           <span class="calendar-day-venue">${isHome ? "L" : "V"}</span>
           <span class="calendar-event-crest">${match.opponentCrestHtml}</span>
@@ -10453,6 +10789,7 @@
     nextSeason.inboxSeq = inbox.inboxSeq || 0;
     nextSeason.matchLog = previousSeason.matchLog || [];
     const trophies = seasonTrophies(previousSeason, currentGameData);
+    nextSeason.career = [...(previousSeason.career || []), careerRecord(previousSeason, currentGameData)];
     Object.entries(winners).forEach(([key, winner]) => {
       if (winner?.teamName !== currentGameData.club) return;
       const state = playerStates[`${currentGameData.club}|${winner.name}`] ||= {};
@@ -10493,6 +10830,7 @@
       if (playerStates[key].loanSeasons > 1) playerStates[key].loanSeasons -= 1;
       else returnLoanedPlayer(currentGameData, key.slice(currentGameData.club.length + 1));
     });
+    rivalContracts(nextSeason, (title, text) => addMessage(inboxFor(currentGameData), currentGameData, { kind: "board", title, from: "Dirección deportiva", text }));
     leagueTab = "standings";
     leagueCompetitionId = "LaLiga EA Sports";
     leagueCupRound = null;
@@ -11537,6 +11875,27 @@
     renderTeamPageList();
   });
   document.getElementById("teamPageBackdrop").addEventListener("click", closeTeamPage);
+  // Pulsar un jugador de la ficha de un equipo abre su modal encima.
+  document.getElementById("teamPageList").addEventListener("click", (event) => {
+    const row = event.target.closest("[data-squad-player-name]");
+    if (!row || !teamPage || event.target.closest("[data-team-page], .squad-trait")) return;
+    const name = row.dataset.squadPlayerName;
+    const club = teamPage.data.club;
+    if (teamPage.view === "loans") {
+      // Los cedidos no están en la plantilla: se abre su ficha desde la lista de cedidos.
+      const profile = buildLoanedOutEntries(teamPage.data).find((item) => item.name === name);
+      const market = club === currentGameData.club ? undefined
+        : { squad: teamPage.players };
+      if (profile) showPlayerDetail(buildPlayerDetail(profile, teamPage.data, market), null);
+      return;
+    }
+    if (club !== currentGameData.club) {
+      const pool = buildMarketPool(currentGameData);
+      const player = pool.find((item) => item.name === name && item.club === club) || pool.find((item) => item.name === name);
+      if (player) return openWorldPlayer(player);
+    }
+    openWorldPlayer({ name, own: true });
+  });
   document.addEventListener("click", (event) => {
     const target = event.target.closest ? event.target.closest("[data-team-page]") : null;
     if (!target) return;
@@ -11544,7 +11903,9 @@
     openTeamPage(target.dataset.teamPage);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && document.getElementById("teamPageModal").classList.contains("is-visible")) closeTeamPage();
+    if (event.key === "Escape" && document.getElementById("teamPageModal").classList.contains("is-visible")) {
+      if (!playerModal?.classList.contains("is-visible")) closeTeamPage();
+    }
     else if ((event.key === "Enter" || event.key === " ") && event.target.dataset && event.target.dataset.teamPage) {
       event.preventDefault();
       event.target.click();
@@ -11566,12 +11927,25 @@
     closeGameMenuModal(false);
     openWorldRanking();
   });
+  document.getElementById("gameMenuCareer").addEventListener("click", () => {
+    closeGameMenuModal(false);
+    openCareer();
+  });
+  gamePageBody.addEventListener("click", (event) => {
+    if (event.target.closest("[data-career-edit]")) openCareer(true);
+  });
+  document.getElementById("gamePageBack").addEventListener("click", closeGamePage);
+  gamePageBody.addEventListener("submit", (event) => {
+    if (!event.target.closest("[data-career-form]")) return;
+    event.preventDefault();
+    saveManagerName();
+  });
   document.getElementById("gameMenuExport").addEventListener("click", () => {
     const save = saves.find((item) => item.club === currentGameData.club);
     closeGameMenuModal();
     if (save) exportSave(save);
   });
-  infoBody.addEventListener("click", (event) => {
+  gamePageBody.addEventListener("click", (event) => {
     const filter = event.target.closest("[data-world-pos]");
     if (filter) {
       worldFilter.position = filter.dataset.worldPos;
@@ -11586,12 +11960,14 @@
     const row = event.target.closest("[data-squad-player]");
     if (row) openWorldPlayer(worldShown[Number(row.dataset.squadPlayer)]);
   });
-  infoBody.addEventListener("input", (event) => {
+  gamePageBody.addEventListener("input", (event) => {
     if (event.target.id !== "worldSearch") return;
     worldFilter.query = event.target.value;
     renderWorldList();
   });
   gameMenuExit.addEventListener("click", () => {
+    gamePage.hidden = true;
+    document.querySelector("#gameScreen .game-scroll").hidden = false;
     closeGameMenuModal(false);
     closeGameScreen();
   });

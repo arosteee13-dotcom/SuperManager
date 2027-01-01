@@ -580,6 +580,15 @@
 
 
       <section class="game-screen" id="gameScreen" aria-hidden="true" aria-labelledby="gameClubName" tabindex="-1">
+        <section class="game-page" id="gamePage" hidden>
+          <header class="game-page-top">
+            <button class="game-options" id="gamePageBack" type="button" aria-label="Volver">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            </button>
+            <h2 id="gamePageTitle"></h2>
+          </header>
+          <div class="game-page-body" id="gamePageBody"></div>
+        </section>
         <svg class="bg-decor" viewBox="0 0 430 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
             <pattern id="dotgridGame" width="14" height="14" patternUnits="userSpaceOnUse">
@@ -728,9 +737,6 @@
 
           <section class="league-content" id="leagueContent" aria-label="Liga" hidden>
             <header class="league-top">
-              <button class="league-top-btn" id="leagueMenu" type="button" aria-label="Opciones de partida">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-              </button>
               <button class="league-top-title" id="leagueCountryButton" type="button" aria-haspopup="dialog" aria-controls="leagueCountryModal" aria-expanded="false">
                 <span class="league-top-flag" id="leagueTopFlag" aria-hidden="true"></span>
                 <strong id="leagueTopName">España</strong>
@@ -739,6 +745,9 @@
               <div class="league-top-actions">
                 <button class="league-top-btn" id="leagueSearchToggle" type="button" aria-label="Buscar equipo" aria-expanded="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.2 16.2 4.3 4.3" /></svg>
+                </button>
+                <button class="game-options" id="leagueMenu" type="button" aria-label="Opciones de partida">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
                 </button>
               </div>
             </header>
@@ -957,19 +966,16 @@
       </div>
 
 
-      <div class="modal" id="gameMenuModal" aria-hidden="true">
+      <div class="modal game-drawer" id="gameMenuModal" aria-hidden="true">
         <div class="modal-backdrop" id="gameMenuBackdrop"></div>
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle">
-          <div class="modal-icon modal-icon-game" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
-          </div>
-          <h3 id="gameMenuTitle">Menú de partida</h3>
-          <div class="game-menu-list">
-            <button class="modal-btn modal-cancel" id="gameMenuRanking" type="button">Ranking mundial</button>
-            <button class="modal-btn modal-cancel" id="gameMenuExport" type="button">Exportar partida</button>
-            <button class="modal-btn modal-cancel" id="gameMenuExit" type="button">Menú principal</button>
-            <button class="modal-btn modal-primary" id="gameMenuStay" type="button">Seguir</button>
-          </div>
+        <div class="game-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle">
+          <button class="game-options game-drawer-close" id="gameMenuStay" type="button" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          <h3 id="gameMenuTitle">SuperManager</h3>
+          <div class="game-drawer-club"><span id="gameMenuCrest"></span><strong id="gameMenuClub"></strong></div>
+          <button class="game-drawer-item" id="gameMenuCareer" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4a4 4 0 0 0 4 4M16 6h4a4 4 0 0 1-4 4M12 13v4M8 20h8M10 17h4" /></svg><span>Carrera</span></button>
+          <button class="game-drawer-item" id="gameMenuRanking" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg><span>Ranking mundial</span></button>
+          <button class="game-drawer-item" id="gameMenuExport" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5" /></svg><span>Exportar partida</span></button>
+          <button class="game-drawer-item game-drawer-home" id="gameMenuExit" type="button"><span>Menú principal</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-7 8 7M6 10v10h12V10" /></svg></button>
         </div>
       </div>
 
