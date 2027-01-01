@@ -7340,3 +7340,63 @@ button.game-notices-head { width: 100%; padding: 0; border: 0; background: none;
 .match-day-team.is-home b { text-align: right; }
 #gameClubMeta { white-space: normal; }
 .league-leader-copy strong { white-space: normal; }
+
+/* Resumen de fin de temporada */
+.season-end { display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 13px; }
+.season-end section { padding: 12px; border: 1px solid #e2e7e4; border-radius: 12px; background: var(--card); }
+.season-end h4 { margin: 0 0 8px; color: var(--green-dark); font-size: 13px; }
+.season-end p { margin: 4px 0 0; }
+.season-end ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.season-end li { display: flex; align-items: center; gap: 10px; }
+.season-end li small, .season-end-champion small { display: block; color: #8a948d; font-size: 11px; }
+.season-end-champion { display: flex; align-items: center; gap: 12px; }
+.season-end-champion i { width: 46px; height: 46px; }
+.season-end-champion img, .season-end-champion svg, .season-end td i img, .season-end td i svg { width: 100%; height: 100%; object-fit: contain; }
+.season-end-champion strong { font-size: 17px; }
+.season-end .season-end-verdict { font-weight: 800; }
+.season-end-verdict.is-met { color: var(--green); }
+.season-end-verdict.is-missed { color: #c43f3f; }
+.season-end table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.season-end th, .season-end td { padding: 5px 3px; border-bottom: 1px solid #eef1ef; text-align: center; }
+.season-end th:nth-child(2), .season-end td:nth-child(2) { text-align: left; }
+.season-end td i { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.season-end tr.is-own { background: #e8f5ee; font-weight: 800; }
+.season-end .modal-btn { flex: none; }
+.player-loan-club[data-team-page] { cursor: pointer; text-decoration: underline; }
+
+/* Hojas del filtro de mercado: entran desde abajo; la de habilidades solo ocupa lo que necesita */
+.market-sheet:not([hidden]) { animation: marketSheetFade 0.2s ease both; }
+.market-sheet:not([hidden]) > div { animation: marketSheetUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#marketTraitView > div { height: auto; max-height: 85%; }
+.market-trait-list button { padding-block: 10px; }
+@keyframes marketSheetFade { from { opacity: 0; } }
+@keyframes marketSheetUp { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .market-sheet, .market-sheet > div { animation: none !important; } }
+
+/* Fichajes */
+.player-actions-note { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 11px; font-weight: 650; color: #6d7872; }
+.signing-reply { flex: 1; margin: 0; font-size: 11px; font-weight: 700; line-height: 1.35; color: #b4342c; }
+.signing-done { text-align: center; }
+.market-listed { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#signingFee, #signingSalary { width: 200px; }
+.signing-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 11px; font-weight: 650; color: #6d7872; }
+.signing-line strong { font-size: 13px; font-weight: 800; color: #1d2b24; font-variant-numeric: tabular-nums; }
+.signing-line strong.is-negative { color: #b4342c; }
+.contract-pill small { display: block; margin-top: 3px; font-size: 8.5px; font-weight: 650; opacity: 0.8; }
+
+/* Menú de partida y ranking mundial */
+.game-menu-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.game-menu-list .modal-btn { flex: none; width: 100%; min-height: 42px; }
+.world-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.world-pills .contract-pill { height: 30px; padding: 0 10px; }
+
+.world-search { margin: 0 0 10px; }
+.world-row { display: flex; align-items: center; gap: 6px; }
+.world-list { display: flex; flex-direction: column; }
+.world-row b { width: 30px; flex: none; text-align: right; font-size: 11px; color: #6d7872; }
+.world-row > .squad-row { flex: 1; min-width: 0; }
+.world-empty { margin: 16px 0; text-align: center; font-size: 12px; color: #7e8983; }
+.world-row b small { display: block; font-size: 8px; font-weight: 650; color: #9aa39e; white-space: nowrap; }
+.world-row.is-own { background: #e3f1ea; border-radius: 10px; box-shadow: inset 3px 0 0 #0c7a55; }
+.world-row.is-own b { color: #0c7a55; }
+.world-row.is-own > .squad-row { background: transparent; }
