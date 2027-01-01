@@ -7334,3 +7334,9 @@ button.game-notices-head { width: 100%; padding: 0; border: 0; background: none;
 .player-score { display: grid; justify-items: center; gap: 3px; }
 .player-score > small { color: #8a948e; font-size: 9px; font-weight: 800; }
 .player-score .player-rating { width: 36px; height: 36px; font-size: 14px; }
+
+/* Nombres largos completos */
+.match-day-team b { white-space: normal; line-height: 1.15; }
+.match-day-team.is-home b { text-align: right; }
+#gameClubMeta { white-space: normal; }
+.league-leader-copy strong { white-space: normal; }
