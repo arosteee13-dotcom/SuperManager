@@ -2754,7 +2754,7 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 .player-contract-chip svg { width: 10px; height: 10px; }
 .player-hero-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   margin-top: 11px;
   padding-top: 9px;
@@ -2824,47 +2824,6 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
     0 2px 5px rgba(20, 38, 29, 0.03);
 }
 .player-panels > .player-panel:first-child > .player-card:first-child { margin-top: 0; }
-.player-scroll.is-matches-tab { overflow-y: hidden; }
-.player-scroll.is-matches-tab .player-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.player-scroll.is-matches-tab .player-hero,
-.player-scroll.is-matches-tab .player-tabs { flex: none; }
-.player-scroll.is-matches-tab .player-panels {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.player-scroll.is-matches-tab .player-panel[data-player-panel="partidos"] {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.player-scroll.is-matches-tab .player-match-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  margin-top: 0;
-}
-.player-scroll.is-matches-tab .player-match-list {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin-top: 0;
-  padding-right: 2px;
-  padding-bottom: 8px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.player-scroll.is-matches-tab .player-match-list::-webkit-scrollbar { display: none; }
 .player-card h3 {
   margin: 0 0 9px;
   color: #1d2622;
@@ -2985,8 +2944,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 .player-season-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px 0 10px;
+  gap: 14px 3px;
+  padding: 3px 0 2px;
 }
 .player-season-stat {
   display: flex;
@@ -2998,6 +2957,7 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   text-align: center;
 }
 .player-season-stat strong {
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3031,19 +2991,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   font-weight: 800;
   line-height: 1;
 }
-.player-season-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding-top: 8px;
-  border-top: 1px solid #edf1ee;
-  color: #66716b;
-  font-size: 8.1px;
-  font-weight: 600;
-}
-.player-season-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.player-season-meta strong { color: #28332e; font-weight: 800; }
+.player-nota.is-mid { background: #f5edcb; color: #8e6c0c; }
+.player-nota.is-low { background: #f2e4e5; color: #a15257; }
 .player-card-shape {
   display: inline-block;
   width: 8px;
@@ -3313,7 +3262,8 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
   background: #fff7df;
   color: #c3941c;
 }
-.player-honor-icon svg { width: 24px; height: 24px; }
+.player-honor-icon svg,
+.player-honor-icon img { width: 24px; height: 24px; object-fit: contain; }
 .player-honor-crest {
   display: flex;
   align-items: center;
@@ -5622,6 +5572,15 @@ button.calendar-day.is-selected { background: #0c855c; box-shadow: none; }
 .squad-listing-tag.is-cedible { background: #e6f4ec; color: #087a55; }
 .squad-listing-tag.is-loan-out { background: #e8edff; color: #3a4f9a; }
 .squad-listing-tag.is-loan-in { background: #f1e8fb; color: #6b3fa0; }
+.squad-listing-tag.is-injury { background: #e5484d; color: #ffffff; }
+.squad-listing-tag.is-suspension { background: #2f3834; color: #ffffff; }
+.player-identity .player-absence { color: #d93f44; font-weight: 700; }
+.absence-warning { margin: 10px 0 16px; padding: 0; list-style: none; }
+.absence-warning li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #dfe5e2; }
+.absence-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; }
+.absence-badge .medical-icon { width: 16px; height: 16px; }
+.absence-badge.is-injury { color: #e5484d; }
+.absence-badge.is-suspension { color: #2f3834; }
 .squad-name-meta {
   display: flex;
   align-items: center;
@@ -6595,7 +6554,8 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 }
 .lineup-player-name {
   display: inline-block;
-  max-width: 62px;
+  width: max-content;
+  max-width: 76px;
   margin-top: 7px;
   padding: 2px 5px;
   border-radius: 6px;
@@ -7167,43 +7127,53 @@ body.is-dragging-lineup { cursor: grabbing; user-select: none; -webkit-user-sele
 .match-event.is-sub { border-left-color: var(--green); }
 .match-footer .match-control { padding-left: 4px; padding-right: 4px; font-size: 12px; }
 
-/* Animaciones de gol, penalti y tarjetas */
-.match-moment { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(circle at 50% 45%, rgba(16, 160, 109, 0.95), rgba(6, 45, 31, 0.96) 70%); animation: moment-fade 0.25s ease both; }
-.match-moment.is-against, .match-moment.is-red-card { background: radial-gradient(circle at 50% 45%, rgba(190, 52, 52, 0.95), rgba(60, 12, 14, 0.96) 70%); }
-.match-moment.is-card { background: radial-gradient(circle at 50% 45%, rgba(70, 78, 74, 0.95), rgba(18, 24, 21, 0.96) 70%); }
-.moment-intro, .moment-main { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px; }
-.match-moment strong { font-size: 62px; font-weight: 900; letter-spacing: -1px; animation: moment-slam 0.5s 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.match-moment strong.is-small { font-size: 34px; }
-.match-moment span { font-size: 19px; font-weight: 800; animation: moment-rise 0.4s 0.7s ease both; }
-.match-moment small { font-size: 14px; opacity: 0.85; animation: moment-rise 0.4s 0.9s ease both; }
-.match-moment em { font-style: normal; font-weight: 900; font-size: 24px; text-transform: uppercase; animation: moment-rise 0.3s ease both; }
-.moment-net { position: relative; width: 190px; height: 110px; border: 5px solid #fff; border-bottom: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 12px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 12px); animation: moment-shake 0.4s 0.55s ease; }
-.moment-net svg { position: absolute; left: 50%; top: 40%; width: 40px; height: 40px; margin-left: -20px; animation: moment-shot 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-.moment-card { width: 74px; height: 104px; border-radius: 10px; background: #f2c230; box-shadow: 0 18px 30px rgba(0,0,0,0.4); animation: moment-flip 0.7s 0.2s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-.is-red-card .moment-card { background: #e23b3b; border: 2px solid #fff; }
-.moment-spot { width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 16px rgba(255,255,255,0.2), 0 0 0 34px rgba(255,255,255,0.1); margin: 30px 0 26px; animation: moment-pulse 0.5s ease-in-out 3; }
+/* Animaciones del partido: ocupan exactamente el campo (medidas en % de su alto) */
+.match-moment { position: absolute; inset: 0; z-index: 6; container-type: size; overflow: hidden; color: #fff; text-align: center;
+  background: linear-gradient(rgba(6, 14, 10, 0.5), rgba(6, 14, 10, 0.86)), repeating-linear-gradient(115deg, transparent 0 34px, var(--club-accent, #fff) 34px 46px, transparent 46px 80px), var(--club-bg, #0c855c);
+  animation: moment-fade 0.25s ease both; }
+.moment-intro, .moment-main { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; padding: 2cqh 3cqw; }
+.moment-head { display: flex; align-items: center; justify-content: center; gap: 3cqw; min-height: 17cqh; }
+.match-moment strong { font-size: 17cqh; line-height: 1; font-weight: 900; text-transform: uppercase; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); animation: moment-slam 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.match-moment strong.is-small { font-size: 11cqh; }
+.moment-row { display: flex; align-items: flex-end; justify-content: center; gap: 6cqw; max-width: 100%; }
+.moment-player { display: flex; flex-direction: column; align-items: center; gap: 2cqh; min-width: 0; animation: moment-rise 0.4s 0.35s ease both; }
+.moment-player.is-assist { animation-delay: 0.8s; }
+.moment-avatar { display: block; width: 36cqh; height: 36cqh; overflow: hidden; border: 3px solid var(--club-bg); border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--club-accent), 0 8px 18px rgba(0, 0, 0, 0.45); }
+.moment-player.is-assist .moment-avatar { width: 27cqh; height: 27cqh; }
+.moment-avatar img, .moment-avatar svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.moment-player.is-out .moment-avatar { filter: grayscale(1); }
+.moment-name { max-width: 42cqw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1.4cqh 3cqw; border: 2px solid var(--club-accent); border-radius: 999px; background: var(--club-bg); color: var(--club-ink); font-size: 7.2cqh; line-height: 1.15; font-weight: 900; }
+.moment-player.is-assist .moment-name { font-size: 6cqh; }
+.moment-player small { font-size: 4.8cqh; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+.moment-club { display: flex; align-items: center; gap: 6px; font-size: 5.4cqh; font-weight: 800; animation: moment-rise 0.4s 0.6s ease both; }
+.moment-club i { display: block; width: 7cqh; height: 7cqh; }
+.moment-club img, .moment-club svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.moment-ball, .moment-cross, .moment-glove { display: block; width: 15cqh; height: 15cqh; }
+.moment-ball svg, .moment-cross svg, .moment-glove svg { display: block; width: 100%; height: 100%; }
+.moment-ball { animation: moment-shot 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.moment-cross { padding: 2.5cqh; border-radius: 50%; background: #fff; color: #d92d20; animation: moment-pulse 0.6s 0.3s ease-in-out 3; }
+.moment-glove { animation: moment-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.moment-card { display: block; width: 11cqh; height: 16cqh; border-radius: 4px; background: #f2c230; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45); animation: moment-flip 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.is-red-card .moment-card { background: #e23b3b; outline: 2px solid #fff; }
+.is-red-card::after { content: ""; position: absolute; inset: 0; background: #e23b3b; opacity: 0; pointer-events: none; animation: moment-flash 0.7s ease; }
+.moment-spot { width: 12cqh; height: 12cqh; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6cqh rgba(255, 255, 255, 0.2), 0 0 0 13cqh rgba(255, 255, 255, 0.1); margin-bottom: 12cqh; animation: moment-pulse 0.5s ease-in-out 3; }
 /* En un penalti, primero se anuncia y después se ve el resultado */
 .is-penalty .moment-intro { animation: moment-out 0.3s 1.2s ease forwards; }
-.is-penalty .moment-intro strong { animation-delay: 0.1s; }
 .is-penalty .moment-main { opacity: 0; animation: moment-fade 0.2s 1.45s ease forwards; }
-.is-penalty .moment-main * { animation-delay: 1.5s; }
-.is-penalty .moment-main strong { animation-delay: 1.9s; }
-.is-penalty .moment-main :is(span, small) { animation-delay: 2.1s; }
+.is-penalty .moment-main * { animation-delay: 1.55s; }
+.is-penalty .moment-main .is-assist { animation-delay: 2s; }
 @keyframes moment-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes moment-out { to { opacity: 0; transform: scale(0.7); } }
-@keyframes moment-slam { from { opacity: 0; transform: scale(2.6); } }
+@keyframes moment-slam { from { opacity: 0; transform: scale(2.4); } }
 @keyframes moment-rise { from { opacity: 0; transform: translateY(16px); } }
-@keyframes moment-shot { from { transform: translate(-150px, 170px) scale(2.4) rotate(-540deg); } }
-@keyframes moment-shake { 25% { transform: translate(-6px, -3px); } 50% { transform: translate(6px, 2px); } 75% { transform: translate(-3px, 0); } }
-@keyframes moment-flip { from { opacity: 0; transform: translateY(120px) rotateY(540deg) rotate(-30deg); } to { transform: rotate(8deg); } }
-@keyframes moment-pulse { 50% { transform: scale(1.2); } }
+@keyframes moment-shot { from { transform: translate(-40cqw, 70cqh) scale(2.2) rotate(-540deg); } }
+@keyframes moment-flip { from { opacity: 0; transform: translateY(40cqh) rotateY(540deg) rotate(-30deg); } to { transform: rotate(8deg); } }
+@keyframes moment-pulse { 50% { transform: scale(1.18); } }
+@keyframes moment-flash { 15% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .match-moment *, .match-day, .match-live { animation-duration: 0.01s !important; } }
 
 .ui-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
 .match-day-row.is-own > * { pointer-events: none; }
-.match-moment.is-injury { background: radial-gradient(circle at 50% 45%, rgba(190, 52, 52, 0.95), rgba(60, 12, 14, 0.96) 70%); }
-.match-moment .moment-glove { width: 96px; height: 96px; animation: moment-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.moment-cross { width: 96px; height: 96px; animation: moment-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, moment-pulse 0.6s 0.6s ease-in-out 2; }
 .lineup-screen.is-match :is(.lineup-player, .lineup-bench-player):has(.lineup-status.is-suspension) .lineup-avatar { filter: grayscale(1); opacity: 0.4; }
 
 /* Bandeja de entrada */
@@ -7262,3 +7232,111 @@ button.game-notices-head { width: 100%; padding: 0; border: 0; background: none;
 .inbox-options { display: flex; flex-direction: column; gap: 2px; }
 .inbox-options button:first-child { margin-top: 4px; }
 .inbox-counter .inbox-options button[aria-pressed="true"] { background: var(--pill-bg); color: var(--pill-ink); font-weight: 800; }
+
+/* Mercado */
+.market-content { padding-bottom: 8px; }
+.market-content[hidden] { display: none; }
+.market-content.section-enter-right { animation: gameSectionInRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.market-content.section-enter-left { animation: gameSectionInLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.market-banner { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; border: 1px solid #bfe0cf; background: #e7f5ed; color: #0f5a3c; font-size: 11.5px; font-weight: 700; text-align: center; }
+.market-banner.is-closed { border-color: #f0c9c5; background: #fdecea; color: #9c2b23; }
+.market-title { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 4px 0; }
+.market-title h2 { margin: 0; font-size: 17.5px; font-weight: 800; color: #141a17; }
+.market-title small { color: #7b867f; font-size: 11px; }
+.market-search { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid #dfe8e3; background: #fff; color: #26322d; font: inherit; font-size: 16px; }
+.market-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 11px; color: #5d6862; }
+.market-pager[hidden] { display: none; }
+.market-pager button { padding: 9px 16px; border-radius: 999px; border: 1px solid #dfe8e3; background: #fff; color: #0c7a55; font: inherit; font-weight: 750; }
+.market-pager button:disabled { opacity: 0.4; }
+.game-nav-item[data-game-nav="Mercado"] { position: relative; }
+.market-badge { position: absolute; top: 2px; left: calc(50% + 6px); padding: 1px 5px; border-radius: 999px; background: #0c7a55; color: #fff; font-size: 8px; font-style: normal; font-weight: 800; line-height: 1.3; }
+.market-badge.is-closed { background: #c8372d; }
+.market-tools { display: flex; gap: 8px; margin-top: 8px; }
+.market-tools .market-search { flex: 1; min-width: 0; margin-top: 0; }
+.market-filter-btn { flex: none; padding: 0 14px; border-radius: 14px; border: 0; background: #0c7a55; color: #fff; font: inherit; font-size: 12px; font-weight: 750; }
+.market-columns .squad-sort { cursor: default; }
+.market-club { display: flex; align-items: center; gap: 3px; font-size: 8px; color: #7b867f; white-space: nowrap; overflow: hidden; }
+.market-club img { width: 11px; height: 11px; object-fit: contain; }
+.player-sheet.is-market-player .player-contract-chip { pointer-events: none; }
+.player-sheet.is-market-player .player-contract-chip svg { display: none; }
+.player-actions[hidden] { display: none; }
+#marketFilterModal { z-index: 60; }
+.market-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 86%; max-width: 360px; display: flex; flex-direction: column; background: #f7faf8; border-radius: 22px 0 0 22px; transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.captain-modal.is-visible .market-panel { transform: translateX(0); }
+.market-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: max(14px, env(safe-area-inset-top)) 14px 12px; border-bottom: 1px solid #e2e9e5; }
+.market-panel-head h2 { flex: 1; margin: 0; font-size: 17px; color: #141a17; }
+.market-reset { border: 0; background: transparent; color: #0c7a55; font: inherit; font-size: 12px; font-weight: 750; }
+.market-filter-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 12px; }
+.market-filter-body h3 { margin: 14px 0 6px; font-size: 11.5px; font-weight: 700; color: #5d6862; }
+.market-segment { display: flex; padding: 3px; gap: 2px; border-radius: 14px; background: #e8efeb; }
+.market-segment button { flex: 1; min-width: 0; height: 34px; padding: 0 2px; border: 0; border-radius: 11px; background: transparent; color: #26322d; font: inherit; font-size: 12px; font-weight: 700; }
+.market-segment button[aria-pressed="true"] { background: #0c7a55; color: #fff; }
+.market-row3 { display: flex; gap: 10px; }
+.market-row3 > div { display: flex; flex-direction: column; align-items: center; }
+.market-row3 > div:first-child { flex: 1; align-items: stretch; }
+.market-globe { display: grid; place-items: center; width: 56px; height: 40px; border: 0; border-radius: 12px; background: #0c7a55; color: #fff; }
+.market-switch { width: 54px; height: 32px; margin-top: 4px; padding: 3px; border-radius: 999px; border: 2px solid #0c7a55; background: #e8efeb; }
+.market-switch i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #0c7a55; transition: transform 0.18s ease; }
+.market-switch[aria-checked="true"] { background: #0c7a55; }
+.market-switch[aria-checked="true"] i { background: #fff; transform: translateX(22px); }
+.market-slider p { display: flex; justify-content: space-between; margin: 16px 0 2px; font-size: 11.5px; font-weight: 700; color: #5d6862; }
+.market-slider small { font-size: 11px; font-weight: 700; color: #26322d; font-variant-numeric: tabular-nums; }
+.market-track { position: relative; height: 34px; margin: 0 2px; }
+.market-track::before, .market-track i { content: ""; position: absolute; top: 15px; height: 4px; border-radius: 4px; }
+.market-track::before { left: 0; right: 0; background: #d6e2dc; }
+.market-track i { background: #0c7a55; }
+.market-track input { position: absolute; left: 0; top: 0; width: 100%; height: 34px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.market-track input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #0c7a55; pointer-events: auto; }
+.market-track input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; border: 0; background: #0c7a55; pointer-events: auto; }
+.market-trait-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 16px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #0c7a55; background: #eef6f1; color: #26322d; font: inherit; font-size: 12.5px; text-align: left; }
+.market-trait-open small { display: block; margin-top: 3px; color: #0c7a55; font-weight: 700; }
+.market-trait-open b { font-size: 20px; font-weight: 400; }
+.market-apply { margin: 8px 12px calc(12px + env(safe-area-inset-bottom)); padding: 15px; border: 0; border-radius: 14px; background: #0c7a55; color: #fff; font: inherit; font-weight: 750; }
+.market-sheet { position: absolute; inset: 0; display: flex; align-items: flex-end; background: rgba(15, 30, 22, 0.35); }
+.market-sheet[hidden] { display: none; }
+.market-sheet > div { display: flex; flex-direction: column; width: 100%; height: 70%; padding: 0 10px; border-radius: 22px 22px 0 0; background: #fff; }
+.market-sheet header { display: flex; align-items: center; justify-content: space-between; padding: 12px 6px 10px; border-bottom: 1px solid #e2e9e5; }
+.market-sheet header h3 { margin: 0; font-size: 15px; color: #141a17; }
+.market-sheet header button { border: 0; background: transparent; color: #0c7a55; font: inherit; font-size: 13px; font-weight: 750; }
+.market-sheet .market-search { flex: none; margin-top: 8px; }
+.market-country-list, .market-trait-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); }
+.market-trait-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 6px; }
+.market-trait-list button { padding: 14px 10px; border: 0; border-radius: 8px; background: #e8efeb; color: #26322d; font: inherit; font-size: 12.5px; text-align: left; }
+.market-country-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid #edf1ee; background: #fff; color: #26322d; font: inherit; font-size: 13px; text-align: left; }
+.market-trait-list button[aria-pressed="true"], .market-country-list button[aria-pressed="true"] { background: #0c7a55; color: #fff; }
+.market-segment.is-grid { display: grid; grid-template-columns: repeat(5, 1fr); }
+.market-segment.is-grid button:first-child { grid-column: span 3; }
+.finance-lines li.wage-line { justify-content: flex-start; }
+.finance-lines li.wage-line .squad-pos-box { flex: none; width: 34px; }
+.finance-lines li.wage-line .wage-avatar { flex: none; display: block; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; }
+.finance-lines li.wage-line .wage-avatar img, .finance-lines li.wage-line .wage-avatar svg { width: 100%; height: 100%; object-fit: cover; }
+.finance-lines li.wage-line .wage-name { flex: 1; min-width: 0; gap: 2px; }
+.wage-name small { display: flex; align-items: center; gap: 4px; }
+
+.training-note { margin: 10px 0 0; color: #6d7873; font-size: 11.5px; line-height: 1.45; }
+.training-upgrade { width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 12px; background: var(--green); color: #fff; font: inherit; font-size: 13px; font-weight: 700; }
+.training-upgrade:disabled { background: #e3e9e6; color: #6d7873; }
+
+.squad-power-wrap { display: grid; justify-items: center; gap: 2px; }
+.rating-trend { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 800; line-height: 1; }
+.rating-trend.is-up { color: var(--green); }
+.rating-trend.is-down { color: #b3343b; }
+.player-hero-side .rating-trend { justify-self: center; align-self: center; }
+.retiring-note { color: #8a5a00; font-size: 10.5px; font-weight: 700; }
+.player-identity h3 { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.15; }
+.player-rating.grl-91, .squad-power.grl-91, .lineup-rating.grl-91 { background: #4ade80; color: #06240f; }
+.player-rating.grl-81, .squad-power.grl-81, .lineup-rating.grl-81 { background: #16a34a; color: #fff; }
+.player-rating.grl-71, .squad-power.grl-71, .lineup-rating.grl-71 { background: #65a30d; color: #fff; }
+.player-rating.grl-61, .squad-power.grl-61, .lineup-rating.grl-61 { background: #eab308; color: #2b2100; }
+.player-rating.grl-41, .squad-power.grl-41, .lineup-rating.grl-41 { background: #f97316; color: #2b1000; }
+.player-rating.grl-0, .squad-power.grl-0, .lineup-rating.grl-0 { background: #ef4444; color: #fff; }
+.player-scores { display: flex; align-items: flex-start; gap: 6px; }
+.player-score { display: grid; justify-items: center; gap: 3px; }
+.player-score > small { color: #8a948e; font-size: 9px; font-weight: 800; }
+.player-score .player-rating { width: 36px; height: 36px; font-size: 14px; }
+
+/* Nombres largos completos */
+.match-day-team b { white-space: normal; line-height: 1.15; }
+.match-day-team.is-home b { text-align: right; }
+#gameClubMeta { white-space: normal; }
+.league-leader-copy strong { white-space: normal; }

@@ -60,7 +60,7 @@
               <circle cx="12" cy="12" r="7.6" fill="#f8d264" />
               <path d="m12 7.2 1.35 2.85 3.1.45-2.25 2.2.54 3.1L12 14.35 9.26 15.8l.54-3.1-2.25-2.2 3.1-.45Z" fill="#e0a619" />
             </svg>
-            <span id="coinCount">3,094</span>
+            <span id="coinCount">3.094</span>
           </span>
           <button class="icon-btn" type="button" aria-label="Idioma y región">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -710,6 +710,22 @@
             <div class="squad-list" id="squadList"></div>
           </section>
 
+          <section class="market-content" id="marketContent" aria-label="Mercado" hidden>
+            <p class="market-banner" id="marketBanner"></p>
+            <div class="market-title"><h2>Mercado</h2><small><span id="marketCount">0</span> jugadores</small></div>
+            <div class="market-tools">
+  <input class="market-search" id="marketSearch" type="search" placeholder="Buscar por nombre" aria-label="Buscar jugador por nombre" autocomplete="off">
+              <button type="button" class="market-filter-btn" id="marketFilterOpen">Filtros<span id="marketFilterCount"></span></button>
+            </div>
+            <div class="squad-columns market-columns"><span class="squad-sort">Jugador</span><span class="squad-sort">Nac.</span><span class="squad-sort">Pos.</span><span class="squad-sort">Salario</span><span class="squad-sort">Edad</span><span class="squad-sort">Valor</span><span class="squad-sort">GRL</span></div>
+            <div class="squad-list" id="marketList"></div>
+            <div class="market-pager" id="marketPager">
+              <button type="button" id="marketPrev">Anterior</button>
+              <span id="marketPageLabel"></span>
+              <button type="button" id="marketNext">Siguiente</button>
+            </div>
+          </section>
+
           <section class="league-content" id="leagueContent" aria-label="Liga" hidden>
             <header class="league-top">
               <button class="league-top-btn" id="leagueMenu" type="button" aria-label="Opciones de partida">
@@ -760,6 +776,7 @@
             <span>Plantilla</span>
           </button>
           <button class="game-nav-item" type="button" data-game-nav="Mercado">
+            <em class="market-badge" id="marketBadge" aria-label="Días del mercado"></em>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4" /><path d="M3 8h18" /><path d="m17 20 4-4-4-4" /><path d="M21 16H3" /></svg>
             <span>Mercado</span>
           </button>
@@ -904,6 +921,21 @@
             <div class="captain-list" id="captainList"></div>
           </div>
         </div>
+
+        <div class="captain-modal" id="formationModal" aria-hidden="true">
+          <div class="captain-backdrop" id="formationBackdrop"></div>
+          <div class="captain-sheet" role="dialog" aria-modal="true" aria-labelledby="formationSheetTitle">
+            <header class="player-head captain-head">
+              <button class="player-head-btn" id="formationClose" type="button" aria-label="Cerrar selección de formación">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+              <h2 id="formationSheetTitle">Formación</h2>
+              <span class="captain-head-spacer"></span>
+            </header>
+            <p class="captain-note">Los mismos once se recolocan según el dibujo.</p>
+            <div class="captain-list" id="formationList"></div>
+          </div>
+        </div>
       </section>
 
       <div class="modal" id="deleteModal" aria-hidden="true">
@@ -1042,6 +1074,34 @@
         </div>
       </div>
 
+      <div class="captain-modal" id="marketFilterModal" aria-hidden="true">
+        <div class="captain-backdrop"></div>
+        <div class="market-panel" role="dialog" aria-modal="true" aria-labelledby="marketFilterTitle">
+          <header class="market-panel-head">
+            <button class="player-head-btn" id="marketFilterClose" type="button" aria-label="Cerrar filtros">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <h2 id="marketFilterTitle">Filtros</h2>
+            <button type="button" class="market-reset" id="marketFilterReset">Limpiar</button>
+          </header>
+          <div class="market-filter-body" id="marketFilterBody"></div>
+          <button type="button" class="market-apply" id="marketFilterApply">Aceptar</button>
+        </div>
+        <div class="market-sheet" id="marketCountryView" hidden>
+          <div role="dialog" aria-modal="true" aria-label="País">
+            <header><h3>País</h3><button type="button" data-sheet-close>Volver</button></header>
+            <input class="market-search" id="marketCountrySearch" type="search" placeholder="Buscar país" aria-label="Buscar país" autocomplete="off">
+            <div class="market-country-list" id="marketCountryList"></div>
+          </div>
+        </div>
+        <div class="market-sheet" id="marketTraitView" hidden>
+          <div role="dialog" aria-modal="true" aria-label="Filtrar por habilidad">
+            <header><h3>Filtrar por habilidad</h3><button type="button" data-sheet-close>Listo</button></header>
+            <div class="market-trait-list" id="marketTraitList"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="modal player-modal" id="playerModal" aria-hidden="true">
         <div class="modal-backdrop" id="playerBackdrop"></div>
         <div class="player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-labelledby="playerSheetTitle">
@@ -1102,12 +1162,12 @@
           </header>
           <div class="match-day" id="matchDay"></div>
           <div class="match-live" id="matchLive" hidden>
-            <div class="match-moment" id="matchGoal" role="status" hidden></div>
             <section class="match-board" id="matchBoard" aria-label="Marcador"></section>
             <div class="match-dominance" id="matchDominance" aria-label="Dominio"></div>
             <div class="match-pitch">
               <div id="matchDots" aria-hidden="true"></div>
               <span class="match-ball" id="matchBall" aria-hidden="true"></span>
+              <div class="match-moment" id="matchGoal" role="status" hidden></div>
             </div>
             <div class="match-feed-wrap" id="matchFeedWrap">
               <div class="match-feed" id="matchFeed"></div>
